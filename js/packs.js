@@ -1,0 +1,139 @@
+// Oyun setleri editörü: kendi kategorilerini, kelime paketlerini ve operasyon dosyalarını oluştur
+import { html, useState } from './lib.js';
+import { packsFor, savePack, deletePack, importPacks, exportPacks, PACK_TYPES } from './content/index.js';
+import { parseSpyText, spyToText } from './content/spy.js';
+import { splitWords } from './content/clue.js';
+import { parseScenarios, scenariosToText, splitList } from './content/agents.js';
+import { CARDS } from './games/agents.js';
+import { download } from './core/util.js';
+import { Banner, Modal } from './ui.js';
+
+const count = (p) => (p.type === 'spy' ? `${p.items.length} mekân` : p.type === 'clue' ? `${p.words.kolay.length + p.words.orta.length + p.words.zor.length} kelime` : `${(p.scenarios || []).length} senaryo`);
+
+export function PacksPage() {
+  const [type, setType] = useState('spy');
+  const [edit, setEdit] = useState(null);
+  const [view, setView] = useState(null);
+  const [imp, setImp] = useState(false);
+  const [, setTick] = useState(0);
+  const refresh = () => setTick((x) => x + 1);
+  const packs = packsFor(type);
+
+  if (edit) return html`<${Editor} pack=${edit} onDone=${() => { setEdit(null); refresh(); }} />`;
+
+  return html`<div class="screen">
+    <header class="topbar"><a class="icon-btn" href="#/">←</a><div class="topbar-title">🧩 Oyun setlerim</div><div></div></header>
+    <div class="tabs">${Object.entries(PACK_TYPES).map(([k, t]) => html`<button class=${type === k ? 'on' : ''} onClick=${() => setType(k)}>${t.emoji} ${k === 'spy' ? 'Casus' : k === 'clue' ? 'Tek İpucu' : 'Ajanlar'}</button>`)}</div>
+    <p class="muted">${PACK_TYPES[type].name}. Kendi setlerin bu cihazda saklanır; dışa aktarıp başka cihaza ya da arkadaşına gönderebilirsin. Oda kuran cihazdaki setler oyunda kullanılır, oyuncuların ayrıca yüklemesi gerekmez.</p>
+    <button class="btn primary block" onClick=${() => setEdit(blank(type))}>+ Yeni set oluştur</button>
+    <div class="stack mt">
+      ${packs.map((p) => html`<div class="pack-row">
+        <span class="pe">${p.emoji || '📦'}</span>
+        <div class="grow"><b>${p.name}</b><small class="muted">${count(p)}${p.builtin ? ' · hazır' : ' · senin'}</small></div>
+        ${p.builtin
+          ? html`<button class="btn xs ghost" onClick=${() => setView(p)}>Gör</button>
+                <button class="btn xs ghost" onClick=${() => setEdit({ ...JSON.parse(JSON.stringify(p)), id: undefined, builtin: false, name: p.name + ' (kopya)' })}>Kopyala</button>`
+          : html`<button class="btn xs ghost" onClick=${() => setEdit(p)}>Düzenle</button>
+                <button class="btn xs ghost" onClick=${() => download(`${p.name}.larrp.json`, JSON.stringify({ app: 'LarrpGames', packs: [p] }, null, 2))}>⬇</button>
+                <button class="btn xs danger" onClick=${() => { if (confirm(`“${p.name}” silinsin mi? Geri alınamaz.`)) { deletePack(p.id); refresh(); } }}>✕</button>`}
+      </div>`)}
+    </div>
+    <div class="row gap mt wrap">
+      <button class="btn ghost" onClick=${() => download('larrp-setlerim.json', exportPacks())}>⬇ Tümünü dışa aktar</button>
+      <button class="btn ghost" onClick=${() => setImp(true)}>⬆ İçe aktar</button>
+    </div>
+    ${imp && html`<${ImportModal} onClose=${() => { setImp(false); refresh(); }} />`}
+    ${view && html`<${Modal} title=${`${view.emoji} ${view.name}`} onClose=${() => setView(null)}><pre class="pack-preview">${preview(view)}</pre><//>`}
+  </div>`;
+}
+
+function preview(p) {
+  if (p.type === 'spy') return spyToText(p.items);
+  if (p.type === 'clue') return `KOLAY:\n${p.words.kolay.join(', ')}\n\nORTA:\n${p.words.orta.join(', ')}\n\nZOR:\n${p.words.zor.join(', ')}`;
+  return scenariosToText(p.scenarios || []) + '\n\n' + Object.entries(p.flavors || {}).map(([k, v]) => `${CARDS[k] ? CARDS[k].name : k}: ${v.join(', ')}`).join('\n');
+}
+
+function blank(type) {
+  if (type === 'spy') return { type, name: '', emoji: '📍', desc: '', items: [] };
+  if (type === 'clue') return { type, name: '', emoji: '💡', words: { kolay: [], orta: [], zor: [] } };
+  return { type, name: '', emoji: '🗂️', scenarios: [], flavors: {} };
+}
+
+function Editor({ pack, onDone }) {
+  const [p, setP] = useState(pack);
+  const [spyText, setSpyText] = useState(pack.type === 'spy' ? spyToText(pack.items) : '');
+  const [words, setWords] = useState(pack.type === 'clue' ? { kolay: pack.words.kolay.join(', '), orta: pack.words.orta.join(', '), zor: pack.words.zor.join(', ') } : null);
+  const [scen, setScen] = useState(pack.type === 'agents' ? scenariosToText(pack.scenarios || []) : '');
+  const [fl, setFl] = useState(pack.type === 'agents' ? Object.fromEntries(Object.keys(CARDS).map((k) => [k, ((pack.flavors || {})[k] || []).join(', ')])) : null);
+  const [err, setErr] = useState(null);
+
+  const save = () => {
+    if (!p.name.trim()) return setErr('Sete bir ad ver.');
+    let out = { ...p, name: p.name.trim() };
+    if (p.type === 'spy') {
+      out.items = parseSpyText(spyText);
+      if (out.items.length < 2) return setErr('En az 2 mekân yaz. Her satır: “Mekân: rol, rol, rol”');
+    } else if (p.type === 'clue') {
+      out.words = { kolay: splitWords(words.kolay), orta: splitWords(words.orta), zor: splitWords(words.zor) };
+      const n = out.words.kolay.length + out.words.orta.length + out.words.zor.length;
+      if (n < 5) return setErr('En az 5 kelime ekle.');
+    } else {
+      out.scenarios = parseScenarios(scen);
+      out.flavors = Object.fromEntries(Object.entries(fl).map(([k, v]) => [k, splitList(v)]).filter(([, v]) => v.length));
+      if (!out.scenarios.length && !Object.keys(out.flavors).length) return setErr('En az bir senaryo ya da kart ismi ekle.');
+    }
+    savePack(out);
+    onDone();
+  };
+
+  const n = p.type === 'spy' ? parseSpyText(spyText).length : null;
+  return html`<div class="screen">
+    <header class="topbar"><button class="icon-btn" onClick=${onDone}>←</button><div class="topbar-title">${pack.id ? 'Seti düzenle' : 'Yeni set'}</div><div></div></header>
+    <div class="card stack">
+      <div class="row gap-s">
+        <input class="emoji-input" value=${p.emoji} maxlength="4" onInput=${(e) => setP({ ...p, emoji: e.target.value })} />
+        <input class="grow" placeholder="Set adı (ör. Bizim Ofis)" value=${p.name} onInput=${(e) => setP({ ...p, name: e.target.value })} />
+      </div>
+      ${p.type === 'spy' && html`
+        <input placeholder="Kısa açıklama (isteğe bağlı)" value=${p.desc || ''} onInput=${(e) => setP({ ...p, desc: e.target.value })} />
+        <label>Mekânlar ve roller <small>${n} mekân</small></label>
+        <small class="muted">Her satıra bir mekân: <code>Mekân: rol, rol, rol</code> — 6-8 rol idealdir. Rol yazmazsan herkes “Ziyaretçi” olur.</small>
+        <textarea rows="14" placeholder=${'Bizim ofis: Patron, Stajyer, Muhasebeci, Çaycı, IT’ci, Satışçı\nDedemin bahçesi: Dede, Torun, Komşu, Kedi, Bahçıvan, Misafir'} value=${spyText} onInput=${(e) => setSpyText(e.target.value)}></textarea>`}
+      ${p.type === 'clue' && html`
+        <small class="muted">Kelimeleri virgülle ya da satır satır yaz. Zorluk seviyeleri oyunda seçilebilir.</small>
+        ${['kolay', 'orta', 'zor'].map((lv) => html`<label>${lv[0].toUpperCase() + lv.slice(1)} <small>${splitWords(words[lv]).length} kelime</small></label>
+          <textarea rows="5" value=${words[lv]} onInput=${(e) => setWords({ ...words, [lv]: e.target.value })}></textarea>`)}`}
+      ${p.type === 'agents' && html`
+        <label>Senaryolar <small>${parseScenarios(scen).length}</small></label>
+        <small class="muted">Her satıra: <code>Başlık | Açıklama</code></small>
+        <textarea rows="8" value=${scen} onInput=${(e) => setScen(e.target.value)} placeholder="Bizim Ev | Ev partisinde buzdolabındaki son pastayı kim yiyecek?"></textarea>
+        <label>Kart isimleri <small>(isteğe bağlı, virgülle)</small></label>
+        ${Object.entries(CARDS).map(([k, c]) => html`<div class="field-inline"><span>${c.icon} ${c.name}</span>
+          <input value=${fl[k]} onInput=${(e) => setFl({ ...fl, [k]: e.target.value })} placeholder="ör. Mutfak Sorgusu, Buzdolabı Kamerası" /></div>`)}`}
+      ${err && html`<${Banner} kind="bad">${err}<//>`}
+      <button class="btn primary block big" onClick=${save}>Kaydet</button>
+    </div>
+  </div>`;
+}
+
+function ImportModal({ onClose }) {
+  const [text, setText] = useState('');
+  const [msg, setMsg] = useState(null);
+  const run = (t) => {
+    try {
+      const n = importPacks(t);
+      setMsg(n ? `✓ ${n} set eklendi.` : 'Geçerli set bulunamadı.');
+    } catch (e) {
+      setMsg('Dosya okunamadı: ' + e.message);
+    }
+  };
+  return html`<${Modal} title="Set içe aktar" onClose=${onClose}>
+    <div class="stack">
+      <input type="file" accept=".json,application/json" onChange=${(e) => { const f = e.target.files[0]; if (f) f.text().then(run); }} />
+      <small class="muted">ya da JSON metnini yapıştır:</small>
+      <textarea rows="6" value=${text} onInput=${(e) => setText(e.target.value)}></textarea>
+      <button class="btn primary" onClick=${() => run(text)}>İçe aktar</button>
+      ${msg && html`<${Banner}>${msg}<//>`}
+    </div>
+  <//>`;
+}

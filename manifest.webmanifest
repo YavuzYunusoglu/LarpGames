@@ -1,0 +1,11 @@
+{
+  "name": "Larrp Games",
+  "short_name": "Larrp",
+  "description": "Casus Kim?, Tek İpucu, Gölge Ajanlar — arkadaşlarla parti oyunları",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#13111f",
+  "theme_color": "#13111f",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

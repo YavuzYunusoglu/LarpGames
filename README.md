@@ -1,0 +1,132 @@
+# 🎭 Larrp Games
+
+Arkadaşlarla yüz yüze oynanan gizli rol ve kelime oyunları. Uygulama kurulmaz, üyelik gerekmez, sunucu masrafı yoktur.
+
+| Oyun | Tür | Oyuncu |
+|---|---|---|
+| 🕵️ **Casus Kim?** | Herkes aynı mekânı görür, casus hariç. Sorularla casusu bul. | 3–20 |
+| 💡 **Tek İpucu** | Herkes tek kelimelik ipucu yazar, aynı olanlar silinir. Birlikte oynanır. | 3–16 |
+| 🕶️ **Gölge Ajanlar** | Gizli takımlar, operasyon şefinin dağıttığı kartlar, devşirme ve final tutuklaması. | 5–16 |
+
+**İçerik:** 13 kategoride 183 mekân (her birinde 8 rol), 13 pakette 1105 kelime (kolay/orta/zor), 36 operasyon senaryosu ve 80 kart ismi. Kendi setlerini site içinden ekleyebilirsin.
+
+---
+
+## Nasıl oynanır?
+
+### Üç bağlantı yöntemi
+
+1. **⚡ Doğrudan (P2P)** — varsayılan, kurulum gerektirmez. Moderatörün cihazı sunucu gibi çalışır, telefonlar ona WebRTC ile doğrudan bağlanır. Eşleştirme için PeerJS'in ücretsiz sunucusu kullanılır. Aynı Wi-Fi ağında en sağlam çalışan yöntem budur. Bazı mobil operatörlerde telefonlar birbirine doğrudan bağlanamayabilir.
+2. **☁️ Bulut (Firebase)** — isteğe bağlı. Her ağda çalışır (mobil veri dahil). Bir kez ücretsiz kurulum gerektirir (aşağıda anlatılıyor).
+3. **📱 Tek telefon** — her zaman çalışır, internet gerekmez. Telefon elden ele dolaşır, gizli ekranlar sırayla gösterilir. Çok telefonla oynarken bağlantı sorunu çıkarsa **"Tek telefona geç"** düğmesiyle oyun kaldığı yerden bu modda devam eder.
+
+### Moderatör
+
+Oda kurarken moderatör cihazı seçilir:
+- **💻 Bilgisayar / TV:** Ortak ekran olarak kullanılır. Büyük süre sayacı, QR kodu, oylama durumu ve mekân listesi burada görünür. **Oyuncu sayılmaz.**
+- **📱 Telefon:** Bu telefon hem odayı yönetir hem de oyuncu olarak oynar. "Ben" sekmesinde kendi kartını, "Masa" sekmesinde moderatör kontrollerini görür.
+
+Oyuncular QR kodu okutur ya da siteye girip 4 harfli oda kodunu yazar.
+
+### Bağlantı kopunca ne olur?
+- Oyunun durumu moderatör cihazında saklanır. Moderatör sayfayı yenilese bile oyun kaldığı yerden devam eder, oyuncular birkaç saniye içinde kendiliğinden yeniden bağlanır.
+- Oyuncu sayfayı kapatıp açarsa aynı kimlikle geri döner.
+- Beklenen kişinin bağlantısı koparsa (şef, tahminci, casus) moderatör ekranında "atla / rastgele dağıt / mevcut oylarla bitir" düğmeleri var.
+
+---
+
+## GitHub Pages'e yükleme
+
+Build adımı yok. Klasördeki dosyalar olduğu gibi yayınlanır.
+
+**Web arayüzüyle (en kolayı):**
+1. github.com'da yeni bir repo aç (ör. `larrp-games`), **Public** olsun.
+2. "uploading an existing file" bağlantısına tıkla ve bu klasördeki **her şeyi** sürükleyip bırak (`.claude` klasörü gerekmez). Commit et.
+3. Repo → **Settings → Pages** → Source: *Deploy from a branch*, Branch: `main`, klasör: `/ (root)` → Save.
+4. 1–2 dakika sonra site `https://KULLANICIADIN.github.io/larrp-games/` adresinde yayında olur.
+
+**Git ile:**
+```bash
+git remote add origin https://github.com/KULLANICIADIN/larrp-games.git
+git push -u origin main
+```
+Ardından 3. adımdaki gibi Pages'i aç.
+
+> Güncelleme yaptığında GitHub Pages önbelleği yüzünden değişikliklerin görünmesi ~10 dakika sürebilir.
+
+---
+
+## Firebase kurulumu (isteğe bağlı, ~10 dk)
+
+1. [console.firebase.google.com](https://console.firebase.google.com) → **Proje ekle** (Analytics gerekmez).
+2. **Build → Realtime Database → Create database** → konum Avrupa → *Test mode*.
+3. **Rules** sekmesine şunu yapıştır → Publish:
+   ```json
+   { "rules": { "larrp": { ".read": true, ".write": true } } }
+   ```
+4. Proje ayarları ⚙️ → **Your apps → Web (</>)** → uygulama ekle → `firebaseConfig` bloğunu kopyala.
+5. İki seçenek:
+   - **Herkes için:** `config.js` dosyasındaki `FIREBASE_CONFIG = null` satırını kendi yapılandırmanla değiştir ve GitHub'a yükle.
+   - **Sadece bu cihaz için:** Sitede **Ayarlar** sayfasına yapıştır. Oda linki yapılandırmayı otomatik taşır, oyuncuların bir şey yapmasına gerek kalmaz.
+
+Ücretsiz Spark planı bu oyunlar için fazlasıyla yeterli.
+
+---
+
+## Kendi setlerini oluşturma
+
+Sitede **🧩 Oyun setlerim** sayfasından:
+- **Casus Kim?** — her satıra bir mekân: `Bizim ofis: Patron, Stajyer, Muhasebeci, Çaycı`
+- **Tek İpucu** — kolay / orta / zor kelime listeleri (virgülle ya da satır satır)
+- **Gölge Ajanlar** — senaryolar (`Başlık | Açıklama`) ve kart isimleri
+
+Hazır setler "Kopyala" ile düzenlenebilir. Setler cihazda saklanır, JSON olarak dışa/içe aktarılabilir. Oyunda sadece **odayı kuran cihazın** setleri kullanılır, oyuncuların yüklemesi gerekmez.
+
+Hazır içeriği kalıcı olarak değiştirmek istersen: `js/content/spy.js`, `clue.js`, `agents.js`.
+
+---
+
+## Yeni oyun ekleme (geliştirici)
+
+1. `js/games/yenioyun.js` oluştur. Bir nesne dışa aktarır:
+
+```js
+export default {
+  id: 'yeni', name: 'Yeni Oyun', emoji: '🎲', color: '#ff0', min: 3, max: 10,
+  tagline: 'Kısa açıklama', rules: [['Başlık', 'Metin'], ...],
+  schema: [ /* ayarlar: {key, type: 'packs'|'select'|'toggle'|'number', label, ...} */ ],
+  defaults: { /* ayarların varsayılanları */ },
+  validate(settings, nPlayers) { return null /* ya da hata metni */ },
+
+  setup(players, settings, ctx) { return state },       // players: [{id, name}]
+  act(state, actor, action, ctx) { /* state'i değiştir */ }, // actor: oyuncu id'si ya da 'host'
+  tick(state, now) { return changed },                  // isteğe bağlı: süre kontrolü (500 ms'de bir)
+  pending(state) { return [{ pid, label?, note?, anon? }] }, // tek telefon modunda sıradaki gizli adımlar
+
+  playerView(state, pid, ctx) { /* sadece o oyuncunun görmesi gerekenler */ },
+  tableView(state, ctx) { /* herkese açık bilgiler */ },
+  PlayerScreen({ v, act }) { /* telefon ekranı (Preact + htm) */ },
+  TableScreen({ v, act, local }) { /* moderatör / ortak ekran */ },
+};
+```
+
+2. `js/games/index.js` içindeki `GAMES` dizisine ekle. Lobi, ayarlar, ağ senkronizasyonu, yeniden bağlanma ve tek telefon modu otomatik çalışır.
+
+**Önemli kural:** Oyunun durumu sadece moderatör cihazında tutulur. Her oyuncuya yalnızca `playerView` gönderilir. Gizli bilgiyi `tableView`'a ya da başka oyuncunun görünümüne koyma.
+
+---
+
+## Dosya yapısı
+
+```
+index.html, css/style.css, sw.js (çevrimdışı), manifest.webmanifest, config.js
+js/app.js        ekranlar: ana sayfa, oda kurma, lobi, oyuncu, tek telefon
+js/core/         room.js (moderatör/oyun motoru), client.js (oyuncu), util.js
+js/net/          p2p.js (PeerJS), fb.js (Firebase), index.js
+js/games/        spy.js, clue.js, agents.js, index.js (kayıt)
+js/content/      hazır mekânlar, kelimeler, senaryolar + kullanıcı setleri
+js/packs.js      set editörü
+js/settings.js   Firebase ayarı
+```
+
+Yerelde denemek için: `python .claude/devserver.py 8080` → `http://localhost:8080`. Telefonlar aynı ağdaysa `http://BILGISAYAR-IP:8080` adresinden girilebilir.
