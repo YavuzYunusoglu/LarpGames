@@ -25,6 +25,8 @@ export class Room {
     this.listeners = new Set();
     this.error = null;
     this.timer = setInterval(() => this.tick(), 500);
+    this._onHide = () => this._saveT && this.save();
+    window.addEventListener('pagehide', this._onHide);
   }
 
   // ---------- kalıcılık ----------
@@ -55,7 +57,8 @@ export class Room {
     return () => this.listeners.delete(fn);
   }
   changed() {
-    this.save();
+    // sık güncellenen oyunlarda (derbi) diske yazmayı seyrelt
+    if (!this._saveT) this._saveT = setTimeout(() => { this._saveT = null; this.save(); }, 400);
     this.listeners.forEach((f) => f());
     this.broadcast();
   }
@@ -83,6 +86,9 @@ export class Room {
   }
   close(forget = true) {
     clearInterval(this.timer);
+    clearTimeout(this._saveT);
+    this._saveT = null;
+    window.removeEventListener('pagehide', this._onHide);
     keepAwake.want = false;
     keepAwake(false);
     if (this.transport) {
@@ -199,6 +205,8 @@ export class Room {
   startError() {
     const G = getGame(this.gameId);
     const n = this.activePlayers().length;
+    if (G.screen && (this.mode === 'local' || this.origin === 'local' || this.hostMode !== 'screen'))
+      return `${G.name} bir ekran oyunu: moderatörün bilgisayar/TV olarak açtığı bir odada oynanır.`;
     if (n < G.min) return `${G.name} için en az ${G.min} oyuncu gerekli (şu an ${n}).`;
     if (n > G.max) return `${G.name} en fazla ${G.max} oyuncuyla oynanır.`;
     if (G.validate) return G.validate(this.settingsFor(), n);

@@ -2,15 +2,23 @@
 import { SPY_PACKS } from './spy.js';
 import { CLUE_PACKS } from './clue.js';
 import { AGENT_PACKS } from './agents.js';
+import { FIB_PACKS } from './fib.js';
+import { WHO_PACKS } from './who.js';
+import { DRAW_PACKS } from './draw.js';
+import { STOCK_PACKS } from './stock.js';
 import { store, rid } from '../core/util.js';
 
 const KEY = 'larrp.packs';
-const BUILTIN = { spy: SPY_PACKS, clue: CLUE_PACKS, agents: AGENT_PACKS };
+const BUILTIN = { spy: SPY_PACKS, clue: CLUE_PACKS, agents: AGENT_PACKS, fib: FIB_PACKS, who: WHO_PACKS, draw: DRAW_PACKS, stock: STOCK_PACKS };
 
 export const PACK_TYPES = {
   spy: { name: 'Casus Kim? kategorileri', emoji: '🕵️' },
   clue: { name: 'Tek İpucu kelime paketleri', emoji: '💡' },
   agents: { name: 'Gölge Ajanlar operasyon dosyaları', emoji: '🕶️' },
+  fib: { name: 'Yalancı Ansiklopedi soruları', emoji: '📚' },
+  who: { name: 'Kim Yazdı? soruları', emoji: '✍️' },
+  draw: { name: 'Çizgi Zinciri başlangıç cümleleri', emoji: '🖍️' },
+  stock: { name: 'Steam Borsası oyun listeleri', emoji: '📈' },
 };
 
 export const customPacks = () => store.get(KEY, []);
@@ -44,6 +52,7 @@ export function importPacks(json) {
     if (p.type === 'spy' && !Array.isArray(p.items)) continue;
     if (p.type === 'clue' && !p.words) continue;
     if (p.type === 'agents' && !p.scenarios && !p.flavors) continue;
+    if (['fib', 'who', 'draw', 'stock'].includes(p.type) && !Array.isArray(p.items)) continue;
     const exists = customPacks().find((x) => x.id === p.id);
     savePack({ ...p, id: exists ? p.id : undefined, builtin: false });
     n++;

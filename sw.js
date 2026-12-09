@@ -1,13 +1,14 @@
 // Çevrimdışı destek: tek telefon modu internetsiz çalışsın diye dosyaları önbelleğe alır.
 // Site dosyaları için önce ağ (güncel sürüm), sürümlü CDN dosyaları için önce önbellek.
-const CACHE = 'larrp-v1';
+const CACHE = 'larrp-v2';
 const CORE = [
-  './', 'index.html', 'css/style.css', 'icon.svg', 'manifest.webmanifest', 'config.js',
+  './', 'index.html', 'css/style.css', 'css/screen.css', 'icon.svg', 'manifest.webmanifest', 'config.js',
   'js/app.js', 'js/lib.js', 'js/ui.js', 'js/packs.js', 'js/settings.js',
   'js/core/util.js', 'js/core/room.js', 'js/core/client.js',
   'js/net/index.js', 'js/net/p2p.js',
-  'js/games/index.js', 'js/games/spy.js', 'js/games/clue.js', 'js/games/agents.js',
-  'js/content/index.js', 'js/content/spy.js', 'js/content/clue.js', 'js/content/agents.js',
+  'js/games/index.js', 'js/games/spy.js', 'js/games/clue.js', 'js/games/agents.js', 'js/games/common.js',
+  'js/games/fib.js', 'js/games/who.js', 'js/games/bomb.js', 'js/games/derby.js', 'js/games/stock.js', 'js/games/draw.js',
+  'js/content/index.js', 'js/content/spy.js', 'js/content/clue.js', 'js/content/agents.js', 'js/content/fib.js', 'js/content/who.js', 'js/content/draw.js', 'js/content/stock.js',
   'https://unpkg.com/htm@3.1.1/preact/standalone.module.js',
 ];
 

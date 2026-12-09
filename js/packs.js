@@ -5,10 +5,22 @@ import { parseSpyText, spyToText } from './content/spy.js';
 import { splitWords } from './content/clue.js';
 import { parseScenarios, scenariosToText, splitList } from './content/agents.js';
 import { CARDS } from './games/agents.js';
+import { parseFib, fibToText } from './content/fib.js';
+import { parseLines } from './content/who.js';
+import { parseStock, stockToText } from './content/stock.js';
+
+// Satır tabanlı set türleri (ekran oyunları)
+const LINE_TYPES = {
+  fib: { parse: parseFib, toText: fibToText, unit: 'soru', min: 3, help: 'Her satır: <code>Soru (boşluk ___ ile) | doğru cevap (alternatifler / ile) | ev yalanları (virgülle)</code>', ph: 'Ahtapotların tam ___ kalbi vardır. | üç/3 | iki, beş, sekiz' },
+  who: { parse: parseLines, toText: (a) => a.join('\n'), unit: 'soru', min: 2, help: 'Her satıra bir soru. <code>{isim}</code> yazarsan oyunda rastgele bir oyuncunun adı gelir.', ph: 'Bu gruptan kim ilk evlenir?\n{isim} bir süper kahraman olsa gücü ne olurdu?' },
+  draw: { parse: parseLines, toText: (a) => a.join('\n'), unit: 'cümle', min: 3, help: 'Her satıra çizilecek bir cümle.', ph: 'Bisiklet süren köpek\nPizza yiyen astronot' },
+  stock: { parse: parseStock, toText: stockToText, unit: 'oyun', min: 3, help: 'Her satır: <code>Oyun adı | Steam uygulama no (ya da görsel URL) | çıkış yılı | fiyat USD (ücretsizse 0) | olumlu inceleme %</code>. Uygulama no, Steam sayfasının adresindeki sayıdır (store.steampowered.com/app/<b>620</b>/…).', ph: 'Portal 2 | 620 | 2011 | 9.99 | 99' },
+};
 import { download } from './core/util.js';
 import { Banner, Modal } from './ui.js';
 
-const count = (p) => (p.type === 'spy' ? `${p.items.length} mekân` : p.type === 'clue' ? `${p.words.kolay.length + p.words.orta.length + p.words.zor.length} kelime` : `${(p.scenarios || []).length} senaryo`);
+const count = (p) => (p.type === 'spy' ? `${p.items.length} mekân` : p.type === 'clue' ? `${p.words.kolay.length + p.words.orta.length + p.words.zor.length} kelime` : LINE_TYPES[p.type] ? `${p.items.length} ${LINE_TYPES[p.type].unit}` : `${(p.scenarios || []).length} senaryo`);
+const TAB_NAMES = { spy: 'Casus', clue: 'Tek İpucu', agents: 'Ajanlar', fib: 'Yalancı', who: 'Kim Yazdı', draw: 'Çizgi', stock: 'Borsa' };
 
 export function PacksPage() {
   const [type, setType] = useState('spy');
@@ -23,7 +35,7 @@ export function PacksPage() {
 
   return html`<div class="screen">
     <header class="topbar"><a class="icon-btn" href="#/">←</a><div class="topbar-title">🧩 Oyun setlerim</div><div></div></header>
-    <div class="tabs">${Object.entries(PACK_TYPES).map(([k, t]) => html`<button class=${type === k ? 'on' : ''} onClick=${() => setType(k)}>${t.emoji} ${k === 'spy' ? 'Casus' : k === 'clue' ? 'Tek İpucu' : 'Ajanlar'}</button>`)}</div>
+    <div class="tabs wraptabs">${Object.entries(PACK_TYPES).map(([k, t]) => html`<button class=${type === k ? 'on' : ''} onClick=${() => setType(k)}>${t.emoji} ${TAB_NAMES[k]}</button>`)}</div>
     <p class="muted">${PACK_TYPES[type].name}. Kendi setlerin bu cihazda saklanır; dışa aktarıp başka cihaza ya da arkadaşına gönderebilirsin. Oda kuran cihazdaki setler oyunda kullanılır, oyuncuların ayrıca yüklemesi gerekmez.</p>
     <button class="btn primary block" onClick=${() => setEdit(blank(type))}>+ Yeni set oluştur</button>
     <div class="stack mt">
@@ -48,12 +60,14 @@ export function PacksPage() {
 }
 
 function preview(p) {
+  if (LINE_TYPES[p.type]) return LINE_TYPES[p.type].toText(p.items);
   if (p.type === 'spy') return spyToText(p.items);
   if (p.type === 'clue') return `KOLAY:\n${p.words.kolay.join(', ')}\n\nORTA:\n${p.words.orta.join(', ')}\n\nZOR:\n${p.words.zor.join(', ')}`;
   return scenariosToText(p.scenarios || []) + '\n\n' + Object.entries(p.flavors || {}).map(([k, v]) => `${CARDS[k] ? CARDS[k].name : k}: ${v.join(', ')}`).join('\n');
 }
 
 function blank(type) {
+  if (LINE_TYPES[type]) return { type, name: '', emoji: PACK_TYPES[type].emoji, items: [] };
   if (type === 'spy') return { type, name: '', emoji: '📍', desc: '', items: [] };
   if (type === 'clue') return { type, name: '', emoji: '💡', words: { kolay: [], orta: [], zor: [] } };
   return { type, name: '', emoji: '🗂️', scenarios: [], flavors: {} };
@@ -66,11 +80,16 @@ function Editor({ pack, onDone }) {
   const [scen, setScen] = useState(pack.type === 'agents' ? scenariosToText(pack.scenarios || []) : '');
   const [fl, setFl] = useState(pack.type === 'agents' ? Object.fromEntries(Object.keys(CARDS).map((k) => [k, ((pack.flavors || {})[k] || []).join(', ')])) : null);
   const [err, setErr] = useState(null);
+  const LT = LINE_TYPES[pack.type];
+  const [lines, setLines] = useState(LT ? LT.toText(pack.items) : '');
 
   const save = () => {
     if (!p.name.trim()) return setErr('Sete bir ad ver.');
     let out = { ...p, name: p.name.trim() };
-    if (p.type === 'spy') {
+    if (LT) {
+      out.items = LT.parse(lines);
+      if (out.items.length < LT.min) return setErr(`En az ${LT.min} geçerli ${LT.unit} gerekli. Biçimi kontrol et.`);
+    } else if (p.type === 'spy') {
       out.items = parseSpyText(spyText);
       if (out.items.length < 2) return setErr('En az 2 mekân yaz. Her satır: “Mekân: rol, rol, rol”');
     } else if (p.type === 'clue') {
@@ -94,6 +113,10 @@ function Editor({ pack, onDone }) {
         <input class="emoji-input" value=${p.emoji} maxlength="4" onInput=${(e) => setP({ ...p, emoji: e.target.value })} />
         <input class="grow" placeholder="Set adı (ör. Bizim Ofis)" value=${p.name} onInput=${(e) => setP({ ...p, name: e.target.value })} />
       </div>
+      ${LT && html`
+        <label>İçerik <small>${LT.parse(lines).length} geçerli ${LT.unit}</small></label>
+        <small class="muted" dangerouslySetInnerHTML=${{ __html: LT.help }}></small>
+        <textarea rows="14" placeholder=${LT.ph} value=${lines} onInput=${(e) => setLines(e.target.value)}></textarea>`}
       ${p.type === 'spy' && html`
         <input placeholder="Kısa açıklama (isteğe bağlı)" value=${p.desc || ''} onInput=${(e) => setP({ ...p, desc: e.target.value })} />
         <label>Mekânlar ve roller <small>${n} mekân</small></label>

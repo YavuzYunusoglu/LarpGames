@@ -8,7 +8,21 @@ Arkadaşlarla yüz yüze oynanan gizli rol ve kelime oyunları. Uygulama kurulma
 | 💡 **Tek İpucu** | Herkes tek kelimelik ipucu yazar, aynı olanlar silinir. Birlikte oynanır. | 3–16 |
 | 🕶️ **Gölge Ajanlar** | Gizli takımlar, operasyon şefinin dağıttığı kartlar, devşirme ve final tutuklaması. | 5–16 |
 
-**İçerik:** 13 kategoride 183 mekân (her birinde 8 rol), 13 pakette 1105 kelime (kolay/orta/zor), 36 operasyon senaryosu ve 80 kart ismi. Kendi setlerini site içinden ekleyebilirsin.
+### 📺 Ekran oyunları
+Moderatör odayı **bilgisayar/TV** olarak açar; ortak ekran herkese görünür, oyuncular telefonlarından oynar. (Tek telefon modunda oynanmaz.)
+
+| Oyun | Tür | Oyuncu |
+|---|---|---|
+| 📚 **Yalancı Ansiklopedi** | Tuhaf ama gerçek bir bilginin boşluğuna inandırıcı yalan yaz; doğruyu bul, başkalarını kandır. | 3–12 |
+| ✍️ **Kim Yazdı?** | Ekrandaki soruya isimsiz cevap ver; her cevabın kime ait olduğunu tahmin edin. | 3–12 |
+| 💣 **Bomba Masası** | Bomba ekranda; kılavuz sayfaları, kontroller ve bomba bilgisi farklı telefonlarda. Kurallar her bombada yeniden üretilir. | 2–8 |
+| 🏇 **Sallama Derbisi** | Telefonu salla (ya da ekrana dokun), yarışçın koşsun. Sürpriz olaylı kısa yarışlar. | 2–12 |
+| 📈 **Steam Borsası** | Oyunun çıkış yılını / fiyatını / inceleme oranını tahmin et, eminliğine göre jeton yatır. | 2–16 |
+| 🖍️ **Çizgi Zinciri** | Yaz → çiz → tahmin et → çiz… Sonunda zincir ekranda animasyonla oynatılır, beğeniler toplanır. | 3–12 |
+
+**İçerik:** 13 kategoride 183 mekân (her birinde 8 rol), 13 pakette 1105 kelime (kolay/orta/zor), 36 operasyon senaryosu ve 80 kart ismi, 87 tuhaf-ama-gerçek bilgi, 93 “Kim Yazdı?” sorusu, 95 çizim cümlesi, 96 Steam oyunu (yıl ve fiyatlar Steam mağazasından doğrulandı; inceleme oranları yaklaşık). Hepsi için kendi setlerini site içinden ekleyebilirsin.
+
+**Sallama Derbisi notu:** Telefon hareket sensörü yalnızca HTTPS'te çalışır (GitHub Pages HTTPS'tir). iPhone'da "Hazırım"a basınca hareket izni sorulur. Sensör yoksa oyun otomatik olarak dokunma moduna geçer.
 
 ---
 
