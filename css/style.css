@@ -36,7 +36,9 @@ h3 small, label small { color: var(--muted); font-weight: 400; }
 p { margin: 6px 0; }
 code, pre { background: rgba(0,0,0,.35); border-radius: 6px; padding: 1px 6px; font-size: .85em; }
 pre { padding: 10px; white-space: pre-wrap; word-break: break-word; }
-.boot { display: grid; place-items: center; height: 100vh; font-size: 64px; animation: pulse 1.2s infinite; }
+.boot { display: grid; place-items: center; height: 100vh; }
+.boot img { width: min(70vw, 300px); height: auto; animation: bootPulse 1.4s ease-in-out infinite; filter: drop-shadow(0 6px 18px rgba(255, 77, 90, .3)); }
+@keyframes bootPulse { 50% { transform: scale(1.05); opacity: .75; } }
 @keyframes pulse { 50% { transform: scale(1.1); opacity: .6; } }
 
 /* ---------- yerleşim ---------- */
