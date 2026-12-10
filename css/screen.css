@@ -199,3 +199,69 @@ input[type=range] { padding: 0; accent-color: var(--gc); height: 36px; }
 .my-res.r-right { border-color: var(--good); color: var(--good); }
 .my-res.r-wrong { border-color: var(--bad); }
 .stock-row.me { outline: 2px solid var(--gc); }
+
+/* ---- v4: yeni oyunlar ---- */
+.kv .win { color: var(--good); font-weight: 700; }
+.team-scores { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.team-score { background: color-mix(in srgb, var(--tc) 18%, var(--panel)); border: 2px solid var(--tc); border-radius: 16px; padding: 12px; text-align: center; display: flex; flex-direction: column; }
+.team-score b { font-size: 2.4rem; line-height: 1; }
+.team-score small { color: var(--muted); }
+/* sessiz sinema */
+.mime-hint .mime-cat { font-size: 1.4rem; font-weight: 800; }
+.mime-hint.big .mime-cat { font-size: clamp(1.6rem, 3vw, 2.6rem); }
+.mime-count { font-size: 1.6rem; letter-spacing: .1em; color: var(--gc); margin-top: 6px; }
+.mime-count small { font-size: .9rem; color: var(--muted); letter-spacing: 0; }
+.mime-word .word { font-size: clamp(2rem, 9vw, 3rem); }
+/* lafı yapıştır / kapışma */
+.versus { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: stretch; }
+.versus.many { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+@media (max-width: 560px) { .versus { grid-template-columns: 1fr; } .vs { text-align: center; } }
+.vs { align-self: center; font-weight: 900; font-size: 1.6rem; color: var(--gc); }
+.vcard { background: #fffbe9; color: #2a2210; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 6px 0 #d8cfa5; animation: pop .3s; }
+.vcard .vlabel { font-weight: 900; color: #b8860b; }
+.vcard .vtext { font-size: 1.25rem; font-weight: 800; flex: 1; }
+.versus.big .vcard .vtext { font-size: clamp(1.4rem, 2.6vw, 2.4rem); }
+.vcard .vname { font-weight: 800; color: #7a1020; }
+.vcard .vpts { font-weight: 700; }
+.vcard .muted { color: #6b6250; }
+.vcard.sel { outline: 4px solid var(--gc); }
+.vcard.sweep { background: #ffe066; box-shadow: 0 6px 0 #d4a200, 0 0 0 4px #ff4d5a; }
+/* sürü */
+.herd-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.herd-group { background: var(--panel); border: 2px solid var(--line); border-radius: 16px; padding: 12px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+.herd-group.herd { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--panel)); }
+.herd-group.alone { opacity: .75; }
+.herd-group.sel { border-color: var(--gc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gc) 35%, transparent); }
+.hg-count { font-size: 1.3rem; }
+.hg-text { font-weight: 800; font-size: 1.3rem; }
+.hg-members { display: flex; flex-wrap: wrap; gap: 4px; }
+.mini-x { background: none; border: 0; color: var(--bad); cursor: pointer; padding: 0 2px; font-size: .8rem; }
+/* dalga boyu */
+.dial { width: 100%; max-width: 720px; margin: 0 auto; }
+.dial.small { max-width: 360px; }
+.dial svg { width: 100%; display: block; }
+.dial-ends { display: flex; justify-content: space-between; font-weight: 800; font-size: 1.1rem; margin-top: 4px; }
+.tv .dial-ends { font-size: clamp(1.1rem, 2.2vw, 1.8rem); }
+.curtain { transition: opacity 1.8s ease-in-out; }
+.curtain.open { opacity: 0; animation: curtainOpen 1.8s ease-in-out; }
+@keyframes curtainOpen { from { opacity: 1; } to { opacity: 0; } }
+.scale-card { display: flex; justify-content: space-between; align-items: center; width: 100%; background: var(--panel); border: 2px solid var(--line); color: var(--text); border-radius: 16px; padding: 18px; font: inherit; font-weight: 800; font-size: 1.1rem; cursor: pointer; }
+.scale-card:active { border-color: var(--gc); }
+.clue-box { font-size: 1.5rem; font-weight: 800; }
+.clue-box.big { font-size: clamp(1.8rem, 4vw, 3.2rem); }
+.needle-range { height: 44px; }
+/* kurt adam */
+.role-editor { display: flex; flex-direction: column; gap: 8px; }
+.role-sum { padding: 8px 10px; border-radius: 10px; font-size: .9rem; display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; }
+.role-sum.ok { background: color-mix(in srgb, var(--good) 15%, var(--panel)); }
+.role-sum.bad { background: color-mix(in srgb, var(--bad) 18%, var(--panel)); }
+.role-team { display: flex; flex-direction: column; gap: 2px; }
+.role-row { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 6px; padding: 2px 0; }
+.role-row .ri { font-size: 1.2rem; }
+.stepper.sm button { width: 32px; height: 32px; font-size: 1rem; }
+.stepper.sm b { min-width: 26px; font-size: 1rem; }
+.wolf-narr.night { background: linear-gradient(180deg, #0b1026, #1a1036); border-color: #2c2a6a; }
+.wolf-narr.dayc { background: linear-gradient(180deg, #3a2410, #24130f); }
+.dawn .big-txt { margin: 6px 0; }
+/* sahte ressam */
+.fake-canvas { max-width: 760px; margin: 0 auto; width: 100%; }

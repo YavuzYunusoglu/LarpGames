@@ -159,6 +159,17 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && keepAwake.want) keepAwake(true);
 });
 
+// iOS Safari: çizim yüzeyinde çift dokunma/sıkıştırma yakınlaştırmasını ve sayfa kaymasını tamamen kapatır
+export function lockTouch(el) {
+  if (!el) return () => {};
+  const stop = (e) => {
+    if (e.cancelable) e.preventDefault();
+  };
+  const evs = ['touchstart', 'touchmove', 'touchend', 'dblclick', 'gesturestart', 'gesturechange'];
+  evs.forEach((t) => el.addEventListener(t, stop, { passive: false }));
+  return () => evs.forEach((t) => el.removeEventListener(t, stop));
+}
+
 export function vibrate(p = 30) {
   try {
     navigator.vibrate && navigator.vibrate(p);

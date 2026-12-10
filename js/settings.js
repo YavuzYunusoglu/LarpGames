@@ -58,6 +58,6 @@ export function SettingsPage() {
       <p class="muted">Kendi setlerin, oyuncu listesi ve ayarlar bu tarayıcıda saklanır.</p>
       <button class="btn ghost" onClick=${() => { if (confirm('Kayıtlı odalar ve oyun ayarları silinsin mi? (Setlerin kalır)')) { ['larrp.hostRoom', 'larrp.localRoom', 'larrp.client', 'larrp.settings'].forEach((k) => store.del(k)); setMsg(['good', 'Temizlendi.']); } }}>Oda ve ayar kayıtlarını temizle</button>
     </div>
-    <p class="muted center small">Larrp Games · build yok, sunucu yok, ücretsiz.</p>
+    <p class="muted center small">Larp Games · build yok, sunucu yok, ücretsiz.</p>
   </div>`;
 }

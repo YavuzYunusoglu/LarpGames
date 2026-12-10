@@ -1,13 +1,13 @@
 :root {
-  --bg: #13111f;
-  --bg2: #1a1730;
-  --panel: #1f1c38;
-  --panel2: #2a2650;
+  --bg: #140b0d;
+  --bg2: #1e1013;
+  --panel: #241316;
+  --panel2: #34191e;
   --line: rgba(255, 255, 255, 0.09);
-  --text: #f4f2ff;
-  --muted: #a6a0cc;
-  --accent: #ffb547;
-  --gc: #ffb547;
+  --text: #fff3f3;
+  --muted: #c9a2a7;
+  --accent: #ff4d5a;
+  --gc: #ff4d5a;
   --good: #34d399;
   --bad: #ff5d73;
   --warn: #ffcc4d;
@@ -22,7 +22,7 @@
 html, body, button, a, input, .pbtn, .chip, .btn { touch-action: manipulation; }
 html, body { margin: 0; min-height: 100%; }
 body {
-  background: radial-gradient(1200px 600px at 50% -200px, #2b2160 0%, transparent 70%), var(--bg);
+  background: radial-gradient(1200px 600px at 50% -200px, #5c1520 0%, transparent 70%), var(--bg);
   background-attachment: fixed;
   color: var(--text);
   font: 16px/1.45 Rubik, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -75,11 +75,11 @@ pre { padding: 10px; white-space: pre-wrap; word-break: break-word; }
   justify-content: center; gap: 6px; transition: transform .08s, filter .15s; min-height: 44px; text-align: center; }
 .btn:active { transform: scale(.97); }
 .btn:disabled { opacity: .4; cursor: not-allowed; }
-.btn.primary { background: var(--gc); color: #1a1300; border-color: transparent; }
+.btn.primary { background: var(--gc); color: #fff; border-color: transparent; }
 .btn.ghost { background: transparent; }
 .btn.danger { background: color-mix(in srgb, var(--bad) 85%, #000); border-color: transparent; color: #fff; }
 .btn.good { background: color-mix(in srgb, var(--good) 85%, #000); border-color: transparent; color: #04130c; }
-.btn.accent { background: var(--accent); color: #1a1300; border-color: transparent; }
+.btn.accent { background: var(--accent); color: #fff; border-color: transparent; }
 .btn.xs { padding: 5px 10px; min-height: 30px; font-size: .82rem; border-radius: 9px; }
 .btn.block { width: 100%; }
 .btn.big { font-size: 1.1rem; min-height: 56px; }
@@ -95,7 +95,7 @@ button.plain { background: none; border: 0; color: inherit; font: inherit; paddi
   padding: 16px; color: var(--text); text-decoration: none; }
 .menu-btn b { display: block; font-size: 1.1rem; }
 .menu-btn small { color: var(--muted); }
-.menu-btn.primary { background: linear-gradient(135deg, #3a2d7a, #26205a); border-color: #5b4bb5; }
+.menu-btn.primary { background: linear-gradient(135deg, #8a1c2b, #4d0f18); border-color: #c4303f; }
 .mi { font-size: 30px; width: 44px; text-align: center; }
 .join-form { flex: 1; display: flex; flex-direction: column; gap: 6px; }
 .join-form input { text-transform: uppercase; letter-spacing: .3em; font-weight: 700; text-align: center; max-width: 130px; }
@@ -125,7 +125,7 @@ button.plain { background: none; border: 0; color: inherit; font: inherit; paddi
 input, textarea, select { width: 100%; background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; color: var(--text);
   font: inherit; padding: 11px 13px; outline: none; }
 input:focus, textarea:focus { border-color: var(--gc); }
-textarea { resize: vertical; font-size: .92rem; }
+textarea { resize: vertical; font-size: 16px; }
 label { font-weight: 600; font-size: .92rem; display: block; }
 .big-input { font-size: 1.3rem; padding: 14px; text-align: center; font-weight: 600; }
 .emoji-input { width: 56px; text-align: center; font-size: 1.3rem; padding: 8px; }
@@ -185,7 +185,7 @@ label { font-weight: 600; font-size: .92rem; display: block; }
 
 /* ---------- gizli kart ---------- */
 .reveal { border-radius: 20px; min-height: 190px; cursor: pointer; user-select: none; position: relative; overflow: hidden;
-  background: repeating-linear-gradient(45deg, #23204a 0 14px, #1e1b40 14px 28px); border: 2px dashed #4a4290; }
+  background: repeating-linear-gradient(45deg, #3a1a20 0 14px, #2c1418 14px 28px); border: 2px dashed #7a2d38; }
 .reveal-cover { min-height: 190px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--muted); font-weight: 600; }
 .reveal-eye { font-size: 40px; }
 .reveal.open { background: var(--panel); border-style: solid; border-color: var(--gc); }
@@ -337,3 +337,7 @@ details summary { cursor: pointer; color: var(--muted); padding: 8px 0; }
 /* ---------- geniş ekran (bilgisayar moderatör) ---------- */
 .screen.wide main .card { padding: 20px; }
 .screen.wide .role-title { font-size: 2.4rem; }
+
+/* çizim alanlarında iOS yakınlaştırma / büyüteç / metin seçimi kapalı */
+canvas, .drawpad, .hold-btn, .tap-pad { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, select { font-size: max(16px, 1em); }

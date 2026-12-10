@@ -6,10 +6,11 @@ import { FIB_PACKS } from './fib.js';
 import { WHO_PACKS } from './who.js';
 import { DRAW_PACKS } from './draw.js';
 import { STOCK_PACKS } from './stock.js';
+import { QUIP_PACKS, HERD_PACKS, SCALE_PACKS, MIME_PACKS } from './party.js';
 import { store, rid } from '../core/util.js';
 
 const KEY = 'larrp.packs';
-const BUILTIN = { spy: SPY_PACKS, clue: CLUE_PACKS, agents: AGENT_PACKS, fib: FIB_PACKS, who: WHO_PACKS, draw: DRAW_PACKS, stock: STOCK_PACKS };
+const BUILTIN = { spy: SPY_PACKS, clue: CLUE_PACKS, agents: AGENT_PACKS, fib: FIB_PACKS, who: WHO_PACKS, draw: DRAW_PACKS, stock: STOCK_PACKS, quip: QUIP_PACKS, herd: HERD_PACKS, scale: SCALE_PACKS, mime: MIME_PACKS };
 
 export const PACK_TYPES = {
   spy: { name: 'Casus Kim? kategorileri', emoji: '🕵️' },
@@ -19,6 +20,10 @@ export const PACK_TYPES = {
   who: { name: 'Kim Yazdı? soruları', emoji: '✍️' },
   draw: { name: 'Çizgi Zinciri başlangıç cümleleri', emoji: '🖍️' },
   stock: { name: 'Steam Borsası oyun listeleri', emoji: '📈' },
+  quip: { name: 'Kapışma Arenası & Lafı Yapıştır soruları', emoji: '🥊' },
+  herd: { name: 'Sürü Psikolojisi soruları', emoji: '🐑' },
+  scale: { name: 'Dalga Boyu skalaları', emoji: '📡' },
+  mime: { name: 'Sessiz Sinema kategorileri', emoji: '🎭' },
 };
 
 export const customPacks = () => store.get(KEY, []);
@@ -50,9 +55,9 @@ export function importPacks(json) {
   for (const p of data) {
     if (!p || !BUILTIN[p.type] || !p.name) continue;
     if (p.type === 'spy' && !Array.isArray(p.items)) continue;
-    if (p.type === 'clue' && !p.words) continue;
+    if ((p.type === 'clue' || p.type === 'mime') && !p.words) continue;
     if (p.type === 'agents' && !p.scenarios && !p.flavors) continue;
-    if (['fib', 'who', 'draw', 'stock'].includes(p.type) && !Array.isArray(p.items)) continue;
+    if (['fib', 'who', 'draw', 'stock', 'quip', 'herd', 'scale'].includes(p.type) && !Array.isArray(p.items)) continue;
     const exists = customPacks().find((x) => x.id === p.id);
     savePack({ ...p, id: exists ? p.id : undefined, builtin: false });
     n++;
@@ -60,5 +65,5 @@ export function importPacks(json) {
   return n;
 }
 export function exportPacks() {
-  return JSON.stringify({ app: 'LarrpGames', version: 1, packs: customPacks() }, null, 2);
+  return JSON.stringify({ app: 'LarpGames', version: 1, packs: customPacks() }, null, 2);
 }

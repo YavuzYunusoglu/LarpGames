@@ -68,7 +68,7 @@ function Home() {
   return html`<div class="screen home">
     <div class="hero">
       <div class="logo">🎭</div>
-      <h1>Larrp Games</h1>
+      <h1>Larp Games</h1>
       <p>Arkadaşlarla yüz yüze oynanan gizli rol ve kelime oyunları. Uygulama yok, üyelik yok.</p>
     </div>
 
@@ -267,7 +267,7 @@ function JoinPanel({ r, small }) {
       <small class="muted">Kamerayla QR'ı okut ya da siteye girip kodu yaz</small>
       <div class="row gap-s center mt">
         <button class="btn xs ghost" onClick=${() => { navigator.clipboard && navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>${copied ? '✓ Kopyalandı' : '🔗 Linki kopyala'}</button>
-        ${navigator.share && html`<button class="btn xs ghost" onClick=${() => navigator.share({ title: 'Larrp Games', text: `Odaya katıl: ${r.code}`, url }).catch(() => {})}>Paylaş</button>`}
+        ${navigator.share && html`<button class="btn xs ghost" onClick=${() => navigator.share({ title: 'Larp Games', text: `Odaya katıl: ${r.code}`, url }).catch(() => {})}>Paylaş</button>`}
       </div>
     </div>
     ${big && html`<div class="qr-full" onClick=${() => setBig(false)}><${QR} text=${url} size=${Math.min(innerWidth, innerHeight) - 60} /><div class="room-code">${r.code}</div></div>`}
@@ -513,6 +513,10 @@ function ClientLobby({ v }) {
     ${rules && html`<${Modal} title=${`${G.emoji} ${G.name}`} onClose=${() => setRules(false)}><${Rules} game=${G} /><//>`}
   </div>`;
 }
+
+// iOS: iki parmakla sayfa yakınlaştırmayı kapat (oyunlarda yanlışlıkla tetikleniyor)
+document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
 
 render(html`<${App} />`, document.getElementById('app'));
 

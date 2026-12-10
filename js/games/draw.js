@@ -1,11 +1,11 @@
 // ÇİZGİ ZİNCİRİ — Yaz → çiz → tahmin et → çiz… Sonunda her zincir ekranda baştan sona oynatılır.
 import { html, useState, useEffect, useRef } from '../lib.js';
-import { shuffle, pick } from '../core/util.js';
+import { shuffle, pick, lockTouch } from '../core/util.js';
 import { Timer, Banner } from '../ui.js';
 import { isAdmin, timerFor, expired, poolFrom, names, AnswerForm, LookUp, DoneList } from './common.js';
 
 const W = 1000, H = 750;
-const COLORS = ['#111111', '#e5484d', '#f97316', '#f5c518', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899', '#8b5a2b', '#ffffff'];
+export const COLORS = ['#111111', '#e5484d', '#f97316', '#f5c518', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899', '#8b5a2b', '#ffffff'];
 const SIZES = [5, 12, 28];
 const AUTO_MS = { draw: 6500, text: 3500 };
 
@@ -239,7 +239,7 @@ export default game;
 
 // ---------------- çizim ----------------
 
-function paint(ctx, strokes, upto = Infinity) {
+export function paint(ctx, strokes, upto = Infinity) {
   const cw = ctx.canvas.width, ch = ctx.canvas.height;
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, cw, ch);
@@ -302,6 +302,8 @@ function DrawPad({ onSubmit }) {
     cv.width = r.width * (window.devicePixelRatio || 1);
     cv.height = (cv.width * H) / W;
     redraw();
+    // tuval: iPhone'da çizerken yakınlaşma/kayma olmasın (çizim pointer olaylarıyla çalışır, etkilenmez)
+    return lockTouch(cv);
   }, []);
   const pt = (e) => {
     const r = ref.current.getBoundingClientRect();

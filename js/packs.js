@@ -8,19 +8,23 @@ import { CARDS } from './games/agents.js';
 import { parseFib, fibToText } from './content/fib.js';
 import { parseLines } from './content/who.js';
 import { parseStock, stockToText } from './content/stock.js';
+import { parseScales, scalesToText } from './content/party.js';
 
 // Satır tabanlı set türleri (ekran oyunları)
 const LINE_TYPES = {
   fib: { parse: parseFib, toText: fibToText, unit: 'soru', min: 3, help: 'Her satır: <code>Soru (boşluk ___ ile) | doğru cevap (alternatifler / ile) | ev yalanları (virgülle)</code>', ph: 'Ahtapotların tam ___ kalbi vardır. | üç/3 | iki, beş, sekiz' },
   who: { parse: parseLines, toText: (a) => a.join('\n'), unit: 'soru', min: 2, help: 'Her satıra bir soru. <code>{isim}</code> yazarsan oyunda rastgele bir oyuncunun adı gelir.', ph: 'Bu gruptan kim ilk evlenir?\n{isim} bir süper kahraman olsa gücü ne olurdu?' },
   draw: { parse: parseLines, toText: (a) => a.join('\n'), unit: 'cümle', min: 3, help: 'Her satıra çizilecek bir cümle.', ph: 'Bisiklet süren köpek\nPizza yiyen astronot' },
+  quip: { parse: parseLines, toText: (a) => a.join('\n'), unit: 'soru', min: 3, help: 'Her satıra bir absürt soru ya da boşluk. Kapışma Arenası ve Lafı Yapıştır birlikte kullanır.', ph: 'Ameliyatta cerrahtan asla duymak istemeyeceğin cümle' },
+  herd: { parse: parseLines, toText: (a) => a.join('\n'), unit: 'soru', min: 3, help: 'Her satıra herkesin aynı cevabı vermeye çalışacağı bir soru.', ph: 'Pizzaya asla konmaması gereken malzeme?' },
+  scale: { parse: parseScales, toText: scalesToText, unit: 'skala', min: 3, help: 'Her satır: <code>Sol uç | Sağ uç</code>', ph: 'Soğuk | Sıcak' },
   stock: { parse: parseStock, toText: stockToText, unit: 'oyun', min: 3, help: 'Her satır: <code>Oyun adı | Steam uygulama no (ya da görsel URL) | çıkış yılı | fiyat USD (ücretsizse 0) | olumlu inceleme % | Metacritic (yoksa -)</code>. Uygulama no, Steam sayfasının adresindeki sayıdır (store.steampowered.com/app/<b>620</b>/…).', ph: 'Portal 2 | 620 | 2011 | 9.99 | 99 | 95' },
 };
 import { download } from './core/util.js';
 import { Banner, Modal } from './ui.js';
 
-const count = (p) => (p.type === 'spy' ? `${p.items.length} mekân` : p.type === 'clue' ? `${p.words.kolay.length + p.words.orta.length + p.words.zor.length} kelime` : LINE_TYPES[p.type] ? `${p.items.length} ${LINE_TYPES[p.type].unit}` : `${(p.scenarios || []).length} senaryo`);
-const TAB_NAMES = { spy: 'Casus', clue: 'Tek İpucu', agents: 'Ajanlar', fib: 'Yalancı', who: 'Kim Yazdı', draw: 'Çizgi', stock: 'Borsa' };
+const count = (p) => (p.type === 'spy' ? `${p.items.length} mekân` : p.words ? `${p.words.kolay.length + p.words.orta.length + p.words.zor.length} kelime` : LINE_TYPES[p.type] ? `${p.items.length} ${LINE_TYPES[p.type].unit}` : `${(p.scenarios || []).length} senaryo`);
+const TAB_NAMES = { spy: 'Casus', clue: 'Tek İpucu', agents: 'Ajanlar', fib: 'Yalancı', who: 'Kim Yazdı', draw: 'Çizgi', stock: 'Borsa', quip: 'Kapışma/Laf', herd: 'Sürü', scale: 'Dalga', mime: 'Sessiz Sinema' };
 
 export function PacksPage() {
   const [type, setType] = useState('spy');
@@ -46,12 +50,12 @@ export function PacksPage() {
           ? html`<button class="btn xs ghost" onClick=${() => setView(p)}>Gör</button>
                 <button class="btn xs ghost" onClick=${() => setEdit({ ...JSON.parse(JSON.stringify(p)), id: undefined, builtin: false, name: p.name + ' (kopya)' })}>Kopyala</button>`
           : html`<button class="btn xs ghost" onClick=${() => setEdit(p)}>Düzenle</button>
-                <button class="btn xs ghost" onClick=${() => download(`${p.name}.larrp.json`, JSON.stringify({ app: 'LarrpGames', packs: [p] }, null, 2))}>⬇</button>
+                <button class="btn xs ghost" onClick=${() => download(`${p.name}.larp.json`, JSON.stringify({ app: 'LarpGames', packs: [p] }, null, 2))}>⬇</button>
                 <button class="btn xs danger" onClick=${() => { if (confirm(`“${p.name}” silinsin mi? Geri alınamaz.`)) { deletePack(p.id); refresh(); } }}>✕</button>`}
       </div>`)}
     </div>
     <div class="row gap mt wrap">
-      <button class="btn ghost" onClick=${() => download('larrp-setlerim.json', exportPacks())}>⬇ Tümünü dışa aktar</button>
+      <button class="btn ghost" onClick=${() => download('larp-setlerim.json', exportPacks())}>⬇ Tümünü dışa aktar</button>
       <button class="btn ghost" onClick=${() => setImp(true)}>⬆ İçe aktar</button>
     </div>
     ${imp && html`<${ImportModal} onClose=${() => { setImp(false); refresh(); }} />`}
@@ -62,21 +66,21 @@ export function PacksPage() {
 function preview(p) {
   if (LINE_TYPES[p.type]) return LINE_TYPES[p.type].toText(p.items);
   if (p.type === 'spy') return spyToText(p.items);
-  if (p.type === 'clue') return `KOLAY:\n${p.words.kolay.join(', ')}\n\nORTA:\n${p.words.orta.join(', ')}\n\nZOR:\n${p.words.zor.join(', ')}`;
+  if (p.words) return `KOLAY:\n${p.words.kolay.join(', ')}\n\nORTA:\n${p.words.orta.join(', ')}\n\nZOR:\n${p.words.zor.join(', ')}`;
   return scenariosToText(p.scenarios || []) + '\n\n' + Object.entries(p.flavors || {}).map(([k, v]) => `${CARDS[k] ? CARDS[k].name : k}: ${v.join(', ')}`).join('\n');
 }
 
 function blank(type) {
   if (LINE_TYPES[type]) return { type, name: '', emoji: PACK_TYPES[type].emoji, items: [] };
   if (type === 'spy') return { type, name: '', emoji: '📍', desc: '', items: [] };
-  if (type === 'clue') return { type, name: '', emoji: '💡', words: { kolay: [], orta: [], zor: [] } };
+  if (type === 'clue' || type === 'mime') return { type, name: '', emoji: type === 'mime' ? '🎭' : '💡', words: { kolay: [], orta: [], zor: [] } };
   return { type, name: '', emoji: '🗂️', scenarios: [], flavors: {} };
 }
 
 function Editor({ pack, onDone }) {
   const [p, setP] = useState(pack);
   const [spyText, setSpyText] = useState(pack.type === 'spy' ? spyToText(pack.items) : '');
-  const [words, setWords] = useState(pack.type === 'clue' ? { kolay: pack.words.kolay.join(', '), orta: pack.words.orta.join(', '), zor: pack.words.zor.join(', ') } : null);
+  const [words, setWords] = useState(pack.words ? { kolay: pack.words.kolay.join(', '), orta: pack.words.orta.join(', '), zor: pack.words.zor.join(', ') } : null);
   const [scen, setScen] = useState(pack.type === 'agents' ? scenariosToText(pack.scenarios || []) : '');
   const [fl, setFl] = useState(pack.type === 'agents' ? Object.fromEntries(Object.keys(CARDS).map((k) => [k, ((pack.flavors || {})[k] || []).join(', ')])) : null);
   const [err, setErr] = useState(null);
@@ -92,7 +96,7 @@ function Editor({ pack, onDone }) {
     } else if (p.type === 'spy') {
       out.items = parseSpyText(spyText);
       if (out.items.length < 2) return setErr('En az 2 mekân yaz. Her satır: “Mekân: rol, rol, rol”');
-    } else if (p.type === 'clue') {
+    } else if (p.words) {
       out.words = { kolay: splitWords(words.kolay), orta: splitWords(words.orta), zor: splitWords(words.zor) };
       const n = out.words.kolay.length + out.words.orta.length + out.words.zor.length;
       if (n < 5) return setErr('En az 5 kelime ekle.');
@@ -122,7 +126,7 @@ function Editor({ pack, onDone }) {
         <label>Mekânlar ve roller <small>${n} mekân</small></label>
         <small class="muted">Her satıra bir mekân: <code>Mekân: rol, rol, rol</code> — 6-8 rol idealdir. Rol yazmazsan herkes “Ziyaretçi” olur.</small>
         <textarea rows="14" placeholder=${'Bizim ofis: Patron, Stajyer, Muhasebeci, Çaycı, IT’ci, Satışçı\nDedemin bahçesi: Dede, Torun, Komşu, Kedi, Bahçıvan, Misafir'} value=${spyText} onInput=${(e) => setSpyText(e.target.value)}></textarea>`}
-      ${p.type === 'clue' && html`
+      ${p.words && html`
         <small class="muted">Kelimeleri virgülle ya da satır satır yaz. Zorluk seviyeleri oyunda seçilebilir.</small>
         ${['kolay', 'orta', 'zor'].map((lv) => html`<label>${lv[0].toUpperCase() + lv.slice(1)} <small>${splitWords(words[lv]).length} kelime</small></label>
           <textarea rows="5" value=${words[lv]} onInput=${(e) => setWords({ ...words, [lv]: e.target.value })}></textarea>`)}`}

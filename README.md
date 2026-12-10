@@ -1,4 +1,4 @@
-# 🎭 Larrp Games
+# 🎭 Larp Games
 
 Arkadaşlarla yüz yüze oynanan gizli rol ve kelime oyunları. Uygulama kurulmaz, üyelik gerekmez, sunucu masrafı yoktur.
 
@@ -8,8 +8,12 @@ Herkes kendi telefonundan oynar. Moderatör bilgisayar/TV ise her şey ekranda d
 | Oyun | Tür | Oyuncu | Tek telefon |
 |---|---|---|---|
 | 🕵️ **Casus Kim?** | Herkes aynı mekânı görür, casus hariç. **Klasik mod** (107 gündelik mekân) ya da kategori seçerek. | 3–20 | ✅ |
+| 🐺 **Kurt Adam** | Gece/gündüz döngüsü, 15 rol (Kâhin, Cadı, Avcı, Çöpçatan, Alfa Kurt, Seri Katil, Soytarı…). Her rolün adedi ayarlanabilir, denge puanı ve oyuncu sayısına göre Klasik/Dengeli/Kaos set önerileri. | 5–24 | ✅ |
 | 💡 **Tek İpucu** | Herkes tek kelimelik ipucu yazar, aynı olanlar silinir. Birlikte oynanır. | 3–16 | ✅ |
 | 🕶️ **Gölge Ajanlar** | Gizli takımlar, operasyon şefinin dağıttığı kartlar, devşirme ve final tutuklaması. | 5–16 | ✅ |
+| 🎭 **Sessiz Sinema** | 10 kategori (filmler, Türk filmleri & diziler, yabancı diziler, oyunlar, hayvanlar, meslekler, eylemler, spor, deyimler, çizgi film karakterleri). Takımlı ya da bireysel; klasik tek kelime ya da süre boyunca çoklu. | 3–20 | ✅ |
+| 🖼️ **Sahte Ressam** | Herkes ortak resme sırayla tek çizgi ekler; biri kelimeyi bilmez. Yakalanırsa kelimeyi tahmin etme şansı var. | 4–10 | ✅ |
+| 🐑 **Sürü Psikolojisi** | Ucu açık soruya çoğunluğun yazacağını yaz. Aynı cevaplar otomatik gruplanır; yalnız kalan kara koyunu alır. | 4–20 | ✅ |
 | 📚 **Yalancı Ansiklopedi** | Tuhaf ama gerçek bir bilginin boşluğuna inandırıcı yalan yaz; doğruyu bul, başkalarını kandır. | 3–12 | ✅ |
 | ✍️ **Kim Yazdı?** | Soruya isimsiz cevap ver; her cevabın kime ait olduğunu tahmin edin. | 3–12 | ✅ |
 | 📈 **Steam Borsası** | Oyunun çıkış yılını / fiyatını / Steam inceleme oranını / Metacritic puanını tahmin et, eminliğine göre jeton yatır. | 2–16 | ✅ |
@@ -20,10 +24,13 @@ Moderatörün odayı **bilgisayar/TV** olarak açması gerekir.
 
 | Oyun | Tür | Oyuncu |
 |---|---|---|
+| 💬 **Lafı Yapıştır** | İkili eşleşmeler aynı soruya cevap yazar, cevaplar isimsiz karşılaştırılır, diğerleri oylar. Eşleşmeler her tur değişir; finalde herkes aynı soruya (Son Söz). | 4–12 |
+| 🥊 **Kapışma Arenası** | Eleme turnuvası: bire bir laf düellosu, kaybeden elenip seyirci olarak oy verir, sonunda tek şampiyon. | 3–12 |
+| 📡 **Dalga Boyu** | İki uçlu skala, gizli hedef, tek ipucu; herkes iğnesini telefondan ayarlar, ekranda iğneler canlı oynar. Kooperatif ya da iki takım. | 3–12 |
 | 💣 **Bomba Masası** | Bomba ekranda; kılavuz sayfaları, kontroller ve bomba bilgisi farklı telefonlarda. Kurallar her bombada yeniden üretilir. | 2–8 |
-| 🏇 **Sallama Derbisi** | Telefonlar kumanda: salla (ya da dokun), atın ekranda koşsun. Sallarken telefona bakılmadığı için yarış ortak ekranda izlenir; sonuçlar sonra telefonlara da gelir. | 2–12 |
+| 🏇 **Sallama Derbisi** | Telefonlar kumanda: salla (ya da dokun), atın ekranda koşsun. | 2–12 |
 
-**İçerik:** 14 kategoride 211 mekân (Klasik mod: 107 gündelik mekân; yeni “Bilinen Film Evrenleri” kategorisi), 15 pakette 1275 kelime (Filmler ve Oyunlar dahil), 36 operasyon senaryosu ve 80 kart ismi, 87 tuhaf-ama-gerçek bilgi, 93 “Kim Yazdı?” sorusu, 95 çizim cümlesi, 96 Steam oyunu (yıl, fiyat ve 74 oyunun Metacritic puanı Steam mağazasından alındı; Steam inceleme oranları yaklaşık). Hepsi için kendi setlerini site içinden ekleyebilirsin.
+**İçerik:** 14 kategoride 211 mekân, 15 pakette 1275 kelime, 36 operasyon senaryosu, 87 tuhaf-ama-gerçek bilgi, 93 “Kim Yazdı?” sorusu, 108 laf sorusu, 70 sürü sorusu, 75 skala, 389 sessiz sinema kelimesi, 95 çizim cümlesi, 96 Steam oyunu (yıl, fiyat ve Metacritic Steam'den; inceleme oranları yaklaşık). Hepsi için kendi setlerini site içinden ekleyebilirsin.
 
 **Sallama Derbisi notu:** Telefon hareket sensörü yalnızca HTTPS'te çalışır (GitHub Pages HTTPS'tir). iPhone'da "Hazırım"a basınca hareket izni sorulur. Sensör yoksa oyun otomatik olarak dokunma moduna geçer.
 

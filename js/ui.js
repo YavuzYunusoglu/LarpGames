@@ -134,6 +134,7 @@ export function SettingsForm({ game, settings, onChange, nPlayers }) {
         <b>${settings[f.key]}${f.unit ? ' ' + f.unit : ''}</b>
         <button onClick=${() => onChange({ [f.key]: Math.min(f.max, (+settings[f.key] || 0) + (f.step || 1)) })}>+</button>
       </div>`}
+      ${f.type === 'custom' && f.render({ settings, onChange, nPlayers })}
     </div>`)}
   </div>`;
 }
