@@ -118,6 +118,7 @@ const game = {
     ['Süre biterse', 'Herkes gizli oy verir. En çok oyu alan kişi suçlanır; eşitlik olursa casus kazanır. Ayar açıksa yakalanan casusun son bir tahmin hakkı olur.'],
     ['Puanlar', 'Casus: süre biterken sıyrılırsa +2, masum biri suçlanırsa +4, mekânı kendisi doğru tahmin ederse +4, son şansta bilirse +2. Masadakiler: casus yakalanırsa herkes +1, suçlamayı başlatan ek +1.'],
     ['İpucu', 'Mekân listesinde mekânların üzerine dokunarak eleyebilirsin; bu sadece senin ekranında görünür.'],
+    ['Gizlilik', 'Kart kapalıyken herkesin telefonu aynı görünür. Casusun “Mekânı tahmin et” düğmesi kartın içindedir; kart 10 saniye sonra kendiliğinden kapanır.'],
   ],
   schema: [
     { key: 'mode', type: 'select', label: 'Mod', options: [['klasik', '🏙️ Klasik'], ['ozel', '🎛️ Kategori seç']], help: 'Klasik: sadece gerçek hayattan, herkesin bildiği 107 gündelik mekân (oyun/film/fantastik yok). Kategori seç: istediğin kategorileri karıştır.' },
@@ -404,13 +405,18 @@ function LocationList({ v, pickMode, onPick }) {
   </div>`;
 }
 
-function RoleCard({ v }) {
-  return html`<${Reveal} cover="Kartını görmek için dokun" key=${v.key}>
+// Kart kapalıyken herkesin telefonu birebir aynı görünür; casusun tahmin düğmesi kartın İÇİNDE.
+function RoleCard({ v, act }) {
+  return html`<${Reveal} cover="Kartını görmek için dokun" key=${v.key} autoHide=${v.phase === 'reveal' ? 0 : 10}>
     ${v.isSpy
       ? html`<div class="role spy"><div class="role-emoji">🕵️</div><div class="role-title">CASUSSUN</div>
           <p>Mekânı bilmiyorsun. Soruları dinle, çaktırma, mekânı tahmin et.</p>
           ${v.hint && html`<div class="pill">Kategori ipucu: <b>${v.hint}</b></div>`}
           ${v.partners.length > 0 && html`<div class="pill">Diğer casus: <b>${v.partners.join(', ')}</b></div>`}
+          ${v.phase === 'play' && act && html`<button class="btn accent block mt" onClick=${(e) => {
+            e.stopPropagation();
+            if (confirm('Oyunu durdurup mekânı tahmin etmek istiyor musun? Yanlışsa kaybedersin!')) act({ type: 'spyGuess' });
+          }}>🎯 Mekânı tahmin et</button>`}
         </div>`
       : html`<div class="role"><div class="role-emoji">📍</div><div class="role-sub">Mekân</div><div class="role-title">${v.loc}</div>
           ${v.role && html`<div class="role-sub">Rolün</div><div class="role-role">${v.role}</div>`}
@@ -450,7 +456,7 @@ function PlayerScreen({ v, act }) {
   }
   return html`<div class="stack">
     <div class="row between"><span class="tag">Tur ${v.round}/${v.rounds}</span>${ph !== 'reveal' && html`<${Timer} t=${v.timer} />`}</div>
-    <${RoleCard} v=${v} />
+    <${RoleCard} v=${v} act=${act} />
     ${ph === 'reveal' && (v.seen
       ? html`<${Banner}>Diğerleri bekleniyor… (${v.seenCount}/${v.total})<//>`
       : html`<button class="btn primary block" onClick=${() => act({ type: 'seen' })}>Kartımı gördüm ✓</button>`)}
@@ -464,7 +470,6 @@ function PlayerScreen({ v, act }) {
             <button class="btn ghost block" onClick=${() => setMode(null)}>Vazgeç</button></div>`
         : html`<div class="row gap">
             <button class="btn danger grow" disabled=${!v.canAccuse} onClick=${() => setMode('accuse')}>🚨 ${v.canAccuse ? 'Suçla' : 'Suçlama hakkın bitti'}</button>
-            ${v.isSpy && html`<button class="btn accent grow" onClick=${() => confirm('Oyunu durdurup mekânı tahmin etmek istiyor musun? Yanlışsa kaybedersin!') && act({ type: 'spyGuess' })}>🎯 Mekânı tahmin et</button>`}
           </div>`}
       <${LocationList} v=${v} />`}
 

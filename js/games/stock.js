@@ -168,7 +168,9 @@ const game = {
     };
   },
   playerView(st, pid) {
-    return { ...game.common(st), me: pid, coins: st.coins[pid], my: st.guesses[pid] || null, myRow: st.result ? st.result.rows.find((r) => r.id === pid) : null };
+    const c = game.common(st);
+    // biçimlendirilmiş satır (tahmin metni + isabet etiketi) kullanılmalı
+    return { ...c, me: pid, coins: st.coins[pid], my: st.guesses[pid] || null, myRow: c.result ? c.result.rows.find((r) => r.id === pid) : null };
   },
   tableView(st) {
     return game.common(st);

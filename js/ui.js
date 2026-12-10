@@ -30,8 +30,14 @@ export function Timer({ t, big, label }) {
 }
 
 // Dokununca açılan gizli kart (yandakiler görmesin)
-export function Reveal({ children, cover = 'Görmek için dokun', open: initial = false, onOpen }) {
+// autoHide (sn): açık unutulursa kendiliğinden kapanır
+export function Reveal({ children, cover = 'Görmek için dokun', open: initial = false, onOpen, autoHide = 0 }) {
   const [open, setOpen] = useState(initial);
+  useEffect(() => {
+    if (!open || !autoHide) return;
+    const t = setTimeout(() => setOpen(false), autoHide * 1000);
+    return () => clearTimeout(t);
+  }, [open, autoHide]);
   return html`<div class=${`reveal ${open ? 'open' : ''}`} onClick=${() => {
       if (!open) {
         vibrate(20);
@@ -40,7 +46,8 @@ export function Reveal({ children, cover = 'Görmek için dokun', open: initial 
       setOpen(!open);
     }}>
     ${open
-      ? html`<div class="reveal-inner">${children}<div class="reveal-hint">Gizlemek için dokun</div></div>`
+      ? html`<div class="reveal-inner">${children}<div class="reveal-hint">Gizlemek için dokun${autoHide ? ` · ${autoHide} sn sonra kendiliğinden kapanır` : ''}</div>
+          ${autoHide > 0 && html`<div class="reveal-timer" style=${`animation-duration:${autoHide}s`}></div>`}</div>`
       : html`<div class="reveal-cover"><div class="reveal-eye">👁️</div><div>${cover}</div></div>`}
   </div>`;
 }
