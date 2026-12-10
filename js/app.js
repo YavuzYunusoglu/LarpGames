@@ -67,8 +67,7 @@ function Home() {
   const savedClient = Client.saved();
   return html`<div class="screen home">
     <div class="hero">
-      <div class="logo">🎭</div>
-      <h1>Larp Games</h1>
+      <h1 class="logo"><img src="img/logo.svg" alt="Larp Games" width="800" height="315" /></h1>
       <p>Arkadaşlarla yüz yüze oynanan gizli rol ve kelime oyunları. Uygulama yok, üyelik yok.</p>
     </div>
 

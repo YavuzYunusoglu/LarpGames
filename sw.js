@@ -1,8 +1,8 @@
 // Çevrimdışı destek: tek telefon modu internetsiz çalışsın diye dosyaları önbelleğe alır.
 // Site dosyaları için önce ağ (güncel sürüm), sürümlü CDN dosyaları için önce önbellek.
-const CACHE = 'larp-v5';
+const CACHE = 'larp-v6';
 const CORE = [
-  './', 'index.html', 'css/style.css', 'css/screen.css', 'icon.svg', 'manifest.webmanifest', 'config.js',
+  './', 'index.html', 'img/logo.svg', 'css/style.css', 'css/screen.css', 'icon.svg', 'manifest.webmanifest', 'config.js',
   'js/app.js', 'js/lib.js', 'js/ui.js', 'js/packs.js', 'js/settings.js',
   'js/core/util.js', 'js/core/room.js', 'js/core/client.js',
   'js/net/index.js', 'js/net/p2p.js',

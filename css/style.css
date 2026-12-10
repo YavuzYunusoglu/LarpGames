@@ -87,7 +87,8 @@ button.plain { background: none; border: 0; color: inherit; font: inherit; paddi
 
 /* ---------- ana sayfa ---------- */
 .hero { text-align: center; padding: 26px 0 18px; }
-.logo { font-size: 58px; }
+.logo { margin: 0 auto 12px; max-width: 340px; }
+.logo img { width: 100%; height: auto; display: block; filter: drop-shadow(0 6px 18px rgba(255, 77, 90, .25)); }
 .hero h1 { font-size: 2.2rem; font-weight: 800; letter-spacing: -.02em; margin: 4px 0; }
 .hero p { color: var(--muted); max-width: 380px; margin: 0 auto; }
 .menu { display: flex; flex-direction: column; gap: 10px; margin: 18px 0; }
