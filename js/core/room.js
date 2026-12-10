@@ -60,7 +60,8 @@ export class Room {
     // sık güncellenen oyunlarda (derbi) diske yazmayı seyrelt
     if (!this._saveT) this._saveT = setTimeout(() => { this._saveT = null; this.save(); }, 400);
     this.listeners.forEach((f) => f());
-    this.broadcast();
+    // art arda gelen değişiklikleri birleştirip tek seferde gönder (derbi gibi hızlı oyunlarda ağ yükünü azaltır)
+    if (!this._bcT) this._bcT = setTimeout(() => { this._bcT = null; this.broadcast(); }, 50);
   }
 
   // ---------- ağ ----------
@@ -87,6 +88,7 @@ export class Room {
   close(forget = true) {
     clearInterval(this.timer);
     clearTimeout(this._saveT);
+    clearTimeout(this._bcT);
     this._saveT = null;
     window.removeEventListener('pagehide', this._onHide);
     keepAwake.want = false;
@@ -205,7 +207,9 @@ export class Room {
   startError() {
     const G = getGame(this.gameId);
     const n = this.activePlayers().length;
-    if (G.screen && (this.mode === 'local' || this.origin === 'local' || this.hostMode !== 'screen'))
+    const local = this.mode === 'local' || this.origin === 'local';
+    if (G.noLocal && local) return `${G.name} tek telefonla oynanamaz; herkesin kendi telefonu gerekir.`;
+    if (G.screen && this.hostMode !== 'screen')
       return `${G.name} bir ekran oyunu: moderatörün bilgisayar/TV olarak açtığı bir odada oynanır.`;
     if (n < G.min) return `${G.name} için en az ${G.min} oyuncu gerekli (şu an ${n}).`;
     if (n > G.max) return `${G.name} en fazla ${G.max} oyuncuyla oynanır.`;

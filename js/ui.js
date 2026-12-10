@@ -45,13 +45,21 @@ export function Reveal({ children, cover = 'Görmek için dokun', open: initial 
   </div>`;
 }
 
+// Dokunulan oyuncu, sunucudan onay gelmeden hemen işaretlenir (gecikmeli ağda da net geri bildirim)
 export function PlayerGrid({ players, onPick, disabled = () => false, selected, note }) {
+  // dokunulan kişi, sunucudan yeni bir seçim gelene kadar gösterilir
+  const [tapped, setTapped] = useState(null);
+  const cur = tapped && tapped.was === selected ? tapped.id : selected;
   return html`<div class="pgrid">
     ${players.map((p) => html`<button
-        class=${`pbtn ${selected === p.id ? 'sel' : ''} ${p.connected === false ? 'off' : ''}`}
+        class=${`pbtn ${cur === p.id ? 'sel' : ''} ${p.connected === false ? 'off' : ''}`}
         disabled=${disabled(p.id)}
-        onClick=${() => onPick(p.id)}>
-        <span class="pname">${p.name}</span>
+        onClick=${() => {
+          vibrate(15);
+          setTapped({ id: p.id, was: selected });
+          onPick(p.id);
+        }}>
+        <span class="pname">${cur === p.id ? '✓ ' : ''}${p.name}</span>
         ${note && note(p.id) && html`<span class="pnote">${note(p.id)}</span>`}
       </button>`)}
   </div>`;

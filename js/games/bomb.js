@@ -227,7 +227,8 @@ const game = {
   name: 'Bomba Masası',
   emoji: '💣',
   color: '#ff4d4d',
-  screen: true,
+  screen: true, // bomba ortak ekranda durur
+  noLocal: true,
   min: 2,
   max: 8,
   tagline: 'Bomba ekranda, kurallar telefonlara dağılmış. Konuşmadan çözemezsiniz!',
@@ -381,6 +382,9 @@ const game = {
     return {
       phase: st.phase, timer: st.timer, strikes: st.strikes, maxStrikes: st.s.maxStrikes, flashAt: st.flash && st.flash.at,
       result: st.result,
+      solved: st.mods.filter((m) => m.solved).length,
+      modCount: st.mods.length,
+      modStatus: st.mods.map((m) => ({ kind: m.kind, solved: m.solved })),
       pages,
       edge: j.edge ? st.edge : null,
       ctrls: j.ctrls.map((i) => {
@@ -542,10 +546,12 @@ function PlayerScreen({ v, act }) {
   const hasPages = v.pages.length > 0 || v.edge;
   const cur = tab || (v.ctrls.length ? 'ctrl' : 'manual');
   if (v.phase === 'won' || v.phase === 'boom') {
-    return html`<div class=${`result ${v.phase === 'won' ? 'townwin' : 'spywin'}`}><div class="result-emoji">${v.phase === 'won' ? '😮‍💨' : '💥'}</div><h2>${v.phase === 'won' ? 'Başardınız!' : 'BOOM!'}</h2><p>Ekrana bakın.</p></div>`;
+    return html`<div class="stack"><div class=${`result ${v.phase === 'won' ? 'townwin' : 'spywin'}`}><div class="result-emoji">${v.phase === 'won' ? '😮‍💨' : '💥'}</div><h2>${v.phase === 'won' ? 'Bomba etkisiz!' : 'BOOM!'}</h2>
+      <p>${v.phase === 'won' ? `Kalan süre: ${fmtTime(v.result.left)}` : v.result.why}</p><p class="muted">${v.solved}/${v.modCount} modül çözüldü · ${v.strikes} hata</p></div>
+      <div class="card">${v.modStatus.map((m, i) => html`<div class="kv"><span>${MOD_INFO[m.kind].icon} ${MOD_INFO[m.kind].name} #${i + 1}</span><b>${m.solved ? '✅' : '❌'}</b></div>`)}</div></div>`;
   }
   return html`<div class="stack">
-    <div class="row between"><${BombTimer} t=${v.timer} /><${Strikes} n=${v.strikes} max=${v.maxStrikes} /></div>
+    <div class="row between"><${BombTimer} t=${v.timer} /><span class="tag">✅ ${v.solved}/${v.modCount}</span><${Strikes} n=${v.strikes} max=${v.maxStrikes} /></div>
     ${v.phase === 'ready' && html`<${Banner}>Bomba kurulmadan önce sayfalarını incele. Moderatör başlatınca süre işler.<//>`}
     <div class="tabs">
       ${v.ctrls.length > 0 && html`<button class=${cur === 'ctrl' ? 'on' : ''} onClick=${() => setTab('ctrl')}>🎛️ Kontroller (${v.ctrls.length})</button>`}

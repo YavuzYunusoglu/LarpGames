@@ -96,10 +96,10 @@ function Home() {
     </div>
 
     <h2 class="section-title">📱 Telefon oyunları</h2>
-    <p class="muted section-sub">Çok telefonla ya da tek telefonla oynanır.</p>
+    <p class="muted section-sub">Herkes kendi telefonundan oynar; bilgisayar/TV moderatör varsa ekranda da her şey büyük görünür. Çoğu tek telefonla da oynanır.</p>
     <div class="games">${PHONE_GAMES.map((g) => html`<${GameCard} g=${g} onRules=${setRules} />`)}</div>
     <h2 class="section-title">📺 Ekran oyunları</h2>
-    <p class="muted section-sub">Moderatör odayı <b>bilgisayar/TV</b> olarak açar; ortak ekran herkese görünür, oyuncular telefonlarından oynar.</p>
+    <p class="muted section-sub">Moderatörün odayı <b>bilgisayar/TV</b> olarak açması gerekir; oyunun bir parçası ortak ekranda durur.</p>
     <div class="games">${SCREEN_GAMES.map((g) => html`<${GameCard} g=${g} onRules=${setRules} />`)}</div>
 
     <div class="row gap center foot-links">
@@ -113,7 +113,7 @@ function Home() {
 function GameCard({ g, onRules }) {
   return html`<div class="game-card" style=${`--gc:${g.color}`}>
     <div class="gc-emoji">${g.emoji}</div>
-    <div class="gc-body"><b>${g.name}</b><small>${g.tagline}</small><span class="muted">${g.min}–${g.max} oyuncu</span></div>
+    <div class="gc-body"><b>${g.name}</b><small>${g.tagline}</small><span class="muted">${g.min}–${g.max} oyuncu${g.noLocal && !g.screen ? ' · tek telefonda yok' : ''}</span></div>
     <button class="btn xs ghost" onClick=${() => onRules(g)}>Kurallar</button>
   </div>`;
 }
@@ -247,7 +247,7 @@ function GameMenu({ r }) {
   return html`<div class="card">
     <h3>Oyun yönetimi</h3>
     <div class="stack-s">
-      ${r.origin === 'net' && r.mode === 'net' && !r.G.screen && html`<button class="btn ghost block" onClick=${() => {
+      ${r.origin === 'net' && r.mode === 'net' && !r.G.noLocal && html`<button class="btn ghost block" onClick=${() => {
         if (confirm('Tek telefon moduna geçilsin mi? Oyun kaldığı yerden bu cihazda elden ele devam eder.')) { r.mode = 'local'; r.changed(); }
       }}>📱 Tek telefona geç (bağlantı sorunu için)</button>`}
       <button class="btn danger block" onClick=${() => confirm('Oyun bitirilip lobiye dönülsün mü?') && r.endGame()}>⏹ Oyunu bitir, lobiye dön</button>
@@ -324,7 +324,7 @@ function LobbyPanel({ r, local }) {
     <div class="card">
       <h3>Oyun seç</h3>
       <small class="muted">📱 Telefon oyunları</small>
-      <div class="game-pick">${PHONE_GAMES.map((g) => pickBtn(g, false))}</div>
+      <div class="game-pick">${PHONE_GAMES.filter((g) => !(local && g.noLocal)).map((g) => pickBtn(g, false))}</div>
       ${!local && html`<small class="muted">📺 Ekran oyunları${screenOk ? '' : ' — sadece bilgisayar/TV moderatörle'}</small>
       <div class="game-pick">${SCREEN_GAMES.map((g) => pickBtn(g, !screenOk))}</div>`}
       <p class="muted">${G.tagline} <button class="btn xs ghost" onClick=${() => setRules(true)}>Kurallar</button></p>

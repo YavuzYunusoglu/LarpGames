@@ -9,6 +9,7 @@ const KINDS = {
   year: { q: 'Bu oyun Steam’de hangi YIL çıktı?', unit: '', fmt: (v) => String(v), tiers: [0, 1, 3] },
   price: { q: 'Steam’deki normal FİYATI kaç dolar? (indirimsiz)', unit: '$', fmt: (v) => (v === 0 ? 'Ücretsiz' : `$${(+v).toFixed(2)}`), tiers: [0.5, 3, 8] },
   score: { q: 'Steam’deki OLUMLU İNCELEME oranı yüzde kaç?', unit: '%', fmt: (v) => `%${v}`, tiers: [1, 4, 10] },
+  meta: { q: 'METACRITIC eleştirmen puanı kaç? (100 üzerinden)', unit: '', fmt: (v) => `${v}/100`, tiers: [1, 3, 8] },
 };
 const TIER = [
   { name: 'Tam isabet!', icon: '🎯', mult: 2 },
@@ -24,7 +25,10 @@ const tierOf = (kind, diff) => {
 function newRound(st) {
   st.round++;
   st.item = drawFrom(st);
-  st.kind = st.s.kind === 'mix' ? pick(['year', 'price', 'score']) : st.s.kind;
+  const kinds = st.s.kind === 'mix' ? ['year', 'price', 'score', 'meta'] : [st.s.kind];
+  // Metacritic puanı olmayan oyunda başka bir soru sorulur
+  const ok = kinds.filter((k) => k !== 'meta' || st.item.meta);
+  st.kind = ok.length ? pick(ok) : pick(['year', 'price', 'score']);
   st.guesses = {};
   st.result = null;
   st.bailout = [];
@@ -66,7 +70,6 @@ const game = {
   name: 'Steam Borsası',
   emoji: '📈',
   color: '#66c0f4',
-  screen: true,
   min: 2,
   max: 16,
   tagline: 'Oyunun yılını, fiyatını ya da puanını tahmin et — emin olduğun turda büyük oyna.',
@@ -74,28 +77,35 @@ const game = {
     ['Tur', 'Ekranda bir Steam oyunu çıkar. Soru: çıkış yılı, normal fiyatı ya da olumlu inceleme yüzdesi.'],
     ['Tahmin + yatırım', 'Herkes telefonundan tahminini girer ve ne kadar emin olduğuna göre jeton yatırır: 100, 250, 500 ya da hepsi.'],
     ['Ödeme', '🎯 Tam isabet: yatırdığının 2 katını kazanırsın. 📈 Çok yakın: 1 katı. ➖ Fena değil: paran geri. 📉 Uzak: yatırdığını kaybedersin. Tura en yakın tahmin yapan(lar) ek +100 alır.'],
-    ['Yakınlık', 'Yıl: tam / ±1 / ±3 · Fiyat: ±0,5$ / ±3$ / ±8$ · Puan: ±1 / ±4 / ±10'],
+    ['Yakınlık', 'Yıl: tam / ±1 / ±3 · Fiyat: ±0,5$ / ±3$ / ±8$ · Steam %: ±1 / ±4 / ±10 · Metacritic: ±1 / ±3 / ±8'],
+    ['Metacritic', 'Eleştirmenlerin verdiği puan (100 üzerinden). Metacritic puanı olmayan oyunlarda bu soru sorulmaz.'],
     ['İflas', 'Jetonu 100’ün altına düşen oyuncuya tur başında 200 jetonluk “kurtarma paketi” verilir. Oyun sonunda en zengin yatırımcı kazanır.'],
     ['Not', 'Fiyat ve inceleme oranları zamanla değişir; hazır listedeki değerler yaklaşıktır. Kendi listelerini “Oyun setlerim”den ekleyebilirsin.'],
   ],
   schema: [
     { key: 'packs', type: 'packs', content: 'stock', label: 'Oyun listeleri' },
-    { key: 'kind', type: 'select', label: 'Soru türü', options: [['mix', 'Karışık'], ['year', 'Çıkış yılı'], ['price', 'Fiyat'], ['score', 'İnceleme %']] },
+    { key: 'kind', type: 'select', label: 'Soru türü', options: [['mix', 'Karışık'], ['year', 'Çıkış yılı'], ['price', 'Fiyat'], ['score', 'Steam inceleme %'], ['meta', 'Metacritic']] },
     { key: 'rounds', type: 'number', label: 'Tur sayısı', min: 3, max: 25 },
     { key: 'guessTime', type: 'select', label: 'Tahmin süresi', options: [[0, 'Sınırsız'], [30, '30 sn'], [45, '45 sn'], [60, '60 sn']] },
     { key: 'startCoins', type: 'select', label: 'Başlangıç jetonu', options: [[500, '500'], [1000, '1000'], [2000, '2000']] },
   ],
   defaults: { packs: ['populer', 'indie', 'kum', 'parti'], kind: 'mix', rounds: 8, guessTime: 45, startCoins: 1000 },
   validate(s) {
-    return poolFrom('stock', s.packs).length < 3 ? 'Seçili listelerde yeterli oyun yok.' : null;
+    const pool = poolFrom('stock', s.packs).filter((g) => s.kind !== 'meta' || g.meta);
+    return pool.length < 3 ? 'Seçili listelerde yeterli oyun yok.' : null;
   },
-  setup(players, s) {
+  setup(players, s, ctx) {
     const st = {
       players: players.map((p) => p.id), names: names(players), s: { ...s },
       pool: poolFrom('stock', s.packs), coins: Object.fromEntries(players.map((p) => [p.id, +s.startCoins])), round: 0,
     };
+    if (ctx && ctx.mode === 'local') st.s.guessTime = 0;
+    if (s.kind === 'meta') st.pool = st.pool.filter((g) => g.meta);
     newRound(st);
     return st;
+  },
+  pending(st) {
+    return st.phase === 'guess' ? st.players.filter((p) => !st.guesses[p]).map((pid) => ({ pid, note: 'Gizlice tahmin et ve yatır' })) : [];
   },
   act(st, actor, a) {
     const me = actor;
@@ -106,7 +116,7 @@ const game = {
         let val = +a.val;
         if (isNaN(val)) break;
         if (st.kind === 'year') val = Math.round(Math.max(1980, Math.min(2030, val)));
-        if (st.kind === 'score') val = Math.round(Math.max(0, Math.min(100, val)));
+        if (st.kind === 'score' || st.kind === 'meta') val = Math.round(Math.max(0, Math.min(100, val)));
         if (st.kind === 'price') val = Math.round(Math.max(0, Math.min(200, val)) * 100) / 100;
         const stake = a.stake === 'all' ? st.coins[me] : Math.min(st.coins[me], Math.max(0, +a.stake || 0));
         st.guesses[me] = { val, stake, all: a.stake === 'all' };
@@ -158,7 +168,7 @@ const game = {
     };
   },
   playerView(st, pid) {
-    return { ...game.common(st), coins: st.coins[pid], my: st.guesses[pid] || null, myRow: st.result ? st.result.rows.find((r) => r.id === pid) : null };
+    return { ...game.common(st), me: pid, coins: st.coins[pid], my: st.guesses[pid] || null, myRow: st.result ? st.result.rows.find((r) => r.id === pid) : null };
   },
   tableView(st) {
     return game.common(st);
@@ -167,6 +177,15 @@ const game = {
   TableScreen,
 };
 export default game;
+
+const fmtVal = (kind, val) => (kind === 'price' ? (+val === 0 ? 'Ücretsiz' : `$${(+val).toFixed(2)}`) : kind === 'score' ? `%${val}` : kind === 'meta' ? `${val}/100` : val);
+
+function Session({ v }) {
+  return html`<div class="card"><h3>📊 Seans sonucu</h3>
+    <div class="stock-rows">${v.result.rows.map((r) => html`<div class=${`stock-row ${r.gain > 0 ? 'gain' : r.gain < 0 ? 'loss' : ''} ${r.id === v.me ? 'me' : ''}`}>
+      <span class="sname">${r.best ? '👑 ' : ''}${r.name}</span><span>${r.valT}</span><span>${r.tierT}</span><span class="muted">🪙${r.stake}</span><b>${r.gain >= 0 ? '+' : ''}${r.gain}</b>
+    </div>`)}</div></div>`;
+}
 
 function GameCard({ v, big }) {
   const [err, setErr] = useState(false);
@@ -177,17 +196,17 @@ function GameCard({ v, big }) {
 }
 
 function GuessInput({ v, act }) {
-  const def = v.kind === 'year' ? 2015 : v.kind === 'score' ? 80 : 19.99;
+  const def = v.kind === 'year' ? 2015 : v.kind === 'score' ? 80 : v.kind === 'meta' ? 75 : 19.99;
   const [val, setVal] = useState(def);
   const [stake, setStake] = useState(Math.min(250, v.coins));
-  const fmt = v.kind === 'price' ? (val == 0 ? 'Ücretsiz' : `$${(+val).toFixed(2)}`) : v.kind === 'score' ? `%${val}` : val;
+  const fmt = fmtVal(v.kind, val);
   const step = (d) => setVal((x) => Math.round((+x + d) * 100) / 100);
   return html`<div class="card stack">
     <div class="guess-val">${fmt}</div>
     ${v.kind === 'year' && html`<div class="row gap center">
       <button class="btn" onClick=${() => step(-10)}>−10</button><button class="btn" onClick=${() => step(-1)}>−1</button>
       <button class="btn" onClick=${() => step(1)}>+1</button><button class="btn" onClick=${() => step(10)}>+10</button></div>`}
-    ${v.kind === 'score' && html`<input type="range" min="0" max="100" value=${val} onInput=${(e) => setVal(+e.target.value)} />
+    ${(v.kind === 'score' || v.kind === 'meta') && html`<input type="range" min="0" max="100" value=${val} onInput=${(e) => setVal(+e.target.value)} />
       <div class="row gap center"><button class="btn" onClick=${() => step(-1)}>−1</button><button class="btn" onClick=${() => step(1)}>+1</button></div>`}
     ${v.kind === 'price' && html`<input type="range" min="0" max="70" step="0.5" value=${val} onInput=${(e) => setVal(+e.target.value)} />
       <div class="row gap center wrap">${[0, 4.99, 9.99, 14.99, 19.99, 29.99, 39.99, 59.99, 69.99].map((p) => html`<button class=${`chip ${val == p ? 'on' : ''}`} onClick=${() => setVal(p)}>${p ? '$' + p : 'Ücretsiz'}</button>`)}</div>`}
@@ -208,13 +227,14 @@ function PlayerScreen({ v, act }) {
     <${GameCard} v=${v} />
     <div class="card center"><b>${v.q}</b></div>
     ${ph === 'guess' && (v.my
-      ? html`<div class="card center"><p>Tahminin kaydedildi</p><div class="guess-val">${v.kind === 'price' ? (v.my.val ? '$' + v.my.val : 'Ücretsiz') : v.kind === 'score' ? '%' + v.my.val : v.my.val}</div>
+      ? html`<div class="card center"><p>Tahminin kaydedildi ✓</p><div class="guess-val">${fmtVal(v.kind, v.my.val)}</div>
           <p>Yatırım: 🪙 ${v.my.stake}${v.my.all ? ' (hepsi!)' : ''}</p>
           <button class="btn xs ghost" onClick=${() => act({ type: 'unguess' })}>Değiştir</button></div>`
       : html`<${GuessInput} v=${v} act=${act} key=${v.round} />`)}
     ${ph === 'reveal' && v.myRow && html`<div class=${`card center ${v.myRow.gain >= 0 ? 'gain' : 'loss'}`}>
       <p>Doğru: <b>${v.result.actual}</b> · Senin: <b>${v.myRow.valT}</b></p>
       <div class="guess-val">${v.myRow.gain >= 0 ? '+' : ''}${v.myRow.gain}</div><p>${v.myRow.tierT}${v.myRow.best ? ' · 👑 en yakın' : ''}</p></div>`}
+    ${ph === 'reveal' && html`<${Session} v=${v} /><${Wallet} v=${v} />`}
   </div>`;
 }
 
@@ -224,7 +244,7 @@ function Wallet({ v, title = '💼 Portföyler' }) {
   </div>`;
 }
 
-function TableScreen({ v, act }) {
+function TableScreen({ v, act, local }) {
   const ph = v.phase;
   if (ph === 'end') {
     return html`<div class="stack tv"><div class="result townwin"><div class="result-emoji">💰</div><h2>${v.wallet[0].name} borsanın kurdu!</h2><p>🪙 ${v.wallet[0].score} jeton</p></div>
@@ -238,15 +258,12 @@ function TableScreen({ v, act }) {
         <div class="card question big"><div class="qtext">${v.q}</div></div>
         ${ph === 'guess' && html`${v.timer && html`<${Timer} t=${v.timer} big />`}
           <${DoneList} players=${v.players} done=${v.done} />
-          <button class="btn xs ghost" onClick=${() => act({ type: 'skip' })}>Piyasayı kapat</button>`}
+          ${local ? html`<${Banner}>Telefon sırayla dolaşsın, herkes gizlice tahmin etsin.<//>` : html`<button class="btn xs ghost" onClick=${() => act({ type: 'skip' })}>Piyasayı kapat</button>`}`}
         ${ph === 'reveal' && html`<div class="card center"><small class="muted">Doğru cevap</small><div class="guess-val huge">${v.result.actual}</div>
           ${v.result.avg != null && html`<small class="muted">Piyasa ortalaması: ${v.result.avg}</small>`}</div>`}
       </div>
     </div>
-    ${ph === 'reveal' && html`<div class="card"><h3>📊 Seans sonucu</h3>
-      <div class="stock-rows">${v.result.rows.map((r) => html`<div class=${`stock-row ${r.gain > 0 ? 'gain' : r.gain < 0 ? 'loss' : ''}`}>
-        <span class="sname">${r.best ? '👑 ' : ''}${r.name}</span><span>${r.valT}</span><span>${r.tierT}</span><span class="muted">🪙${r.stake}</span><b>${r.gain >= 0 ? '+' : ''}${r.gain}</b>
-      </div>`)}</div></div>
+    ${ph === 'reveal' && html`<${Session} v=${v} />
       <${Wallet} v=${v} />
       <button class="btn primary big block" onClick=${() => act({ type: 'next' })}>${v.round >= v.rounds ? 'Sonuçlar 🏁' : 'Sonraki oyun →'}</button>`}
   </div>`;

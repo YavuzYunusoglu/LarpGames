@@ -1,8 +1,8 @@
 // KİM YAZDI? — Ekran bir soru sorar, herkes isimsiz cevap yazar; sonra her cevabın kime ait olduğunu tahmin edersiniz.
-import { html, useState } from '../lib.js';
+import { html } from '../lib.js';
 import { shuffle, pick } from '../core/util.js';
 import { Timer, PlayerGrid, Banner } from '../ui.js';
-import { isAdmin, timerFor, expired, poolFrom, drawFrom, names, zeros, ranked, AnswerForm, LookUp, Podium, DoneList } from './common.js';
+import { isAdmin, timerFor, expired, poolFrom, drawFrom, names, zeros, ranked, AnswerForm, Podium, DoneList } from './common.js';
 
 const SHOW_MS = 5500;
 
@@ -33,11 +33,14 @@ function toGuess(st) {
 function startGuess(st) {
   st.guesses = {};
   st.likes = {};
+  st.ack = false;
   st.phase = 'guess';
   st.timer = timerFor(st.s.guessTime);
 }
 const author = (st) => st.order[st.idx];
 const guessers = (st) => st.players.filter((p) => p !== author(st));
+// Tek telefonda yazar da telefonu eline alıp onaylar; böylece sıradan atlanınca kimliği belli olmaz
+const allGuessed = (st) => guessers(st).every((g) => st.guesses[g]) && (!st.local || st.ack);
 
 function show(st) {
   const a = author(st);
@@ -65,7 +68,6 @@ const game = {
   name: 'Kim Yazdı?',
   emoji: '✍️',
   color: '#ff7eb6',
-  screen: true,
   min: 3,
   max: 12,
   tagline: 'İsimsiz cevaplar, tanıdık yazım tarzları. Arkadaşını ne kadar tanıyorsun?',
@@ -85,8 +87,10 @@ const game = {
   validate(s) {
     return poolFrom('who', s.packs).length < 2 ? 'Seçili paketlerde yeterli soru yok.' : null;
   },
-  setup(players, s) {
+  setup(players, s, ctx) {
     const st = { players: players.map((p) => p.id), names: names(players), s: { ...s }, pool: poolFrom('who', s.packs), scores: zeros(players), round: 0 };
+    st.local = !!(ctx && ctx.mode === 'local');
+    if (st.local) st.s.writeTime = st.s.guessTime = 0;
     newRound(st);
     return st;
   },
@@ -106,7 +110,13 @@ const game = {
       case 'guess':
         if (st.phase !== 'guess' || !inGame || me === author(st) || a.target === me || !st.players.includes(a.target)) break;
         st.guesses[me] = a.target;
-        if (guessers(st).every((g) => st.guesses[g])) show(st);
+        if (allGuessed(st)) show(st);
+        break;
+      case 'ack':
+        if (st.phase === 'guess' && me === author(st)) {
+          st.ack = true;
+          if (allGuessed(st)) show(st);
+        }
         break;
       case 'like':
         if (st.phase === 'guess' && inGame && me !== author(st)) st.likes[me] = !st.likes[me];
@@ -130,6 +140,12 @@ const game = {
         }
         break;
     }
+  },
+  pending(st) {
+    if (st.phase === 'write') return st.players.filter((p) => !st.answers[p]).map((pid) => ({ pid, note: 'Gizlice cevabını yaz' }));
+    if (st.phase === 'guess')
+      return st.players.filter((p) => (p === author(st) ? !st.ack : !st.guesses[p])).map((pid) => ({ pid, note: 'Gizlice tahmin et' }));
+    return [];
   },
   advance(st) {
     if (st.idx < st.order.length - 1) {
@@ -180,6 +196,9 @@ const game = {
       myAnswer: st.answers[pid] || null,
       isAuthor: ['guess', 'show'].includes(st.phase) && author(st) === pid,
       myGuess: st.guesses[pid] || null,
+      acked: !!st.ack,
+      myResult: st.phase === 'show' ? (st.last.author === pid ? 'author' : !st.guesses[pid] ? 'none' : st.guesses[pid] === st.last.author ? 'right' : 'wrong') : null,
+      myGuessName: st.guesses[pid] ? st.names[st.guesses[pid]] : null,
       liked: !!st.likes[pid],
       myDelta: st.delta[pid] || 0,
     };
@@ -191,6 +210,13 @@ const game = {
   TableScreen,
 };
 export default game;
+
+const Shown = ({ v, big }) => html`<div class=${`reveal-card kind-lie ${big ? '' : 'small'}`}>
+  <small class="muted">Yazan</small>
+  <div class="rv-text">✍️ ${v.shown.author}</div>
+  <div class="rv-voters">${v.shown.right.length ? `Bilenler: ${v.shown.right.join(', ')}` : 'Kimse bilemedi! 😎'}</div>
+  <div class="rv-verdict">${v.shown.fooled ? `${v.shown.fooled} kişiyi kandırdı (+${v.shown.fooled * 50})` : ''}${v.shown.likes ? ` · ❤ ${v.shown.likes}` : ''}</div>
+</div>`;
 
 const Prompt = ({ v, big }) => html`<div class=${`card question ${big ? 'big' : ''}`}>
   <span class="tag">Soru ${v.round}/${v.rounds}</span>
@@ -209,33 +235,38 @@ function PlayerScreen({ v, act }) {
         : html`<${AnswerForm} label="İsimsiz cevabını yaz" multiline max=${100} placeholder="Kimse bilmeyecek… belki 😏" onSubmit=${(t) => act({ type: 'answer', text: t })} />`}`}
     ${ph === 'guess' && html`<div class="card answer-card"><small class="muted">Cevap ${v.step}/${v.steps}</small><div class="qtext">“${v.answer}”</div></div>
       ${v.isAuthor
-        ? html`<${Banner} kind="warn">Bu SENİN cevabın 🤫 Poker yüzünü koru!<//>`
-        : html`<div class="card"><h3>${v.myGuess ? 'Tahminin kaydedildi ✓' : 'Bunu kim yazdı?'}</h3>
+        ? html`<${Banner} kind="warn">Bu SENİN cevabın 🤫 Poker yüzünü koru!<//>
+            ${!v.acked && html`<button class="btn primary block" onClick=${() => act({ type: 'ack' })}>Tamam, anladım</button>`}`
+        : html`<div class="card"><h3>${v.myGuess ? html`Tahminin: <span class="hl">${v.myGuessName}</span> ✓` : 'Bunu kim yazdı?'}</h3>
+            <small class="muted">${v.myGuess ? 'Diğerleri bekleniyor — fikrini değiştirebilirsin.' : 'Bir kişiye dokun.'}</small>
             <${PlayerGrid} players=${v.players.filter((p) => p.id !== v.me)} selected=${v.myGuess} onPick=${(id) => act({ type: 'guess', target: id })} />
             <button class=${`btn block ${v.liked ? 'accent' : 'ghost'}`} onClick=${() => act({ type: 'like' })}>${v.liked ? '❤ Beğendin' : '♡ Bu cevabı beğen'}</button>
           </div>`}`}
-    ${(ph === 'show' || ph === 'scores') && html`<${LookUp} />
-      ${ph === 'scores' && html`<div class="card center"><p>Bu tur</p><div class="big-txt">+${v.myDelta}</div></div>`}`}
+    ${ph === 'show' && v.shown && html`<div class="card answer-card"><small class="muted">Cevap ${v.step}/${v.steps}</small><div class="qtext">“${v.answer}”</div></div>
+      <${Shown} v=${v} />
+      <div class=${`card center my-res r-${v.myResult}`}>${{
+        author: 'Bu senin cevabındı 😎',
+        right: `✅ Bildin! (+100)`,
+        wrong: `❌ Sen ${v.myGuessName} demiştin`,
+        none: 'Tahmin yapmadın',
+      }[v.myResult]}</div>`}
+    ${ph === 'scores' && html`<${Prompt} v=${v} /><div class="card center"><p>Bu tur</p><div class="big-txt">+${v.myDelta}</div></div><${Podium} list=${v.ranking} delta=${v.delta} />`}
   </div>`;
 }
 
-function TableScreen({ v, act }) {
+function TableScreen({ v, act, local }) {
   const ph = v.phase;
   return html`<div class="stack tv">
     ${ph !== 'end' && html`<${Prompt} v=${v} big />`}
     ${v.timer && html`<${Timer} t=${v.timer} big />`}
-    ${ph === 'write' && html`<${Banner}>Telefonlarınıza isimsiz cevabınızı yazın.<//>
+    ${ph === 'write' && html`<${Banner}>${local ? 'Telefon sırayla dolaşsın, herkes gizlice cevabını yazsın.' : 'Telefonlarınıza isimsiz cevabınızı yazın.'}<//>
       <${DoneList} players=${v.players} done=${v.wrote} />
       <button class="btn xs ghost" onClick=${() => act({ type: 'skip' })}>Beklemeyi bitir</button>`}
     ${(ph === 'guess' || ph === 'show') && html`<div class="card answer-card big"><small class="muted">Cevap ${v.step}/${v.steps}</small><div class="qtext">“${v.answer}”</div></div>`}
-    ${ph === 'guess' && html`<${Banner}>Bunu kim yazdı? Telefonunuzdan tahmin edin.<//>
-      <${DoneList} players=${v.guessersList} done=${v.guessed} />
+    ${ph === 'guess' && html`<${Banner}>Bunu kim yazdı? ${local ? 'Telefon sırayla dolaşsın, herkes gizlice tahmin etsin.' : 'Telefonunuzdan tahmin edin.'}<//>
+      ${!local && html`<${DoneList} players=${v.guessersList} done=${v.guessed} />`}
       <button class="btn xs ghost" onClick=${() => act({ type: 'skip' })}>Tahminleri bitir</button>`}
-    ${ph === 'show' && v.shown && html`<div class="reveal-card kind-lie">
-      <div class="rv-text">✍️ ${v.shown.author}</div>
-      <div class="rv-voters">${v.shown.right.length ? `Bilenler: ${v.shown.right.join(', ')}` : 'Kimse bilemedi! 😎'}</div>
-      <div class="rv-verdict">${v.shown.fooled ? `${v.shown.fooled} kişiyi kandırdı (+${v.shown.fooled * 50})` : ''}${v.shown.likes ? ` · ❤ ${v.shown.likes}` : ''}</div>
-    </div><button class="btn xs ghost" onClick=${() => act({ type: 'skip' })}>Devam</button>`}
+    ${ph === 'show' && v.shown && html`<${Shown} v=${v} big /><button class="btn xs ghost" onClick=${() => act({ type: 'skip' })}>Devam</button>`}
     ${ph === 'scores' && html`<${Podium} list=${v.ranking} delta=${v.delta} />
       <button class="btn primary big block" onClick=${() => act({ type: 'next' })}>${v.round >= v.rounds ? 'Sonuçlar 🏁' : 'Sonraki soru →'}</button>`}
     ${ph === 'end' && html`<div class="result townwin"><div class="result-emoji">🏆</div><h2>${v.ranking[0].name} herkesi çözdü!</h2></div>

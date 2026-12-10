@@ -2,6 +2,7 @@
 import { html, useState, useEffect } from '../lib.js';
 import { shuffle, pick, store, trLower } from '../core/util.js';
 import { packsFor } from '../content/index.js';
+import { KLASIK_SPY } from '../content/spy.js';
 import { Timer, Reveal, PlayerGrid, Scoreboard, Banner, timeLeft } from '../ui.js';
 
 const isAdmin = (actor) => actor === 'host';
@@ -16,7 +17,8 @@ function resume(st) {
   if (st.timer && !st.timer.running) st.timer = { running: true, deadline: Date.now() + st.timer.remaining, remaining: st.timer.remaining };
 }
 
-function buildPool(packIds) {
+function buildPool(packIds, mode) {
+  if (mode === 'klasik') return KLASIK_SPY.map((it) => ({ name: it.name, roles: it.roles, cat: it.cat, catName: it.catName }));
   const pool = [];
   for (const p of packsFor('spy')) {
     if (!packIds.includes(p.id)) continue;
@@ -118,7 +120,8 @@ const game = {
     ['İpucu', 'Mekân listesinde mekânların üzerine dokunarak eleyebilirsin; bu sadece senin ekranında görünür.'],
   ],
   schema: [
-    { key: 'packs', type: 'packs', content: 'spy', label: 'Kategoriler', help: 'Oyun başlamadan hangi mekân türlerinin geleceğini seç' },
+    { key: 'mode', type: 'select', label: 'Mod', options: [['klasik', '🏙️ Klasik'], ['ozel', '🎛️ Kategori seç']], help: 'Klasik: sadece gerçek hayattan, herkesin bildiği 107 gündelik mekân (oyun/film/fantastik yok). Kategori seç: istediğin kategorileri karıştır.' },
+    { key: 'packs', type: 'packs', content: 'spy', label: 'Kategoriler', help: 'Oyun başlamadan hangi mekân türlerinin geleceğini seç', show: (s) => s.mode === 'ozel' },
     { key: 'spies', type: 'select', label: 'Casus sayısı', options: [['auto', 'Otomatik'], [1, '1'], [2, '2'], [3, '3']], help: 'Otomatik: 9+ oyuncuda 2 casus' },
     { key: 'minutes', type: 'number', label: 'Tur süresi', min: 2, max: 20, unit: 'dk' },
     { key: 'rounds', type: 'number', label: 'Tur sayısı', min: 1, max: 20 },
@@ -128,9 +131,9 @@ const game = {
     { key: 'spiesKnow', type: 'toggle', label: 'Casuslar birbirini tanısın', show: (s) => s.spies === 'auto' || +s.spies > 1 },
     { key: 'lastChance', type: 'toggle', label: 'Yakalanan casusa son tahmin hakkı' },
   ],
-  defaults: { packs: ['sehir', 'yemek', 'tatil'], spies: 'auto', minutes: 8, rounds: 5, listScope: 'cats', showRoles: true, spyHint: false, spiesKnow: true, lastChance: true },
+  defaults: { mode: 'klasik', packs: ['sehir', 'yemek', 'tatil'], spies: 'auto', minutes: 8, rounds: 5, listScope: 'cats', showRoles: true, spyHint: false, spiesKnow: true, lastChance: true },
   validate(s) {
-    const pool = buildPool(s.packs || []);
+    const pool = buildPool(s.packs || [], s.mode);
     if (pool.length < 2) return 'En az bir kategori seç (en az 2 mekân gerekli).';
     return null;
   },
@@ -140,7 +143,7 @@ const game = {
       players: players.map((p) => p.id),
       names: Object.fromEntries(players.map((p) => [p.id, p.name])),
       s: { ...s },
-      pool: buildPool(s.packs),
+      pool: buildPool(s.packs || [], s.mode),
       scores: Object.fromEntries(players.map((p) => [p.id, 0])),
       round: 0,
       used: [],

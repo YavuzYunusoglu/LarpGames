@@ -78,6 +78,18 @@ const RAW = [
     orta: 'senaryo, oyuncu, yönetmen, figüran, dublör, fragman, altyazı, dublaj, kamera arkası, kırmızı halı, festival, gala, sezon finali, bölüm, spoiler, hayran, imza günü, albüm, klip, düet, orkestra, koro, sihirbazlık, talk show, stand-up, skeç, podcast, canlı yayın, fenomen, meme',
     zor: 'jüri, reyting, prömiyer, gişe, oscar, playlist, remiks, akustik, a capella, sitcom, belgesel, animasyon, kukla, pandomim, doğaçlama, vantrilok, sahne korkusu, kulis, perde arası, sufle, monolog, karikatür, mizah dergisi, çizgi roman, fan fiction',
   },
+  {
+    id: 'film', name: 'Filmler', emoji: '🎬',
+    kolay: 'Titanik, Avatar, Shrek, Batman, Süpermen, Örümcek Adam, Harry Potter, Joker, Matrix, Aslan Kral, Karlar Ülkesi, Oyuncak Hikâyesi, Buz Devri, Arabalar, Minyonlar, Kung Fu Panda, Madagaskar, Hulk, Thor, Iron Man, King Kong, Godzilla, Rocky, Rambo, Tarzan, Aladdin, Pinokyo, Recep İvedik, Hababam Sınıfı, Kayıp Balık Nemo',
+    orta: 'Yüzüklerin Efendisi, Yıldız Savaşları, Jurassic Park, Karayip Korsanları, Hızlı ve Öfkeli, James Bond, Geleceğe Dönüş, Terminatör, Yenilmezler, Ters Yüz, Coco, Zootropolis, Hayalet Avcıları, Indiana Jones, Açlık Oyunları, Alacakaranlık, Transformers, Deadpool, Wolverine, Kara Panter, G.O.R.A., Eşkıya, Babam ve Oğlum, Yahşi Batı, Arog, Organize İşler, Mutlu Ayaklar, Çizmeli Kedi, Narnia, Rio',
+    zor: 'Esaretin Bedeli, Baba, Forrest Gump, Başlangıç, Yıldızlararası, Kuzuların Sessizliği, Dövüş Kulübü, Gladyatör, Cesur Yürek, Truman Show, Yeşil Yol, Hayat Güzeldir, Ucuz Roman, Leon, Amelie, Prestij, Vizontele, Ayla, Müslüm, Kış Uykusu, Selvi Boylum Al Yazmalım, Tosun Paşa, Süt Kardeşler, Kibar Feyzo, Neşeli Günler',
+  },
+  {
+    id: 'oyun', name: 'Oyunlar', emoji: '🎮',
+    kolay: 'Minecraft, Tetris, Super Mario, Pac-Man, Satranç, Tavla, Okey, Monopoly, Uno, Jenga, Among Us, Fortnite, Roblox, Angry Birds, Candy Crush, Subway Surfers, Pokémon, Sonic, FIFA, Counter-Strike, GTA, The Sims, Clash of Clans, Kızma Birader, Saklambaç, Yakan top, Sek sek, İsim şehir, Adam asmaca, Domino',
+    orta: 'League of Legends, Valorant, Call of Duty, PUBG, Zelda, Witcher, Skyrim, Red Dead Redemption, Elden Ring, Assassin\'s Creed, God of War, Overwatch, Rocket League, Terraria, Stardew Valley, Hollow Knight, Portal, Half-Life, Doom, Street Fighter, Mortal Kombat, Tekken, Need for Speed, Euro Truck Simulator, Plants vs Zombies, Geometry Dash, Fall Guys, Rust, Valheim, Mount and Blade',
+    zor: 'Baldur\'s Gate, Dark Souls, Sekiro, Bloodborne, Cuphead, Celeste, Undertale, Hades, Factorio, RimWorld, Civilization, Age of Empires, Warcraft, StarCraft, Diablo, Metal Gear Solid, Silent Hill, Resident Evil, BioShock, Mass Effect, Halo, Cyberpunk 2077, Death Stranding, Disco Elysium, Hitman',
+  },
 ];
 
 const split = (s) => String(s || '').split(/[,\n]/).map((w) => w.trim()).filter(Boolean);

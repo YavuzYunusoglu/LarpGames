@@ -53,7 +53,7 @@ const game = {
   name: 'Sallama Derbisi',
   emoji: '🏇',
   color: '#3ddc84',
-  screen: true,
+  noLocal: true, // telefonlar kumanda; tek telefonda oynanmaz
   min: 2,
   max: 12,
   tagline: 'Telefonunu salla, yarışçın koşsun! Kısa, gürültülü bir ara oyun.',
@@ -174,7 +174,16 @@ const game = {
       phase: st.phase, race: st.race, races: st.s.races, startAt: st.startAt, input: st.s.input,
       racer: st.racer[pid], ready: !!st.ready[pid], readyCount: Object.keys(st.ready).length, total: st.players.length,
       pos: Math.floor(st.pos[pid]), place: st.finish.indexOf(pid) + 1,
+      me: pid,
+      flip: THEMES[st.s.theme].flip,
+      // telefonda da küçük pist: konumlar tam sayıya yuvarlanır ki gereksiz güncelleme gitmesin
+      lanes: ['race', 'countdown', 'result'].includes(st.phase)
+        ? st.players.map((p) => ({ id: p, name: st.names[p], pos: Math.floor(st.pos[p]), racer: st.racer[p], place: st.finish.indexOf(p) + 1 }))
+        : null,
+      event: st.event && st.event.t,
+      result: st.phase === 'result' ? (st.order || []).map((p, i) => ({ name: st.names[p], pts: st.lastPts[p], racer: st.racer[p], i })) : null,
       ranking: ['result', 'end'].includes(st.phase) ? ranked(st) : null,
+      delta: st.lastPts || {},
       myPts: st.lastPts ? st.lastPts[pid] : 0,
     };
   },
@@ -185,6 +194,48 @@ const game = {
   TableScreen,
 };
 export default game;
+
+// Pist: konumlar sunucudan geldikçe ekranda 60 fps ile yumuşakça kayar
+function Track({ lanes, flip, racing, compact, me }) {
+  const ref = useRef();
+  const target = useRef({});
+  const cur = useRef({});
+  for (const l of lanes) target.current[l.id] = l.pos;
+  useEffect(() => {
+    let raf;
+    const loop = () => {
+      const root = ref.current;
+      if (root) {
+        for (const el of root.querySelectorAll('[data-rid]')) {
+          const id = el.dataset.rid;
+          const t = target.current[id] || 0;
+          const c = cur.current[id] == null ? t : cur.current[id];
+          const n = Math.abs(t - c) < 0.05 ? t : c + (t - c) * 0.18;
+          cur.current[id] = n;
+          el.style.setProperty('--p', n);
+        }
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  return html`<div class=${`track ${compact ? 'compact' : ''}`} ref=${ref}>
+    ${lanes.map((l) => html`<div class=${`lane ${l.id === me ? 'me' : ''}`} key=${l.id}>
+      <span class="lane-name">${l.name}</span>
+      <div class="lane-run">
+        <div class="runner" data-rid=${l.id}><span class=${racing && !l.place ? 'bob' : ''}><span class=${`racer ${flip ? 'flip' : ''}`}>${l.racer}</span></span></div>
+        ${l.place > 0 && html`<span class="place">${l.place}.</span>`}
+      </div>
+    </div>`)}
+    <div class="finish-line"></div>
+  </div>`;
+}
+
+function RaceResult({ v }) {
+  return html`<div class="card"><h3>🏁 Yarış sonucu</h3>
+    ${v.result.map((r) => html`<div class="kv"><span>${['🥇', '🥈', '🥉'][r.i] || r.i + 1 + '.'} ${r.racer} ${r.name}</span><b>+${r.pts}</b></div>`)}</div>`;
+}
 
 function Countdown({ at }) {
   const [, set] = useState(0);
@@ -258,16 +309,17 @@ function PlayerScreen({ v, act }) {
       : html`<button class="btn primary block big" onClick=${async () => { if (!tapOnly) await askMotion(); act({ type: 'ready' }); }}>Hazırım ✋</button>
           <p class="muted center">${tapOnly ? 'Bu yarışta herkes dokunarak oynuyor.' : 'Telefonun hareket izni isterse izin ver.'}</p>`)}
     ${ph === 'countdown' && html`<${Countdown} at=${v.startAt} />`}
+    ${v.event && ph === 'race' && html`<div class="event-banner small">${v.event}</div>`}
+    ${v.lanes && ph !== 'result' && html`<${Track} lanes=${v.lanes} flip=${v.flip} racing=${ph === 'race'} compact me=${v.me} />`}
     ${ph === 'race' && (v.place
-      ? html`<div class="card center"><div class="result-emoji">🏁</div><h2>${v.place}. oldun!</h2><p>Ekrana bak.</p></div>`
-      : html`<div class="progress"><div style=${`width:${v.pos}%`}></div></div>
-          ${useTap
+      ? html`<div class="card center"><div class="result-emoji">🏁</div><h2>${v.place}. oldun!</h2><p>Diğerleri bitiriyor…</p></div>`
+      : html`${useTap
             ? html`<button class="tap-pad" onPointerDown=${(e) => { e.preventDefault(); tap(); vibrate(8); }}>BAS! BAS! BAS!</button>`
-            : html`<div class="shake-pad">📳<b>SALLA!</b><small>${sensor === null ? 'Sensör bekleniyor…' : ''}</small></div>`}`)}
-    ${ph === 'result' && html`<${LookUpRace} pts=${v.myPts} />`}
+            : html`<div class="shake-pad"><span class="shake-ico">📳</span><b>SALLA!</b><small>${sensor === null ? 'Sensör bekleniyor…' : ''}</small></div>`}`)}
+    ${ph === 'result' && html`<div class="card center"><p>Bu yarış</p><div class="big-txt">+${v.myPts || 0} puan</div></div>
+      <${RaceResult} v=${v} /><${Podium} list=${v.ranking} delta=${v.delta} />`}
   </div>`;
 }
-const LookUpRace = ({ pts }) => html`<div class="card center"><div class="result-emoji">📺</div><h2>Ekrana bak!</h2><p>Bu yarış: +${pts || 0} puan</p></div>`;
 
 function TableScreen({ v, act }) {
   const ph = v.phase;
@@ -282,17 +334,9 @@ function TableScreen({ v, act }) {
       <button class="btn primary" onClick=${() => act({ type: 'start' })}>Beklemeden başlat ▶</button>`}
     ${ph === 'countdown' && html`<${Countdown} at=${v.startAt} />`}
     ${v.event && html`<div class="event-banner">${v.event}</div>`}
-    <div class="track">
-      ${v.lanes.map((l) => html`<div class="lane">
-        <span class="lane-name">${l.name}</span>
-        <div class="lane-run"><span class=${`racer ${v.flip ? 'flip' : ''}`} style=${`left:calc(${l.pos}% - ${l.pos * 0.4}px)`}>${l.racer}</span>
-          ${l.place > 0 && html`<span class="place">${l.place}.</span>`}</div>
-      </div>`)}
-      <div class="finish-line"></div>
-    </div>
+    <${Track} lanes=${v.lanes} flip=${v.flip} racing=${ph === 'race'} />
     ${ph === 'race' && html`<button class="btn xs ghost" onClick=${() => act({ type: 'stop' })}>Yarışı bitir</button>`}
-    ${ph === 'result' && html`<div class="card"><h3>🏁 Yarış sonucu</h3>
-      ${v.result.map((r) => html`<div class="kv"><span>${['🥇', '🥈', '🥉'][r.i] || r.i + 1 + '.'} ${r.racer} ${r.name}</span><b>+${r.pts}</b></div>`)}</div>
+    ${ph === 'result' && html`<${RaceResult} v=${v} />
       <${Podium} list=${v.ranking} delta=${v.delta} />
       <button class="btn primary big block" onClick=${() => act({ type: 'next' })}>${v.race >= v.races ? 'Şampiyonluk 🏆' : 'Sonraki yarış →'}</button>`}
   </div>`;

@@ -85,7 +85,6 @@ const game = {
   name: 'Çizgi Zinciri',
   emoji: '🖍️',
   color: '#c084fc',
-  screen: true,
   min: 3,
   max: 12,
   tagline: 'Yaz, çiz, tahmin et, tekrar çiz… Sonunda zincirin nereye vardığını hep beraber izleyin.',
@@ -108,8 +107,12 @@ const game = {
   validate(s) {
     return s.start === 'random' && poolFrom('draw', s.packs).length < 3 ? 'Rastgele başlangıç için en az bir cümle paketi seç.' : null;
   },
-  setup(players, s) {
+  setup(players, s, ctx) {
     const st = { players: shuffle(players.map((p) => p.id)), names: names(players), s: { ...s }, pool: poolFrom('draw', s.packs), games: 1 };
+    if (ctx && ctx.mode === 'local') {
+      st.s.drawTime = st.s.guessTime = 0;
+      st.s.auto = false; // tek telefonda gösteri elle ilerler
+    }
     startGame(st);
     return st;
   },
@@ -175,6 +178,11 @@ const game = {
     }
     return false;
   },
+  pending(st) {
+    if (!['write', 'draw', 'guess'].includes(st.phase)) return [];
+    const note = { write: 'Gizlice bir cümle yaz', draw: 'Sana gelen cümleyi çiz', guess: 'Sana gelen çizimi tahmin et' }[st.phase];
+    return st.players.filter((p) => !st.subs[p]).map((pid) => ({ pid, note }));
+  },
   likeTally(st) {
     const items = [];
     for (const [k, v] of Object.entries(st.likes)) {
@@ -216,6 +224,8 @@ const game = {
     if (st.phase === 'replay') {
       const it = st.chains[st.rp.c].items[st.rp.i];
       v.canLike = !!(it && it.by && it.by !== pid);
+      v.cur = it ? { t: it.t, v: it.v, by: it.by ? st.names[it.by] : null, first: st.rp.i === 0 } : null;
+      v.rpPos = `Zincir ${st.rp.c + 1}/${st.chains.length} · ${st.rp.i + 1}/${st.chains[st.rp.c].items.length}`;
       v.liked = !!(st.likes[`${st.rp.c}-${st.rp.i}`] || {})[pid];
       v.rpKey = `${st.rp.c}-${st.rp.i}`;
     }
@@ -333,11 +343,16 @@ function PlayerScreen({ v, act }) {
   const ph = v.phase;
   const send = (val) => act({ type: 'submit', v: val });
   if (ph === 'end') {
-    return html`<div class="stack"><${LookUp}>Gösteri bitti!<//>
+    return html`<div class="stack"><div class="result townwin"><div class="result-emoji">🎬</div><h2>Gösteri bitti!</h2></div>
+      ${v.tally.top.length > 0 && html`<div class="card"><h3>❤ En beğenilenler</h3><div class="top-likes">${v.tally.top.map((t) => html`<div class="top-like">${t.t === 'draw' ? html`<${StrokeView} strokes=${t.v} />` : html`<div class="bubble">${t.v}</div>`}<small>${t.by} · ❤ ${t.n}</small></div>`)}</div></div>`}
       ${v.tally.per.length > 0 && html`<div class="card"><h3>❤ En çok beğeni alanlar</h3>${v.tally.per.map((p) => html`<div class="kv"><span>${p.name}</span><b>❤ ${p.score}</b></div>`)}</div>`}</div>`;
   }
   if (ph === 'replay') {
-    return html`<div class="stack"><${LookUp}>Zincir oynatılıyor — ekrana bak!<//>
+    const it = v.cur;
+    return html`<div class="stack">
+      <div class="row between"><span class="tag">${v.rpPos}</span></div>
+      ${it && html`<div class="card"><div class="chain-by">${it.by ? (it.t === 'draw' ? `🖍️ ${it.by} çizdi` : it.first ? `✍️ ${it.by} yazdı` : `🤔 ${it.by} tahmin etti`) : '🎲 Başlangıç'}</div>
+        ${it.t === 'draw' ? (it.v.length ? html`<${StrokeView} strokes=${it.v} animate key=${v.rpKey} />` : html`<p class="muted">(boş çizim)</p>`) : html`<div class="bubble">${it.v || '(boş)'}</div>`}</div>`}
       ${v.canLike && html`<button class=${`btn block big ${v.liked ? 'accent' : 'ghost'}`} key=${v.rpKey} onClick=${() => act({ type: 'like' })}>${v.liked ? '❤ Beğendin' : '♡ Bunu beğen'}</button>`}</div>`;
   }
   return html`<div class="stack">

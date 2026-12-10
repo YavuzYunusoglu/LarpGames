@@ -14,7 +14,7 @@ const LINE_TYPES = {
   fib: { parse: parseFib, toText: fibToText, unit: 'soru', min: 3, help: 'Her satır: <code>Soru (boşluk ___ ile) | doğru cevap (alternatifler / ile) | ev yalanları (virgülle)</code>', ph: 'Ahtapotların tam ___ kalbi vardır. | üç/3 | iki, beş, sekiz' },
   who: { parse: parseLines, toText: (a) => a.join('\n'), unit: 'soru', min: 2, help: 'Her satıra bir soru. <code>{isim}</code> yazarsan oyunda rastgele bir oyuncunun adı gelir.', ph: 'Bu gruptan kim ilk evlenir?\n{isim} bir süper kahraman olsa gücü ne olurdu?' },
   draw: { parse: parseLines, toText: (a) => a.join('\n'), unit: 'cümle', min: 3, help: 'Her satıra çizilecek bir cümle.', ph: 'Bisiklet süren köpek\nPizza yiyen astronot' },
-  stock: { parse: parseStock, toText: stockToText, unit: 'oyun', min: 3, help: 'Her satır: <code>Oyun adı | Steam uygulama no (ya da görsel URL) | çıkış yılı | fiyat USD (ücretsizse 0) | olumlu inceleme %</code>. Uygulama no, Steam sayfasının adresindeki sayıdır (store.steampowered.com/app/<b>620</b>/…).', ph: 'Portal 2 | 620 | 2011 | 9.99 | 99' },
+  stock: { parse: parseStock, toText: stockToText, unit: 'oyun', min: 3, help: 'Her satır: <code>Oyun adı | Steam uygulama no (ya da görsel URL) | çıkış yılı | fiyat USD (ücretsizse 0) | olumlu inceleme % | Metacritic (yoksa -)</code>. Uygulama no, Steam sayfasının adresindeki sayıdır (store.steampowered.com/app/<b>620</b>/…).', ph: 'Portal 2 | 620 | 2011 | 9.99 | 99 | 95' },
 };
 import { download } from './core/util.js';
 import { Banner, Modal } from './ui.js';

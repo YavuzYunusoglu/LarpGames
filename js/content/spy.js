@@ -183,6 +183,39 @@ Uzaylı istilası (köy): Uzaylı, Çiftçi, Gizli ajan, Bilim insanı, İnek, K
 `,
   },
   {
+    id: 'film', name: 'Bilinen Film Evrenleri', emoji: '🎬', desc: 'Harry Potter, Star Wars, Marvel, Hababam Sınıfı…',
+    text: `
+Hogwarts (Harry Potter): Harry Potter, Hermione, Ron, Dumbledore, Snape, Hagrid, Voldemort, Ev cini Dobby
+Yıldız Savaşları evreni: Luke Skywalker, Darth Vader, Prenses Leia, Han Solo, Yoda, Chewbacca, Stormtrooper, R2-D2
+Yenilmezler karargâhı (Marvel): Iron Man, Kaptan Amerika, Thor, Hulk, Kara Dul, Örümcek Adam, Thanos, Nick Fury
+Gotham (Batman): Batman, Joker, Robin, Uşak Alfred, Komiser Gordon, Kedi Kadın, Harley Quinn, Penguen
+Orta Dünya (Yüzüklerin Efendisi): Frodo, Gandalf, Aragorn, Gollum, Legolas, Cüce Gimli, Sam, Ork askeri
+Jurassic Park: Park sahibi, Paleontolog, T-Rex, Velociraptor, Turist çocuk, Bilgisayarcı, Bekçi, Matematikçi
+Titanik: Kaptan, Jack, Rose, Zengin yolcu, Orkestra kemancısı, Gemi mühendisi, Gözcü, Üçüncü sınıf yolcu
+Karayip Korsanları: Kaptan Jack Sparrow, Will Turner, Elizabeth, Barbossa, Davy Jones, Tayfa, Papağan, İngiliz subayı
+Uzak Uzak Ülke (Shrek): Shrek, Eşek, Prenses Fiona, Çizmeli Kedi, Lord Farquaad, Zencefilli kurabiye adam, Ejderha, Pinokyo
+Oyuncak Hikâyesi: Woody, Buzz Işıkyılı, Jessie, Bay Patates Kafa, Dinozor Rex, Andy, Kötü komşu Sid, Yeşil uzaylı
+Aslan Kral: Simba, Mufasa, Scar, Timon, Pumbaa, Rafiki, Nala, Sırtlan
+Karlar Ülkesi: Elsa, Anna, Kardan adam Olaf, Kristoff, Ren geyiği Sven, Prens Hans, Trol, Saray muhafızı
+Kayıp Balık Nemo: Nemo, Marlin, Dory, Kaplumbağa Crush, Köpekbalığı Bruce, Diş hekimi, Akvaryum balığı, Martı
+Matrix: Neo, Morpheus, Trinity, Ajan Smith, Kâhin, Kaşığı büken çocuk, Gemi pilotu, Hacker
+Hızlı ve Öfkeli: Sokak yarışçısı, Tamirci, Polis ajanı, Kötü adam, Hacker, Aile reisi, Seyirci, Araba hırsızı
+James Bond: Ajan 007, M, Q, Kötü dahi, Kumarbaz, Suikastçı, Barmen, Ajanın yardımcısı
+Buz Devri: Mamut Manny, Tembel hayvan Sid, Kaplan Diego, Sincap Scrat, Bebek, Dinozor, Opossum, Mamut sürüsü
+Çılgın Hırsız (Minyonlar): Gru, Minyon, Dr. Nefario, Agnes, Margo, Edith, Vector, Kötüler bankası müdürü
+Geleceğe Dönüş: Marty, Doc Brown, Biff, Marty'nin annesi, Zaman makinesi, Okul müdürü, Gitar grubu, Kasaba saati
+Pandora (Avatar): Na'vi savaşçı, Bilim insanı, Asker, Albay, Kabile şefi, Uçan ejder, Avatar pilotu, Şaman
+Hababam Sınıfı: İnek Şaban, Damat Ferit, Güdük Necmi, Mahmut Hoca, Kel Mahmut, Hafize Ana, Paşa Nuri, Tulum Hayri
+G.O.R.A.: Arif, Robot 216, Komutan Logar, Ceku, Kuna, Garavel, Uzaylı asker, Bob Marley Faruk
+Kung Fu Panda: Po, Usta Şifu, Kaplan, Maymun, Turna, Engerek, Kaz Ping, Tai Lung
+Madagaskar: Aslan Alex, Zebra Marty, Zürafa Melman, Su aygırı Gloria, Penguen, Kral Julien, Maymun, Hayvan bakıcısı
+Arabalar: Şimşek McQueen, Mater, Doc Hudson, Sally, Yarış sunucusu, Rakip yarışçı, Lastikçi, Seyirci araba
+Açlık Oyunları: Yarışmacı, Mentor, Sunucu, Başkan, Stilist, Barışgücü askeri, Kapitol vatandaşı, Bölge temsilcisi
+Hayalet Avcıları: Hayalet avcısı, Sekreter, Bilim insanı, Hayalet, Belediye başkanı, Dev marshmallow adam, Kütüphaneci, Muhabir
+Narnia: Aslan, Beyaz Cadı, Lucy, Edmund, Faun, Kunduz, Cüce, Kentaur
+`,
+  },
+  {
     id: 'oyunlar', name: 'Bilinen Oyunlar', emoji: '🎮', desc: 'Herkesin bildiği video, masa ve sokak oyunları',
     text: `
 Minecraft: Madenci, İnşaatçı, Creeper, Köylü, Zombi, Kızıltaş mühendisi, Enderman, Çiftçi
@@ -270,3 +303,35 @@ export const SPY_PACKS = RAW.map((c) => ({
   id: c.id, name: c.name, emoji: c.emoji, desc: c.desc, builtin: true, type: 'spy',
   items: parseSpyText(c.text),
 }));
+
+// KLASİK MOD — sadece gerçek hayattan, herkesin bildiği mekânlar (oyun, film, fantastik yok)
+const KLASIK_NAMES = [
+  'Hastane', 'Hapishane', 'Karakol', 'Banka', 'Kargo şubesi', 'Eczane', 'Belediye otobüsü', 'Metro', 'Kütüphane', 'Sinema',
+  'Alışveriş merkezi', 'Süpermarket', 'Berber', 'Kuaför', 'Kapalı otopark', 'Kebapçı', 'Kafe', 'Pastane', 'Balık restoranı', 'Fırın',
+  'Fast food restoranı', 'Semt pazarı', 'Çay bahçesi', 'Dondurmacı', 'Esnaf lokantası', 'Restoran mutfağı', 'Otel', 'Plaj', 'Kamp alanı',
+  'Kayak merkezi', 'Havalimanı', 'Uçak', 'Yolcu gemisi', 'Otogar', 'Müze', 'Lunapark', 'Aquapark', 'Her şey dahil tatil köyü', 'Ofis',
+  'Fabrika', 'Şantiye', 'Çağrı merkezi', 'TV stüdyosu', 'Radyo', 'Laboratuvar', 'Çiftlik', 'Sanayi sitesi', 'Veteriner kliniği',
+  'Diş hekimi', 'Futbol stadyumu', 'Spor salonu', 'Yüzme havuzu', 'Bowling salonu', 'Gece kulübü', 'Sirk', 'Atari salonu',
+  'Bilardo salonu', 'Kaçış odası', 'Karaoke bar', 'Halı saha', 'Mahalle bakkalı', 'Mahalle kahvesi', 'Çamaşırhane', 'Muhtarlık',
+  'Sınıf', 'Öğretmenler odası', 'Okul kantini', 'Üniversite yurdu', 'Sınav salonu', 'Dershane', 'Adliye', 'Nüfus müdürlüğü',
+  'Belediye', 'Askeri kışla', 'Vergi dairesi', 'Noter', 'Vize başvuru merkezi', 'Gümrük kapısı', 'İtfaiye', 'Taksi', 'Dolmuş',
+  'Vapur', 'Benzinlik', 'Otoyol mola yeri', 'Feribot', 'Teleferik', 'Hayvanat bahçesi', 'Botanik bahçesi', 'Mobilya mağazası',
+  'Elektronik mağazası', 'Kuyumcu', 'Çiçekçi', 'Terzi', 'Oyuncakçı', 'Kitapçı', 'Hamam', 'Dövmeci', 'Fotoğraf stüdyosu', 'Oto galeri',
+  'Evcil hayvan dükkânı',
+];
+const KLASIK_EXTRA = `
+Acil servis: Acil doktoru, Hemşire, Yaralı hasta, Ambulans şoförü, Endişeli yakın, Güvenlik görevlisi, Sedye taşıyan, Röntgen teknisyeni
+Kreş: Öğretmen, Ağlayan çocuk, Veli, Aşçı, Müdür, Uyuyan bebek, Oyun ablası, Servis şoförü
+Huzurevi: Hemşire, Emekli öğretmen, Ziyarete gelen torun, Tavla oynayan dede, Aşçı, Müdür, Fizyoterapist, Gönüllü
+Düğün salonu: Gelin, Damat, Organizatör, Garson, DJ, Davetli, Fotoğrafçı, Salon sahibi
+Tiyatro: Oyuncu, Yönetmen, Suflör, Seyirci, Işıkçı, Bilet görevlisi, Kostümcü, Eleştirmen
+Asansör: Asansör teknisyeni, Kapıcı, Sıkışan yolcu, Kurye, Komşu, Klostrofobik, Telefonla konuşan, Çocuk
+Otel resepsiyonu: Resepsiyonist, Bellboy, Turist, Şikâyetçi müşteri, Otel müdürü, Kat görevlisi, Taksi şoförü, Geç kalan konuk
+`;
+export const KLASIK_SPY = (() => {
+  const all = [];
+  for (const c of RAW) for (const it of parseSpyText(c.text)) all.push({ ...it, cat: c.id, catName: c.name });
+  const pick = KLASIK_NAMES.map((n) => all.find((x) => x.name === n)).filter(Boolean);
+  const extra = parseSpyText(KLASIK_EXTRA).map((it) => ({ ...it, cat: 'klasik', catName: 'Gündelik mekân' }));
+  return [...pick, ...extra];
+})();
