@@ -9,6 +9,7 @@ import { parseFib, fibToText } from './content/fib.js';
 import { parseLines } from './content/who.js';
 import { parseStock, stockToText } from './content/stock.js';
 import { parseScales, scalesToText } from './content/party.js';
+import { parseTabu, tabuToText } from './content/tabu.js';
 
 // Satır tabanlı set türleri (ekran oyunları)
 const LINE_TYPES = {
@@ -18,13 +19,14 @@ const LINE_TYPES = {
   quip: { parse: parseLines, toText: (a) => a.join('\n'), unit: 'soru', min: 3, help: 'Her satıra bir absürt soru ya da boşluk. Kapışma Arenası ve Lafı Yapıştır birlikte kullanır.', ph: 'Ameliyatta cerrahtan asla duymak istemeyeceğin cümle' },
   herd: { parse: parseLines, toText: (a) => a.join('\n'), unit: 'soru', min: 3, help: 'Her satıra herkesin aynı cevabı vermeye çalışacağı bir soru.', ph: 'Pizzaya asla konmaması gereken malzeme?' },
   scale: { parse: parseScales, toText: scalesToText, unit: 'skala', min: 3, help: 'Her satır: <code>Sol uç | Sağ uç</code>', ph: 'Soğuk | Sıcak' },
+  tabu: { parse: parseTabu, toText: tabuToText, unit: 'kart', min: 5, help: 'Her satır: <code>Kelime: yasak1, yasak2, yasak3, yasak4, yasak5</code>', ph: 'Kedi: miyav, tüy, fare, evcil, pati' },
   stock: { parse: parseStock, toText: stockToText, unit: 'oyun', min: 3, help: 'Her satır: <code>Oyun adı | Steam uygulama no (ya da görsel URL) | çıkış yılı | fiyat USD (ücretsizse 0) | olumlu inceleme % | Metacritic (yoksa -)</code>. Uygulama no, Steam sayfasının adresindeki sayıdır (store.steampowered.com/app/<b>620</b>/…).', ph: 'Portal 2 | 620 | 2011 | 9.99 | 99 | 95' },
 };
 import { download } from './core/util.js';
 import { Banner, Modal } from './ui.js';
 
 const count = (p) => (p.type === 'spy' ? `${p.items.length} mekân` : p.words ? `${p.words.kolay.length + p.words.orta.length + p.words.zor.length} kelime` : LINE_TYPES[p.type] ? `${p.items.length} ${LINE_TYPES[p.type].unit}` : `${(p.scenarios || []).length} senaryo`);
-const TAB_NAMES = { spy: 'Casus', clue: 'Tek İpucu', agents: 'Ajanlar', fib: 'Yalancı', who: 'Kim Yazdı', draw: 'Çizgi', stock: 'Borsa', quip: 'Kapışma/Laf', herd: 'Sürü', scale: 'Dalga', mime: 'Sessiz Sinema' };
+const TAB_NAMES = { spy: 'Casus', clue: 'Tek İpucu', agents: 'Ajanlar', fib: 'Yalancı', who: 'Kim Yazdı', draw: 'Çizgi', stock: 'Borsa', quip: 'Kapışma/Laf', herd: 'Sürü', scale: 'Dalga', mime: 'Sessiz Sinema', tabu: 'Tabu' };
 
 export function PacksPage() {
   const [type, setType] = useState('spy');

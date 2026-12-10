@@ -374,6 +374,36 @@ const game = {
     return game.common(st);
   },
 
+  // oyundan atılan/çıkan oyuncu: durumdan çıkar, beklenen adımları yeniden değerlendir
+  removePlayer(st, pid) {
+    st.players = st.players.filter((p) => p !== pid);
+    delete st.seen[pid];
+    delete st.votes[pid];
+    for (const k of Object.keys(st.votes)) if (st.votes[k] === pid) delete st.votes[k];
+    if (st.spies.includes(pid)) {
+      st.spies = st.spies.filter((p) => p !== pid);
+      if (!st.spies.length && !['result', 'over'].includes(st.phase)) return finish(st, 'town', `${st.names[pid]} (casus) oyundan ayrıldı.`, {});
+    }
+    if (st.phase === 'reveal' && st.players.every((p) => st.seen[p])) {
+      st.phase = 'play';
+      startTimer(st, st.timer.remaining);
+    } else if (st.phase === 'accuse' && st.accuse) {
+      if (st.accuse.target === pid || st.accuse.by === pid) {
+        st.accuse = null;
+        st.phase = 'play';
+        resume(st);
+      } else {
+        delete st.accuse.votes[pid];
+        if (st.players.filter((p) => p !== st.accuse.target).every((p) => st.accuse.votes[p])) {
+          const { target, by } = st.accuse;
+          st.accUsed[by] = true;
+          st.accuse = null;
+          convict(st, target, by);
+        }
+      }
+    } else if (st.phase === 'spyguess' && st.guess && st.guess.by === pid) finish(st, 'town', `${st.names[pid]} oyundan ayrıldı.`, {});
+    else if (st.phase === 'final' && st.players.every((p) => st.votes[p])) tally(st);
+  },
   PlayerScreen,
   TableScreen,
 };

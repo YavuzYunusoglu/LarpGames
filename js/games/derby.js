@@ -187,6 +187,13 @@ const game = {
   tableView(st) {
     return game.common(st);
   },
+  // oyundan atılan/çıkan oyuncu: durumdan çıkar, beklenen adımları yeniden değerlendir
+  removePlayer(st, pid) {
+    st.players = st.players.filter((p) => p !== pid);
+    st.finish = st.finish.filter((p) => p !== pid);
+    if (st.phase === 'ready' && st.players.length && st.players.every((p) => st.ready[p])) game.go(st);
+    else if (st.phase === 'race' && st.players.every((p) => st.finish.includes(p))) finishRace(st);
+  },
   PlayerScreen,
   TableScreen,
 };

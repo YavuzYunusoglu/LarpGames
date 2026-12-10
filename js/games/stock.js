@@ -175,6 +175,12 @@ const game = {
   tableView(st) {
     return game.common(st);
   },
+  // oyundan atılan/çıkan oyuncu: durumdan çıkar, beklenen adımları yeniden değerlendir
+  removePlayer(st, pid) {
+    st.players = st.players.filter((p) => p !== pid);
+    delete st.guesses[pid];
+    if (st.phase === 'guess' && st.players.every((p) => st.guesses[p])) settle(st);
+  },
   PlayerScreen,
   TableScreen,
 };

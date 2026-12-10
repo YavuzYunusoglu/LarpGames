@@ -25,7 +25,7 @@ function newStage(st) {
 const cur = (st) => st.matches[st.idx];
 const fighters = (st) => st.matches.flatMap((m) => m.players);
 const voters = (st, m) => st.players.filter((p) => !m.players.includes(p));
-const allWritten = (st) => st.matches.every((m) => m.players.every((p) => m.answers[p]));
+const allWritten = (st) => st.matches.every((m) => m.players.every((p) => m.answers[p] || !st.players.includes(p)));
 
 function startVote(st) {
   st.phase = 'vote';
@@ -68,10 +68,10 @@ function advance(st) {
     return;
   }
   st.alive = [...st.matches.map((m) => m.winner), ...(st.bye ? [st.bye] : [])];
-  st.alive = shuffle(st.alive);
-  if (st.alive.length === 1) {
-    st.champion = st.alive[0];
-    st.scores[st.champion] += 500;
+  st.alive = shuffle(st.alive).filter((p) => st.players.includes(p));
+  if (st.alive.length <= 1) {
+    st.champion = st.alive[0] || null;
+    if (st.champion) st.scores[st.champion] += 500;
     st.phase = 'end';
   } else st.phase = 'bracket';
 }
@@ -213,6 +213,21 @@ const game = {
   },
   tableView(st) {
     return game.common(st);
+  },
+  // oyundan atılan/çıkan oyuncu: durumdan çıkar, beklenen adımları yeniden değerlendir
+  removePlayer(st, pid) {
+    st.players = st.players.filter((p) => p !== pid);
+    st.alive = st.alive.filter((p) => p !== pid);
+    if (st.bye === pid) st.bye = null;
+    for (const m of st.matches || []) {
+      delete m.votes[pid];
+      if (m.players.includes(pid)) delete m.answers[pid]; // rakibi hükmen kazanır
+    }
+    if (st.phase === 'write' && allWritten(st)) startVote(st);
+    else if (st.phase === 'vote') {
+      const m = cur(st);
+      if (voters(st, m).every((p) => m.votes[p])) settle(st);
+    }
   },
   PlayerScreen,
   TableScreen,

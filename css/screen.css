@@ -265,3 +265,19 @@ input[type=range] { padding: 0; accent-color: var(--gc); height: 36px; }
 .dawn .big-txt { margin: 6px 0; }
 /* sahte ressam */
 .fake-canvas { max-width: 760px; margin: 0 auto; width: 100%; }
+
+.team-builder { display: flex; flex-direction: column; gap: 8px; }
+.tb-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tb-col { border: 2px solid var(--tc); background: color-mix(in srgb, var(--tc) 12%, var(--panel)); border-radius: 14px; padding: 8px; display: flex; flex-direction: column; gap: 6px; min-height: 80px; }
+.tb-head { font-weight: 800; color: var(--tc); }
+.tb-player { display: flex; justify-content: space-between; background: var(--bg2); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 8px 10px; font: inherit; font-weight: 600; cursor: pointer; }
+.tb-player span { color: var(--muted); }
+
+.tabu-card { background: #fffbe9; color: #2a2210; border-radius: 20px; padding: 18px; box-shadow: 0 6px 0 #d8cfa5; text-align: center; }
+.tabu-word { font-size: clamp(1.8rem, 8vw, 2.6rem); font-weight: 900; color: #7a1020; border-bottom: 3px solid #e7a8bb; padding-bottom: 8px; margin-bottom: 8px; }
+.tabu-ban { display: flex; flex-direction: column; gap: 4px; font-size: 1.15rem; font-weight: 700; }
+.tabu-ban div::before { content: "🚫 "; font-size: .9rem; }
+.tabu-card.hid { filter: blur(0); }
+.tabu-card.hid .tabu-word, .tabu-card.hid .tabu-ban { color: #c9b98a; }
+.tabu-btn { min-height: 110px; font-size: 2rem; font-weight: 900; letter-spacing: .05em; }
+.team-score.active { box-shadow: 0 0 0 3px var(--tc); transform: scale(1.02); }

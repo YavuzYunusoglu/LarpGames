@@ -401,6 +401,27 @@ const game = {
       edgeBy: st.players.filter((p) => st.jobs[p].edge).map((p) => st.names[p]),
     };
   },
+  // oyundan atılan/çıkan oyuncu: durumdan çıkar, beklenen adımları yeniden değerlendir
+  removePlayer(st, pid) {
+    const j = st.jobs[pid];
+    st.players = st.players.filter((p) => p !== pid);
+    if (!j || !st.players.length) return;
+    // görevlerini kalanlara devret
+    const load = (p) => st.jobs[p].manuals.length + st.jobs[p].ctrls.length;
+    const least = () => [...st.players].sort((a, b) => load(a) - load(b))[0];
+    for (const i of j.manuals) {
+      const t = least();
+      st.jobs[t].manuals.push(i);
+      st.mods[i].manualBy = t;
+    }
+    for (const i of j.ctrls) {
+      const t = [...st.players].sort((a, b) => load(a) - load(b)).find((p) => p !== st.mods[i].manualBy) || least();
+      st.jobs[t].ctrls.push(i);
+      st.mods[i].ctrlBy = t;
+    }
+    if (j.edge) st.jobs[least()].edge = true;
+    delete st.jobs[pid];
+  },
   PlayerScreen,
   TableScreen,
 };

@@ -33,6 +33,19 @@ function beginStep(st) {
   st.phase = typeOf(st.step);
   const sec = st.phase === 'draw' ? st.s.drawTime : st.phase === 'guess' ? st.s.guessTime : 60;
   st.timer = timerFor(sec);
+  fillGone(st);
+}
+// oyundan ayrılanların sırası otomatik boş geçilir
+function fillGone(st) {
+  if (!st.gone || !['write', 'draw', 'guess'].includes(st.phase)) return;
+  const t = st.phase === 'draw' ? 'draw' : 'text';
+  for (const p of st.players) {
+    if (!st.gone[p] || st.subs[p]) continue;
+    const c = st.chains[chainOf(st, p)];
+    if (!c.items[st.step]) c.items[st.step] = { t, by: p, v: t === 'draw' ? [] : '', skipped: true };
+    st.subs[p] = true;
+  }
+  if (st.players.every((p) => st.subs[p])) finishStep(st);
 }
 const chainOf = (st, pid, step = st.step) => {
   const n = st.players.length;
@@ -231,6 +244,12 @@ const game = {
     }
     if (st.phase === 'end') v.tally = game.likeTally(st);
     return v;
+  },
+  // oyundan atılan/çıkan oyuncu: durumdan çıkar, beklenen adımları yeniden değerlendir
+  removePlayer(st, pid) {
+    st.gone = st.gone || {};
+    st.gone[pid] = true;
+    fillGone(st);
   },
   PlayerScreen,
   TableScreen,

@@ -25,7 +25,7 @@ function newRound(st) {
   st.timer = timerFor(st.s.writeTime);
 }
 const myMatches = (st, pid) => st.matches.filter((m) => m.players.includes(pid));
-const allWritten = (st) => st.matches.every((m) => m.players.every((p) => m.answers[p]));
+const allWritten = (st) => st.matches.every((m) => m.players.every((p) => m.answers[p] || !st.players.includes(p)));
 const cur = (st) => st.matches[st.idx];
 const voters = (st, m) => (st.final ? st.players : st.players.filter((p) => !m.players.includes(p)));
 
@@ -201,6 +201,16 @@ const game = {
   },
   tableView(st) {
     return game.common(st);
+  },
+  // oyundan atılan/çıkan oyuncu: durumdan çıkar, beklenen adımları yeniden değerlendir
+  removePlayer(st, pid) {
+    st.players = st.players.filter((p) => p !== pid);
+    for (const m of st.matches || []) delete m.votes[pid];
+    if (st.phase === 'write' && allWritten(st)) toVote(st);
+    else if (st.phase === 'vote') {
+      const m = cur(st);
+      if (voters(st, m).every((p) => m.votes[p])) settle(st);
+    }
   },
   PlayerScreen,
   TableScreen,

@@ -569,6 +569,27 @@ const game = {
   tableView(st) {
     return game.common(st);
   },
+  // oyundan atılan/çıkan oyuncu: durumdan çıkar, beklenen adımları yeniden değerlendir
+  removePlayer(st, pid) {
+    if (st.alive[pid]) {
+      st.alive[pid] = false;
+      st.graveyard.push({ pid, cause: 'oyundan ayrıldı', role: st.roles[pid], day: st.day });
+      if (st.lovers && st.lovers.includes(pid)) st.lovers = null;
+      if (st.mayor === pid) st.mayor = null;
+    }
+    st.seen[pid] = true;
+    if (st.votes) {
+      delete st.votes[pid];
+      for (const k of Object.keys(st.votes)) if (st.votes[k] === pid) delete st.votes[k];
+    }
+    if (checkWin(st)) return;
+    if (st.phase === 'reveal' && st.players.every((p) => st.seen[p])) startNight(st);
+    else if (st.phase === 'night') nightDone(st);
+    else if (st.phase === 'witch' && st.witch.pid === pid) resolveNight(st);
+    else if (st.phase === 'hunter' && st.hunter === pid) game.act(st, 'host', { type: 'hunt', target: null });
+    else if (st.phase === 'day' && alive(st).filter((p) => !st.deliOut[p]).every((p) => st.votes[p])) game.act(st, 'host', { type: 'closeVote' });
+    else if (st.phase === 'mayor' && alive(st).every((p) => st.votes[p])) game.act(st, 'host', { type: 'closeMayor' });
+  },
   PlayerScreen,
   TableScreen,
 };

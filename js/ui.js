@@ -127,7 +127,7 @@ export function NetStatus({ status, detail }) {
 }
 
 // ---- Ayar formu (oyunların şemasından otomatik) ----
-export function SettingsForm({ game, settings, onChange, nPlayers }) {
+export function SettingsForm({ game, settings, onChange, nPlayers, players = [] }) {
   return html`<div class="settings">
     ${game.schema.filter((f) => !f.show || f.show(settings, nPlayers)).map((f) => html`<div class="field" key=${f.key}>
       <label>${f.label}${f.help && html`<small>${f.help}</small>`}</label>
@@ -141,7 +141,7 @@ export function SettingsForm({ game, settings, onChange, nPlayers }) {
         <b>${settings[f.key]}${f.unit ? ' ' + f.unit : ''}</b>
         <button onClick=${() => onChange({ [f.key]: Math.min(f.max, (+settings[f.key] || 0) + (f.step || 1)) })}>+</button>
       </div>`}
-      ${f.type === 'custom' && f.render({ settings, onChange, nPlayers })}
+      ${f.type === 'custom' && f.render({ settings, onChange, nPlayers, players })}
     </div>`)}
   </div>`;
 }

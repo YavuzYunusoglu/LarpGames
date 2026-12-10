@@ -1,6 +1,6 @@
 // Çevrimdışı destek: tek telefon modu internetsiz çalışsın diye dosyaları önbelleğe alır.
 // Site dosyaları için önce ağ (güncel sürüm), sürümlü CDN dosyaları için önce önbellek.
-const CACHE = 'larp-v10';
+const CACHE = 'larp-v11';
 const CORE = [
   './', 'index.html', 'img/logo.svg', 'css/style.css', 'css/screen.css', 'icon.svg', 'manifest.webmanifest', 'config.js',
   'js/app.js', 'js/lib.js', 'js/ui.js', 'js/packs.js', 'js/settings.js',
@@ -8,8 +8,8 @@ const CORE = [
   'js/net/index.js', 'js/net/p2p.js',
   'js/games/index.js', 'js/games/spy.js', 'js/games/clue.js', 'js/games/agents.js', 'js/games/common.js',
   'js/games/fib.js', 'js/games/who.js', 'js/games/bomb.js', 'js/games/derby.js', 'js/games/stock.js', 'js/games/draw.js',
-  'js/games/wolf.js', 'js/games/mime.js', 'js/games/fake.js', 'js/games/herd.js', 'js/games/quip.js', 'js/games/clash.js', 'js/games/wave.js',
-  'js/content/index.js', 'js/content/spy.js', 'js/content/clue.js', 'js/content/agents.js', 'js/content/fib.js', 'js/content/who.js', 'js/content/draw.js', 'js/content/stock.js', 'js/content/party.js',
+  'js/games/wolf.js', 'js/games/mime.js', 'js/games/fake.js', 'js/games/herd.js', 'js/games/quip.js', 'js/games/clash.js', 'js/games/wave.js', 'js/games/tabu.js',
+  'js/content/index.js', 'js/content/spy.js', 'js/content/clue.js', 'js/content/agents.js', 'js/content/fib.js', 'js/content/who.js', 'js/content/draw.js', 'js/content/stock.js', 'js/content/party.js', 'js/content/tabu.js',
   'https://unpkg.com/htm@3.1.1/preact/standalone.module.js',
 ];
 

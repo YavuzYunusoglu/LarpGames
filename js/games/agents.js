@@ -483,6 +483,22 @@ const game = {
   tableView(st) {
     return game.common(st);
   },
+  // oyundan atılan/çıkan oyuncu: durumdan çıkar, beklenen adımları yeniden değerlendir
+  removePlayer(st, pid) {
+    st.players = st.players.filter((p) => p !== pid);
+    st.chiefOrder = st.chiefOrder.filter((p) => p !== pid);
+    delete st.seen[pid];
+    delete st.votes[pid];
+    if (st.ready) delete st.ready[pid];
+    for (const k of Object.keys(st.votes)) if (st.votes[k] === pid) delete st.votes[k];
+    if (st.phase === 'reveal' && st.players.every((p) => st.seen[p])) startRound(st);
+    else if (st.phase === 'assign' && st.chief === pid) game.act(st, 'host', { type: 'autoAssign' });
+    else if (st.phase === 'resolve') {
+      for (const as of st.assign) if (as.to === pid && !as.done) as.done = true;
+      afterResolve(st);
+    } else if (st.phase === 'discuss' && st.players.every((p) => st.ready[p])) toVoteOrNext(st);
+    else if (st.phase === 'vote' && st.players.every((p) => st.votes[p])) tally(st);
+  },
   PlayerScreen,
   TableScreen,
 };

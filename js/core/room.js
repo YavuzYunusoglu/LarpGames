@@ -108,9 +108,11 @@ export class Room {
       return this.act(pid, msg.a);
     }
     if (msg.t === 'leave') {
+      // kendi isteğiyle çıkan oyuncu oyundan da tamamen silinir; artık beklenmez
       const p = this.players.find((p) => p.id === pid);
-      if (p && !this.inGame(pid)) this.players = this.players.filter((x) => x.id !== pid);
-      else if (p) p.connected = false;
+      if (!p) return;
+      this.dropFromGame(pid);
+      this.players = this.players.filter((x) => x.id !== pid);
       this.changed();
     }
   }
@@ -169,8 +171,20 @@ export class Room {
   kick(pid) {
     if (pid === this.hostPid) return;
     this.transport && this.transport.send(pid, { t: 'kicked' });
+    this.dropFromGame(pid);
     this.players = this.players.filter((p) => p.id !== pid);
     this.changed();
+  }
+  // Oyun sürerken atılan/çıkan oyuncu: oyun durumundan çıkarılır, oylamalarda/sırada beklenmez
+  dropFromGame(pid) {
+    if (!this.game || !this.inGame(pid)) return;
+    const st = this.game.state;
+    try {
+      if (this.G.removePlayer) this.G.removePlayer(st, pid, this.ctx());
+      else st.players = st.players.filter((p) => p !== pid);
+    } catch (e) {
+      console.error('removePlayer', e);
+    }
   }
   move(pid, dir) {
     const i = this.players.findIndex((p) => p.id === pid);
@@ -241,6 +255,8 @@ export class Room {
   }
   act(actor, a) {
     if (!this.game || !a) return;
+    // "Yeniden oyna" takım oyunlarında lobiye döner; kayıtlı takımlar hazır gelir
+    if (a.type === '__lobby' && actor === 'host') return this.endGame();
     try {
       this.G.act(this.game.state, actor, a, this.ctx());
     } catch (e) {

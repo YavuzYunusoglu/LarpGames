@@ -184,6 +184,18 @@ const game = {
   tableView(st) {
     return game.common(st);
   },
+  // oyundan atılan/çıkan oyuncu: durumdan çıkar, beklenen adımları yeniden değerlendir
+  removePlayer(st, pid) {
+    st.players = st.players.filter((p) => p !== pid);
+    if (st.sheep === pid) st.sheep = null;
+    if (st.phase === 'write') {
+      delete st.answers[pid];
+      if (st.players.every((p) => st.answers[p])) autoGroup(st);
+    } else if (st.phase === 'review') {
+      for (const g of st.groups) g.members = g.members.filter((p) => p !== pid);
+      st.groups = st.groups.filter((g) => g.members.length);
+    }
+  },
   PlayerScreen,
   TableScreen,
 };

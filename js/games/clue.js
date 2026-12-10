@@ -340,6 +340,20 @@ const game = {
   tableView(st) {
     return game.common(st);
   },
+  // oyundan atılan/çıkan oyuncu: durumdan çıkar, beklenen adımları yeniden değerlendir
+  removePlayer(st, pid) {
+    const idx = st.players.indexOf(pid);
+    st.players = st.players.filter((p) => p !== pid);
+    if (idx >= 0 && idx <= st.turn) st.turn--;
+    delete st.clues[pid];
+    if (st.phase === 'end') return;
+    if (st.guesser === pid) return nextCard(st); // tahminci gitti: kart cezasız geçilir
+    if (st.phase === 'clues' && Object.keys(st.clues).length && st.players.every((p) => p === st.guesser || st.clues[p])) {
+      autoReview(st);
+      st.phase = 'review';
+      st.timer = null;
+    }
+  },
   PlayerScreen,
   TableScreen,
 };

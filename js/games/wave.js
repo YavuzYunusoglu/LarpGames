@@ -3,7 +3,7 @@
 import { html, useState, useRef, useEffect } from '../lib.js';
 import { shuffle, pick, rand } from '../core/util.js';
 import { Timer, Banner } from '../ui.js';
-import { isAdmin, timerFor, expired, poolFrom, names, zeros, ranked, Podium } from './common.js';
+import { isAdmin, timerFor, expired, poolFrom, names, zeros, ranked, Podium, resolveTeams, teamField } from './common.js';
 
 const COLORS = ['#ff4d5a', '#3b82f6', '#22c55e', '#f59e0b', '#a855f7', '#ec4899', '#14b8a6', '#eab308', '#f97316', '#06b6d4', '#84cc16', '#e11d48'];
 const TEAMS = [
@@ -118,6 +118,7 @@ const game = {
   schema: [
     { key: 'packs', type: 'packs', content: 'scale', label: 'Skala paketleri' },
     { key: 'mode', type: 'select', label: 'Oyun şekli', options: [['coop', '🤝 Kooperatif'], ['takim', '👥 İki takım']] },
+    { ...teamField, show: (s) => s.mode === 'takim' },
     { key: 'clueMode', type: 'select', label: 'İpucu', options: [['sozlu', '🗣️ Sesli söylenir'], ['yazili', '✍️ Telefona yazılır']] },
     { key: 'perPlayer', type: 'number', label: 'Herkes kaç kez ipucu versin', min: 1, max: 3 },
     { key: 'guessTime', type: 'select', label: 'Tahmin süresi', options: [[0, 'Sınırsız'], [60, '60 sn'], [90, '90 sn'], [120, '2 dk']] },
@@ -129,9 +130,18 @@ const game = {
   },
   setup(players, s) {
     const ids = shuffle(players.map((p) => p.id));
-    const teamOf = Object.fromEntries(ids.map((p, i) => [p, s.mode === 'takim' ? TEAMS[i % 2].id : null]));
+    const teamOf = s.mode === 'takim' ? resolveTeams(players.map((p) => p.id), s.teamMap) : Object.fromEntries(ids.map((p) => [p, null]));
+    if (s.mode === 'takim') {
+      const a = ids.filter((p) => teamOf[p] === 'A').length, b = ids.length - a;
+      if (a < 2 || b < 2) throw new Error('Takım modunda her takımda en az 2 kişi olmalı. Ayarlardan takımları düzenle.');
+    }
     let givers = [];
-    for (let k = 0; k < s.perPlayer; k++) givers.push(...ids); // takımlarda sıralama zaten dönüşümlü
+    if (s.mode === 'takim') {
+      // ipucu verme sırası takımlar arasında dönüşümlü
+      const A = ids.filter((p) => teamOf[p] === 'A'), B = ids.filter((p) => teamOf[p] === 'B');
+      const len = Math.max(A.length, B.length);
+      for (let k = 0; k < s.perPlayer; k++) for (let i = 0; i < len; i++) givers.push(A[i % A.length], B[i % B.length]);
+    } else for (let k = 0; k < s.perPlayer; k++) givers.push(...ids);
     const st = {
       players: ids, names: names(players), s: { ...s }, teamOf, givers, turnNo: -1,
       pool: poolFrom('scale', s.packs), deck: [], scores: zeros(players), teamScores: { A: 0, B: 0 }, coop: 0, coopMax: 0,
@@ -234,6 +244,17 @@ const game = {
   },
   tableView(st) {
     return game.common(st);
+  },
+  // oyundan atılan/çıkan oyuncu: durumdan çıkar, beklenen adımları yeniden değerlendir
+  removePlayer(st, pid) {
+    st.players = st.players.filter((p) => p !== pid);
+    st.givers = [...st.givers.slice(0, st.turnNo + 1), ...st.givers.slice(st.turnNo + 1).filter((p) => p !== pid)];
+    if (st.locked) delete st.locked[pid];
+    if (st.needles) delete st.needles[pid];
+    if (st.lr) delete st.lr[pid];
+    if (st.giver === pid && ['pick', 'clue', 'guess', 'lr'].includes(st.phase)) return newTurn(st);
+    if (st.phase === 'guess' && guessers(st).every((p) => st.locked[p])) afterGuess(st);
+    else if (st.phase === 'lr' && rivals(st).every((p) => st.lr[p])) reveal(st);
   },
   PlayerScreen,
   TableScreen,
@@ -354,7 +375,7 @@ function TableScreen({ v, act }) {
     return html`<div class="stack tv"><div class="result townwin"><div class="result-emoji">📡</div>
       <h2>${win ? (win[0].score === win[1].score ? 'Berabere!' : `${win[0].name} kazandı!`) : `Ortak skor: ${v.coop} / ${v.coopMax}`}</h2>
       ${!win && html`<p>${v.coop / (v.coopMax || 1) > 0.7 ? 'Aynı frekanstasınız! 🔥' : v.coop / (v.coopMax || 1) > 0.45 ? 'Fena değil, sinyal geliyor.' : 'Parazit çok… bir daha!'}</p>`}</div>
-      <${Podium} list=${v.ranking} /><button class="btn primary block" onClick=${() => act({ type: 'again' })}>Yeniden oyna</button></div>`;
+      <${Podium} list=${v.ranking} /><button class="btn primary block" onClick=${() => act({ type: v.mode === 'takim' ? '__lobby' : 'again' })}>${v.mode === 'takim' ? 'Yeniden oyna (takımları düzenle)' : 'Yeniden oyna'}</button></div>`;
   }
   return html`<div class="stack tv">
     <div class="row between"><span class="tag">Tur ${v.turn}/${v.turns}</span><span class="tag" style=${`background:${v.giverColor}`}>📡 İpucu Veren: ${v.giver}</span></div>

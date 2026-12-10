@@ -42,11 +42,13 @@ const totalTurns = (st) => st.order.length * st.s.laps;
 const drawer = (st) => st.order[st.turn % st.order.length];
 
 function startDraw(st) {
+  while (st.turn < totalTurns(st) && !st.players.includes(drawer(st))) st.turn++;
   st.phase = 'draw';
   st.timer = timerFor(st.s.drawTime);
 }
 function nextTurn(st) {
   st.turn++;
+  while (st.turn < totalTurns(st) && !st.players.includes(drawer(st))) st.turn++;
   if (st.turn >= totalTurns(st)) {
     st.phase = 'vote';
     st.timer = null;
@@ -220,6 +222,21 @@ const game = {
   },
   tableView(st) {
     return game.common(st);
+  },
+  // oyundan atılan/çıkan oyuncu: durumdan çıkar, beklenen adımları yeniden değerlendir
+  removePlayer(st, pid) {
+    st.players = st.players.filter((p) => p !== pid);
+    delete st.seen[pid];
+    delete st.votes[pid];
+    for (const k of Object.keys(st.votes)) if (st.votes[k] === pid) delete st.votes[k];
+    if (st.fakes.includes(pid)) {
+      st.fakes = st.fakes.filter((p) => p !== pid);
+      if (!st.fakes.length && !['result', 'end'].includes(st.phase)) return finish(st, 'artists', `${st.names[pid]} (sahte ressam) oyundan ayrıldı.`);
+    }
+    if (st.phase === 'reveal' && st.players.every((p) => st.seen[p])) startDraw(st);
+    else if (st.phase === 'draw' && drawer(st) === pid) nextTurn(st);
+    else if (st.phase === 'vote' && st.players.every((p) => st.votes[p])) tally(st);
+    else if (st.phase === 'fakeguess' && st.caught === pid) finish(st, 'artists', `${st.names[pid]} oyundan ayrıldı.`);
   },
   PlayerScreen,
   TableScreen,

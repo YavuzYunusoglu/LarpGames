@@ -18,8 +18,9 @@ import clash from './clash.js';
 import wave from './wave.js';
 import bomb from './bomb.js';
 import derby from './derby.js';
+import tabu from './tabu.js';
 
-export const GAMES = [spy, wolf, clue, agents, mime, fake, herd, fib, who, stock, draw, quip, clash, wave, bomb, derby];
+export const GAMES = [spy, wolf, clue, tabu, agents, mime, fake, herd, fib, who, stock, draw, quip, clash, wave, bomb, derby];
 export const PHONE_GAMES = GAMES.filter((g) => !g.screen);
 export const SCREEN_GAMES = GAMES.filter((g) => g.screen);
 export const getGame = (id) => GAMES.find((g) => g.id === id) || GAMES[0];

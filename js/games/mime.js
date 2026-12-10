@@ -3,7 +3,7 @@ import { html, useState } from '../lib.js';
 import { shuffle, fold, trUpper, vibrate } from '../core/util.js';
 import { Timer, Banner, PlayerGrid } from '../ui.js';
 import { packsFor } from '../content/index.js';
-import { isAdmin, timerFor, expired, names, zeros, ranked, Podium } from './common.js';
+import { isAdmin, timerFor, expired, names, zeros, ranked, Podium, resolveTeams, teamField } from './common.js';
 
 const PTS = { kolay: 1, orta: 2, zor: 3 };
 const TEAMS = [
@@ -34,6 +34,7 @@ function nextWord(st) {
 }
 function nextTurn(st) {
   st.turnNo++;
+  while (st.turnNo < st.order.length && !st.players.includes(st.order[st.turnNo])) st.turnNo++;
   if (st.turnNo >= st.order.length) {
     st.phase = 'end';
     st.timer = null;
@@ -84,6 +85,7 @@ const game = {
   schema: [
     { key: 'packs', type: 'packs', content: 'mime', label: 'Kategoriler' },
     { key: 'mode', type: 'select', label: 'Oyun şekli', options: [['takim', '👥 İki takım'], ['bireysel', '🙋 Herkes tek']] },
+    { ...teamField, show: (s) => s.mode === 'takim' },
     { key: 'perTurn', type: 'select', label: 'Tur başına', options: [['tek', 'Klasik (tek kelime)'], ['coklu', 'Süre bitene kadar']] },
     { key: 'turnTime', type: 'select', label: 'Anlatma süresi', options: [[60, '60 sn'], [90, '90 sn'], [120, '2 dk'], [180, '3 dk']] },
     { key: 'level', type: 'select', label: 'Zorluk', options: [['kolay', 'Kolay'], ['kolay+', 'Kolay+Orta'], ['karisik', 'Karışık'], ['zor', 'Zor']] },
@@ -99,7 +101,10 @@ const game = {
   setup(players, s) {
     const ids = shuffle(players.map((p) => p.id));
     const teamOf = {};
-    ids.forEach((p, i) => (teamOf[p] = s.mode === 'takim' ? TEAMS[i % 2].id : null));
+    const tm = resolveTeams(players.map((p) => p.id), s.teamMap);
+    ids.forEach((p) => (teamOf[p] = s.mode === 'takim' ? tm[p] : null));
+    if (s.mode === 'takim' && (ids.filter((p) => tm[p] === 'A').length < 2 || ids.filter((p) => tm[p] === 'B').length < 2))
+      throw new Error('Takım modunda her takımda en az 2 kişi olmalı. Ayarlardan takımları düzenle.');
     // anlatma sırası: takımlar dönüşümlü
     let order = [];
     if (s.mode === 'takim') {
@@ -202,6 +207,11 @@ const game = {
   tableView(st) {
     return game.common(st);
   },
+  // oyundan atılan/çıkan oyuncu: durumdan çıkar, beklenen adımları yeniden değerlendir
+  removePlayer(st, pid) {
+    st.players = st.players.filter((p) => p !== pid);
+    if (st.actor === pid && (st.phase === 'ready' || st.phase === 'act')) endTurn(st);
+  },
   PlayerScreen,
   TableScreen,
 };
@@ -263,7 +273,7 @@ function TableScreen({ v, act, local }) {
     const win = v.mode === 'takim' ? [...v.teams].sort((a, b) => b.score - a.score) : null;
     return html`<div class="stack tv"><div class="result townwin"><div class="result-emoji">🎬</div>
       <h2>${win ? (win[0].score === win[1].score ? 'Berabere!' : `${win[0].name} kazandı!`) : `${v.ranking[0].name} kazandı!`}</h2></div>
-      <${Scores} v=${v} /><button class="btn primary block" onClick=${() => act({ type: 'again' })}>Yeniden oyna</button></div>`;
+      <${Scores} v=${v} /><button class="btn primary block" onClick=${() => act({ type: v.mode === 'takim' ? '__lobby' : 'again' })}>${v.mode === 'takim' ? 'Yeniden oyna (takımları düzenle)' : 'Yeniden oyna'}</button></div>`;
   }
   return html`<div class="stack tv">
     <div class="row between"><span class="tag">Tur ${v.turn}/${v.turns}</span><span class="tag">${v.perTurn === 'tek' ? 'Klasik' : 'Çoklu'}</span></div>

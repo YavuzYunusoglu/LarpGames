@@ -7,10 +7,11 @@ import { WHO_PACKS } from './who.js';
 import { DRAW_PACKS } from './draw.js';
 import { STOCK_PACKS } from './stock.js';
 import { QUIP_PACKS, HERD_PACKS, SCALE_PACKS, MIME_PACKS } from './party.js';
+import { TABU_PACKS } from './tabu.js';
 import { store, rid } from '../core/util.js';
 
 const KEY = 'larrp.packs';
-const BUILTIN = { spy: SPY_PACKS, clue: CLUE_PACKS, agents: AGENT_PACKS, fib: FIB_PACKS, who: WHO_PACKS, draw: DRAW_PACKS, stock: STOCK_PACKS, quip: QUIP_PACKS, herd: HERD_PACKS, scale: SCALE_PACKS, mime: MIME_PACKS };
+const BUILTIN = { spy: SPY_PACKS, clue: CLUE_PACKS, agents: AGENT_PACKS, fib: FIB_PACKS, who: WHO_PACKS, draw: DRAW_PACKS, stock: STOCK_PACKS, quip: QUIP_PACKS, herd: HERD_PACKS, scale: SCALE_PACKS, mime: MIME_PACKS, tabu: TABU_PACKS };
 
 export const PACK_TYPES = {
   spy: { name: 'Casus Kim? kategorileri', emoji: '🕵️' },
@@ -24,6 +25,7 @@ export const PACK_TYPES = {
   herd: { name: 'Sürü Psikolojisi soruları', emoji: '🐑' },
   scale: { name: 'Dalga Boyu skalaları', emoji: '📡' },
   mime: { name: 'Sessiz Sinema kategorileri', emoji: '🎭' },
+  tabu: { name: 'Tabu kartları', emoji: '🚫' },
 };
 
 export const customPacks = () => store.get(KEY, []);
@@ -57,7 +59,7 @@ export function importPacks(json) {
     if (p.type === 'spy' && !Array.isArray(p.items)) continue;
     if ((p.type === 'clue' || p.type === 'mime') && !p.words) continue;
     if (p.type === 'agents' && !p.scenarios && !p.flavors) continue;
-    if (['fib', 'who', 'draw', 'stock', 'quip', 'herd', 'scale'].includes(p.type) && !Array.isArray(p.items)) continue;
+    if (['fib', 'who', 'draw', 'stock', 'quip', 'herd', 'scale', 'tabu'].includes(p.type) && !Array.isArray(p.items)) continue;
     const exists = customPacks().find((x) => x.id === p.id);
     savePack({ ...p, id: exists ? p.id : undefined, builtin: false });
     n++;

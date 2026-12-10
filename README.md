@@ -9,7 +9,8 @@ Herkes kendi telefonundan oynar. Moderatör bilgisayar/TV ise her şey ekranda d
 |---|---|---|---|
 | 🕵️ **Casus Kim?** | Herkes aynı mekânı görür, casus hariç. **Klasik mod** (107 gündelik mekân) ya da kategori seçerek. | 3–20 | ✅ |
 | 🐺 **Kurt Adam** | Gece/gündüz döngüsü, 15 rol (Kâhin, Cadı, Avcı, Çöpçatan, Alfa Kurt, Seri Katil, Soytarı…). Her rolün adedi ayarlanabilir, denge puanı ve oyuncu sayısına göre Klasik/Dengeli/Kaos set önerileri. | 5–24 | ✅ |
-| 💡 **Tek İpucu** | Herkes tek kelimelik ipucu yazar, aynı olanlar silinir. Birlikte oynanır. | 3–16 | ✅ |
+| 💡 **Tek İpucu** | Herkes tek kelimelik ipucu yazar, aynı olanlar silinir. Birlikte oynanır. İstersen tamamen sözlü mod (uygulama sadece kelimeyi verir). | 3–16 | ✅ |
+| 🚫 **Tabu** | İki takım, 110 kart (5 yasaklı kelime). Anlatıcıda Doğru/Pas/Tabu; rakip takım kartı görür (isterse gizler) ve TABU! diye basar. Takımlar lobide kurulur. | 4–20 | ✅ |
 | 🕶️ **Gölge Ajanlar** | Gizli takımlar, operasyon şefinin dağıttığı kartlar, devşirme ve final tutuklaması. | 5–16 | ✅ |
 | 🎭 **Sessiz Sinema** | 10 kategori (filmler, Türk filmleri & diziler, yabancı diziler, oyunlar, hayvanlar, meslekler, eylemler, spor, deyimler, çizgi film karakterleri). Takımlı ya da bireysel; klasik tek kelime ya da süre boyunca çoklu. | 3–20 | ✅ |
 | 🖼️ **Sahte Ressam** | Herkes ortak resme sırayla tek çizgi ekler; biri kelimeyi bilmez. Yakalanırsa kelimeyi tahmin etme şansı var. | 4–10 | ✅ |
@@ -30,7 +31,11 @@ Moderatörün odayı **bilgisayar/TV** olarak açması gerekir.
 | 💣 **Bomba Masası** | Bomba ekranda; kılavuz sayfaları, kontroller ve bomba bilgisi farklı telefonlarda. Kurallar her bombada yeniden üretilir. | 2–8 |
 | 🏇 **Sallama Derbisi** | Telefonlar kumanda: salla (ya da dokun), atın ekranda koşsun. | 2–12 |
 
-**İçerik:** 14 kategoride 211 mekân, 15 pakette 1275 kelime, 36 operasyon senaryosu, 87 tuhaf-ama-gerçek bilgi, 93 “Kim Yazdı?” sorusu, 108 laf sorusu, 70 sürü sorusu, 75 skala, 389 sessiz sinema kelimesi, 95 çizim cümlesi, 96 Steam oyunu (yıl, fiyat ve Metacritic Steam'den; inceleme oranları yaklaşık). Hepsi için kendi setlerini site içinden ekleyebilirsin.
+**Takımlı oyunlar** (Tabu, Sessiz Sinema, Dalga Boyu): takımlar oyun başlamadan lobide kurulur; “Yeniden oyna” lobiye önceki takımlarla döner.
+
+**Oyuncu düşerse:** Başlatırken bağlı olmayan biri varsa uyarı çıkar. Oyun sırasında atılan ya da “Çık” diyen oyuncu oyundan tamamen silinir; oylamalarda ve sırada artık beklenmez (görevleri/sırası otomatik devredilir).
+
+**İçerik:** 110 Tabu kartı, 14 kategoride 211 mekân, 15 pakette 1275 kelime, 36 operasyon senaryosu, 87 tuhaf-ama-gerçek bilgi, 93 “Kim Yazdı?” sorusu, 108 laf sorusu, 70 sürü sorusu, 75 skala, 389 sessiz sinema kelimesi, 95 çizim cümlesi, 96 Steam oyunu (yıl, fiyat ve Metacritic Steam'den; inceleme oranları yaklaşık). Hepsi için kendi setlerini site içinden ekleyebilirsin.
 
 **Sallama Derbisi notu:** Telefon hareket sensörü yalnızca HTTPS'te çalışır (GitHub Pages HTTPS'tir). iPhone'da "Hazırım"a basınca hareket izni sorulur. Sensör yoksa oyun otomatik olarak dokunma moduna geçer.
 

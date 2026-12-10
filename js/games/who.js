@@ -256,6 +256,29 @@ const game = {
   tableView(st) {
     return game.common(st);
   },
+  // oyundan atılan/çıkan oyuncu: durumdan çıkar, beklenen adımları yeniden değerlendir
+  removePlayer(st, pid) {
+    st.players = st.players.filter((p) => p !== pid);
+    if (st.phase === 'write') {
+      delete st.answers[pid];
+      if (st.players.length && st.players.every((p) => st.answers[p])) toGuess(st);
+      return;
+    }
+    if (st.phase !== 'guess') return;
+    const i = st.order.indexOf(pid);
+    if (i >= st.idx) {
+      // henüz sırası gelmemiş ya da şu an gösterilen cevabı çıkar
+      st.order.splice(i, 1);
+      st.g.splice(i, 1);
+      st.ack.splice(i, 1);
+      st.likes.splice(i, 1);
+      delete st.answers[pid];
+      if (st.idx >= st.order.length) return toReveal(st);
+      if (i === st.idx) return startGuess(st);
+    }
+    st.g.forEach((g) => delete g[pid]);
+    if (allDone(st)) nextAnswer(st);
+  },
   PlayerScreen,
   TableScreen,
 };

@@ -67,3 +67,52 @@ export function WaitList({ label = 'Bekleniyor', who }) {
 export function DoneList({ players, done }) {
   return html`<div class="donelist">${players.map((p) => html`<span class=${`chip static ${done[p.id] ? 'on' : 'off'}`}>${done[p.id] ? '✓ ' : ''}${p.name}</span>`)}</div>`;
 }
+
+
+// ---------------- TAKIMLAR (Tabu, Dalga Boyu, Sessiz Sinema) ----------------
+export const TEAMS = [
+  { id: 'A', name: 'Kırmızı Takım', color: '#ff4d5a' },
+  { id: 'B', name: 'Mavi Takım', color: '#3b82f6' },
+];
+// kayıtlı takım haritasını oyunculara uygula; haritada olmayanları küçük takıma ekle
+export function resolveTeams(ids, map = {}) {
+  const out = {};
+  const cnt = { A: 0, B: 0 };
+  for (const p of ids) if (map && (map[p] === 'A' || map[p] === 'B')) { out[p] = map[p]; cnt[map[p]]++; }
+  // sıraya göre (rastgele değil): lobide görülen takım oyunda da aynı olur
+  for (const p of ids.filter((x) => !out[x])) {
+    const t = cnt.A <= cnt.B ? 'A' : 'B';
+    out[p] = t;
+    cnt[t]++;
+  }
+  return out;
+}
+export function balancedTeams(ids) {
+  const out = {};
+  shuffle(ids).forEach((p, i) => (out[p] = i % 2 ? 'B' : 'A'));
+  return out;
+}
+
+// Lobide takım kurma: oyuncuya dokun → diğer takıma geçsin
+export function TeamBuilder({ settings, onChange, players }) {
+  const ids = players.map((p) => p.id);
+  const map = resolveTeams(ids, settings.teamMap || {});
+  const save = (m) => onChange({ teamMap: { ...(settings.teamMap || {}), ...m } });
+  const flip = (id) => save({ ...map, [id]: map[id] === 'A' ? 'B' : 'A' });
+  const sizes = { A: ids.filter((p) => map[p] === 'A').length, B: ids.filter((p) => map[p] === 'B').length };
+  return html`<div class="team-builder">
+    <div class="tb-cols">
+      ${TEAMS.map((t) => html`<div class="tb-col" style=${`--tc:${t.color}`}>
+        <div class="tb-head">${t.name} <small>(${sizes[t.id]})</small></div>
+        ${players.filter((p) => map[p.id] === t.id).map((p) => html`<button class="tb-player" onClick=${() => flip(p.id)}>${p.name} <span>⇄</span></button>`)}
+        ${sizes[t.id] === 0 && html`<small class="muted">Boş</small>`}
+      </div>`)}
+    </div>
+    <div class="row gap-s wrap">
+      <button class="btn xs ghost" onClick=${() => save(balancedTeams(ids))}>🔀 Karıştır</button>
+      <small class="muted">Bir oyuncuya dokunarak diğer takıma geçir. Takımlar “Yeniden oyna”da da korunur.</small>
+    </div>
+    ${(sizes.A < 2 || sizes.B < 2) && html`<small class="err">Her takımda en az 2 kişi olmalı.</small>`}
+  </div>`;
+}
+export const teamField = { key: 'teamMap', type: 'custom', label: 'Takımlar', render: (p) => html`<${TeamBuilder} ...${p} />` };

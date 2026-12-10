@@ -239,6 +239,16 @@ const game = {
   tableView(st) {
     return game.common(st);
   },
+  // oyundan atılan/çıkan oyuncu: durumdan çıkar, beklenen adımları yeniden değerlendir
+  removePlayer(st, pid) {
+    st.players = st.players.filter((p) => p !== pid);
+    delete st.votes[pid];
+    delete st.likes[pid];
+    if (st.phase === 'write') {
+      delete st.lies[pid];
+      if (st.players.every((p) => st.lies[p])) buildOptions(st);
+    } else if (st.phase === 'vote' && st.players.every((p) => st.votes[p])) score(st);
+  },
   PlayerScreen,
   TableScreen,
 };

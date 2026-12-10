@@ -315,6 +315,8 @@ function LobbyPanel({ r, local }) {
     <span>${g.emoji}</span><b>${g.name}</b><small>${off ? '🔒 ekran gerekir' : `${g.min}–${g.max} kişi`}</small>
   </button>`;
   const start = () => {
+    const off = !local ? r.players.filter((p) => !p.connected && p.id !== r.hostPid) : [];
+    if (off.length && !confirm(`${off.map((p) => p.name).join(', ')} bağlı değil (düşmüş olabilir). Onlar olmadan başlatılsın mı?`)) return;
     const e = r.start();
     setErr(e);
     if (!e) window.scrollTo(0, 0);
@@ -330,7 +332,7 @@ function LobbyPanel({ r, local }) {
     </div>
     <div class="card">
       <h3>${G.emoji} Ayarlar</h3>
-      <${SettingsForm} game=${G} settings=${s} nPlayers=${n} onChange=${(p) => r.setSettings(p)} />
+      <${SettingsForm} game=${G} settings=${s} nPlayers=${n} players=${r.activePlayers().map(({ id, name }) => ({ id, name }))} onChange=${(p) => r.setSettings(p)} />
     </div>
     ${err && html`<${Banner} kind="bad">${err}<//>`}
     <button class="btn primary block big" onClick=${start}>▶ ${G.name} başlat (${n} oyuncu)</button>
