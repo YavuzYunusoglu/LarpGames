@@ -112,7 +112,8 @@ const game = {
     ['İpucu', 'İpucu Veren iki skala kartından birini seçer ve hedefin konumuna uyan TEK bir şey söyler. Hedef sıcağa yakın ama uçta değilse “çay” diyebilir.'],
     ['Tahmin', 'Diğerleri telefonlarından kendi iğnelerini kaydırır; ekranda herkesin renkli iğnesi canlı hareket eder. Tartışın! Hazır olunca “Kilitle”.'],
     ['Puan', 'Hedefin tam ortası 4, yakını 3, biraz uzağı 2 puan. İpucu Veren, tahmin edenlerin ortalama puanını alır.'],
-    ['Takım modu', 'İpucu Verenin takımı tahmin eder (iğnelerin ortalaması takımın tahminidir). Rakip takım, hedefin bu ortalamanın SOLUNDA mı SAĞINDA mı olduğunu tahmin eder; bilirse +1.'],
+    ['Takım modu', 'İpucu Verenin takımındaki herkes kendi iğnesini ayarlar; takımın tahmini bu iğnelerin ORTALAMASIDIR ve ekranda beyaz kesikli “takım iğnesi” olarak anlık görünür. Takım puanı sadece bu ortalamaya göre verilir. Rakip takım, hedefin takım iğnesinin SOLUNDA mı SAĞINDA mı kaldığını tahmin eder; bilirse +1 (takım tam isabet yaptıysa bu hak yanar).'],
+    ['Kişisel puan', 'Kim daha iyi okuduğunu görsün diye her iğne ayrıca kişisel olarak da puanlanır; bu sadece oyuncu sıralamasına yazılır, takım skorunu etkilemez.'],
   ],
   schema: [
     { key: 'packs', type: 'packs', content: 'scale', label: 'Skala paketleri' },
@@ -201,6 +202,10 @@ const game = {
       lockedCount: gs.filter((p) => st.locked[p]).length, guesserCount: gs.length,
       rivalsNames: rivals(st).map((p) => N[p]), lrCount: Object.keys(st.lr || {}).length,
       target: st.phase === 'reveal' ? st.target : null,
+      // takım modunda takımın tahmini = iğnelerin ortalaması (anlık)
+      teamAvg: st.s.mode === 'takim' && ['guess', 'lr', 'reveal'].includes(st.phase) && gs.length
+        ? Math.round(gs.reduce((a, p) => a + (st.needles[p] ?? 50), 0) / gs.length)
+        : null,
       res: st.res && {
         ...st.res,
         per: Object.entries(st.res.per).map(([p, r]) => ({ name: N[p], color: st.colors[p], ...r })).sort((a, b) => b.pts - a.pts),
@@ -256,7 +261,7 @@ export function Dial({ scale, target, showTarget, needles = [], small, curtain, 
       ${curtain && html`<path class=${`curtain ${curtain}`} d=${wedge(0, 100)} fill="#3a2a30" />`}
       ${teamNeedle != null && html`<line x1="110" y1="110" x2=${pos(teamNeedle, 104)[0]} y2=${pos(teamNeedle, 104)[1]} stroke="#fff" stroke-width="4" stroke-dasharray="4 3" />`}
       ${needles.map((n) => html`<g class="needle">
-        <line x1="110" y1="110" x2=${pos(n.v, 98)[0]} y2=${pos(n.v, 98)[1]} stroke=${n.color} stroke-width=${n.locked ? 3.5 : 2.5} stroke-linecap="round" opacity=${n.locked ? 1 : 0.8} />
+        <line x1="110" y1="110" x2=${pos(n.v, 98)[0]} y2=${pos(n.v, 98)[1]} stroke=${n.color} stroke-width=${n.locked ? 3.5 : 2.5} stroke-linecap="round" opacity=${n.faint ? 0.45 : n.locked ? 1 : 0.8} />
         <circle cx=${pos(n.v, 98)[0]} cy=${pos(n.v, 98)[1]} r="4" fill=${n.color} />
       </g>`)}
       <circle cx="110" cy="110" r="7" fill="#fff" />
@@ -282,7 +287,8 @@ function NeedleControl({ v, act }) {
     return () => clearTimeout(t);
   }, [val]);
   return html`<div class="stack">
-    <${Dial} scale=${v.scale} needles=${[{ v: val, color: v.myColor, locked: v.myLocked }]} />
+    <${Dial} scale=${v.scale} needles=${[...(v.mode === 'takim' ? v.needles.filter((n) => n.id !== v.me).map((n) => ({ ...n, locked: false, faint: true })) : []), { v: val, color: v.myColor, locked: v.myLocked }]} teamNeedle=${v.teamAvg} />
+    ${v.mode === 'takim' && html`<small class="muted center">Beyaz kesikli çizgi = takımın ortalama tahmini (puan buna göre)</small>`}
     <input type="range" min="0" max="100" value=${val} disabled=${v.myLocked} onInput=${(e) => send(+e.target.value)} class="needle-range" style=${`accent-color:${v.myColor}`} />
     <div class="row gap center"><button class="btn" disabled=${v.myLocked} onClick=${() => send(Math.max(0, val - 1))}>◀</button><button class="btn" disabled=${v.myLocked} onClick=${() => send(Math.min(100, val + 1))}>▶</button></div>
     <button class=${`btn block big ${v.myLocked ? 'good' : 'primary'}`} onClick=${() => act({ type: 'lock' })}>${v.myLocked ? '🔒 Kilitli (açmak için dokun)' : '🔒 Kilitle'}</button>
@@ -315,7 +321,7 @@ function PlayerScreen({ v, act }) {
   const ph = v.phase;
   if (ph === 'end') return html`<div class="stack"><${Scores} v=${v} /><${Podium} list=${v.ranking} /></div>`;
   return html`<div class="stack">
-    <div class="row between"><span class="tag">Tur ${v.turn}/${v.turns}</span>${v.team && html`<span class="tag" style=${`background:${v.team.color}`}>${v.team.name}</span>`}${v.timer && html`<${Timer} t=${v.timer} />`}</div>
+    <div class="row between"><span class="tag">Tur ${v.turn}/${v.turns}</span>${v.team && html`<span class="tag" style=${`background:${v.team.color}`}>Sıra: ${v.team.name}</span>`}${v.timer && html`<${Timer} t=${v.timer} />`}</div>
     ${ph === 'pick' && (v.amGiver
       ? html`<${Banner}>📡 İpucu Veren sensin! Bir skala seç.<//>${v.cards.map((c, i) => html`<button class="scale-card" onClick=${() => act({ type: 'pick', i })}><span>⬅ ${c.a}</span><b>↔</b><span>${c.b} ➡</span></button>`)}`
       : html`<div class="card center"><h3>${v.giver} kart seçiyor…</h3></div>`)}
@@ -328,12 +334,14 @@ function PlayerScreen({ v, act }) {
     ${ph === 'guess' && html`${v.clue && html`<div class="card center clue-box">💬 “${v.clue}”</div>`}
       ${v.canGuess ? html`<${NeedleControl} v=${v} act=${act} key=${v.turn} />`
         : v.amGiver ? html`<${Banner}>Sadece izle 🤐 (hedef sende)<//><${Dial} scale=${v.scale} target=${v.secret} showTarget needles=${v.needles} small />`
-        : html`<${Banner}>${v.team ? `${v.team.name} tahmin ediyor — dinle, sonra sağ/sol seçeceksin.` : 'İzle'}<//>`}`}
+        : html`<${Banner}>${v.team ? `${v.team.name} tahmin ediyor — dinle, sonra sağ/sol seçeceksin.` : 'İzle'}<//>
+          ${v.teamAvg != null && html`<${Dial} scale=${v.scale} needles=${v.needles} teamNeedle=${v.teamAvg} small />`}`}`}
     ${ph === 'lr' && (v.canLR
-      ? html`<div class="card center"><h3>Hedef, ${v.team.name} iğnesinin neresinde?</h3><div class="row gap">
+      ? html`<${Dial} scale=${v.scale} needles=${v.needles} teamNeedle=${v.teamAvg} />
+          <div class="card center"><h3>Hedef, ${v.team.name} iğnesinin (beyaz kesikli çizgi) neresinde?</h3><div class="row gap">
           <button class=${`btn grow big ${v.myLR === 'sol' ? 'accent' : 'ghost'}`} onClick=${() => act({ type: 'lr', side: 'sol' })}>⬅ Solunda</button>
           <button class=${`btn grow big ${v.myLR === 'sag' ? 'accent' : 'ghost'}`} onClick=${() => act({ type: 'lr', side: 'sag' })}>Sağında ➡</button></div></div>`
-      : html`<${Banner}>Rakip takım sağ/sol tahmini yapıyor…<//>`)}
+      : html`<${Banner}>Rakip takım sağ/sol tahmini yapıyor…<//>${v.teamAvg != null && html`<${Dial} scale=${v.scale} needles=${v.needles} teamNeedle=${v.teamAvg} small />`}`)}
     ${ph === 'reveal' && html`<div class="card center"><small class="muted">Bu tur</small><div class="big-txt">+${v.myPts ?? 0}</div></div>
       <${Dial} scale=${v.scale} target=${v.target} showTarget needles=${v.needles} teamNeedle=${v.res.teamNeedle} small /><${Reveal} v=${v} /><${Scores} v=${v} />`}
   </div>`;
@@ -354,11 +362,12 @@ function TableScreen({ v, act }) {
     ${ph !== 'pick' && html`
       ${v.clue && html`<div class="card center clue-box big">💬 “${v.clue}”</div>`}
       ${ph === 'clue' && html`<div class="center"><h2>${v.clueMode === 'yazili' ? 'İpucu yazılıyor…' : 'İpucunu dinleyin! 👂'}</h2></div>`}
-      <${Dial} scale=${v.scale} target=${v.target} showTarget=${ph === 'reveal'} needles=${v.needles} teamNeedle=${ph === 'reveal' ? v.res.teamNeedle : null} curtain=${ph === 'reveal' ? 'open' : 'closed'} />`}
+      <${Dial} scale=${v.scale} target=${v.target} showTarget=${ph === 'reveal'} needles=${v.needles} teamNeedle=${ph === 'reveal' ? v.res.teamNeedle : v.teamAvg} curtain=${ph === 'reveal' ? 'open' : 'closed'} />`}
     ${ph === 'guess' && html`${v.timer && html`<${Timer} t=${v.timer} />`}
       <div class="chips center">${v.needles.map((n) => html`<span class=${`chip static ${n.locked ? 'on' : ''}`}><i class="swatch" style=${`--c:${n.color}`}></i>${n.name}${n.locked ? ' 🔒' : ''}</span>`)}</div>
       <button class="btn xs ghost" onClick=${() => act({ type: 'skip' })}>Kilitleri bekleme</button>`}
-    ${ph === 'lr' && html`<${Banner}>${v.rivalsNames.join(', ')}: hedef iğnenin solunda mı sağında mı? (${v.lrCount}/${v.rivalsNames.length})<//>`}
+    ${v.teamAvg != null && (ph === 'guess' || ph === 'lr') && html`<div class="center muted">⚪ Beyaz kesikli çizgi: ${v.team.name}’ın ortalama tahmini — takım puanı buna göre</div>`}
+    ${ph === 'lr' && html`<${Banner}>${v.rivalsNames.join(', ')}: hedef takım iğnesinin solunda mı sağında mı? (${v.lrCount}/${v.rivalsNames.length})<//>`}
     ${ph === 'reveal' && html`<${Reveal} v=${v} /><${Scores} v=${v} />
       <button class="btn primary big block" onClick=${() => act({ type: 'next' })}>${v.turn >= v.turns ? 'Sonuçlar 🏁' : 'Sonraki tur →'}</button>`}
     ${(ph === 'pick' || ph === 'clue' || ph === 'guess') && html`<${Scores} v=${v} />`}

@@ -74,7 +74,8 @@ function nextCard(st) {
   st.clues = {};
   st.guess = null;
   st.swaps = 0;
-  st.phase = 'clues';
+  // sözlü modda uygulama sadece kelimeyi verir; ipuçları sesli söylenir
+  st.phase = st.s.mode === 'sozlu' ? 'oral' : 'clues';
   st.timer = st.s.clueTime ? { running: true, deadline: Date.now() + st.s.clueTime * 1000, remaining: st.s.clueTime * 1000 } : null;
 }
 
@@ -137,17 +138,19 @@ const game = {
     ['Tahmin', 'Tahminci kalan ipuçlarını görür ve tek bir tahmin yapar ya da pas geçer.'],
     ['Puan', 'Doğru: +1 puan. Pas: sadece o kart gider. Yanlış: o kart ve desteden bir kart daha gider. Destedeki kart sayısı bitince oyun biter.'],
     ['İpucu', 'Eş anlamlı ya da yazım hatalı tahminlerde ipucu verenler “Doğru say” diyebilir.'],
+    ['Sözlü mod', 'Uygulama sadece gizli kelimeyi tahminci dışındakilere gösterir. İpuçlarını kâğıda yazıp ya da sesli söyleyip kendi kurallarınızla oynarsınız; sonucu (Bildi / Pas / Yanlış) bir dokunuşla işaretlersiniz, puan ve kart takibi otomatik yapılır.'],
   ],
   schema: [
+    { key: 'mode', type: 'select', label: 'Mod', options: [['uygulama', '📱 İpuçları telefona yazılır'], ['sozlu', '🗣️ Tamamen sözlü (sadece kelime)']], help: 'Sözlü: uygulama sadece kelimeyi verir; ipuçlarını kendiniz söylersiniz, sonucu işaretlersiniz' },
     { key: 'packs', type: 'packs', content: 'clue', label: 'Kelime paketleri' },
     { key: 'level', type: 'select', label: 'Zorluk', options: [['kolay', 'Kolay'], ['orta', 'Orta'], ['zor', 'Zor'], ['kolay+', 'Kolay+Orta'], ['karisik', 'Karışık']] },
     { key: 'cards', type: 'number', label: 'Kart sayısı', min: 5, max: 30 },
-    { key: 'clueTime', type: 'select', label: 'İpucu süresi', options: [[0, 'Sınırsız'], [45, '45 sn'], [60, '60 sn'], [90, '90 sn']] },
-    { key: 'guessTime', type: 'select', label: 'Tahmin süresi', options: [[0, 'Sınırsız'], [30, '30 sn'], [60, '60 sn']] },
-    { key: 'strict', type: 'toggle', label: 'Benzer ipuçlarını işaretle', help: 'Tek harf farklı ipuçlarını “benzer” diye gösterir' },
+    { key: 'clueTime', type: 'select', label: 'İpucu süresi (sözlüde tur süresi)', options: [[0, 'Sınırsız'], [45, '45 sn'], [60, '60 sn'], [90, '90 sn']] },
+    { key: 'guessTime', type: 'select', label: 'Tahmin süresi', options: [[0, 'Sınırsız'], [30, '30 sn'], [60, '60 sn']], show: (s) => s.mode !== 'sozlu' },
+    { key: 'strict', type: 'toggle', label: 'Benzer ipuçlarını işaretle', help: 'Tek harf farklı ipuçlarını “benzer” diye gösterir', show: (s) => s.mode !== 'sozlu' },
     { key: 'swaps', type: 'number', label: 'Kelime değiştirme hakkı', min: 0, max: 5, help: 'Tur başına, ipucu verenler bilmediği kelimeyi değiştirebilir' },
   ],
-  defaults: { packs: ['esya', 'hayvan', 'yemek', 'yer', 'meslek'], level: 'kolay+', cards: 13, clueTime: 0, guessTime: 0, strict: true, swaps: 1 },
+  defaults: { mode: 'uygulama', packs: ['esya', 'hayvan', 'yemek', 'yer', 'meslek'], level: 'kolay+', cards: 13, clueTime: 0, guessTime: 0, strict: true, swaps: 1 },
   validate(s) {
     const d = buildDeck(s, 0);
     if (d.length < 5) return 'Seçilen paketlerde yeterli kelime yok.';
@@ -190,8 +193,16 @@ const game = {
       case 'unclue':
         if (st.phase === 'clues' && giver) delete st.clues[me];
         break;
+      case 'oral':
+        // sözlü mod: ipucu verenler ya da moderatör sonucu işaretler
+        if (st.phase !== 'oral' || !(giver || isAdmin(actor)) || !['ok', 'pass', 'wrong'].includes(a.res)) break;
+        st.guess = { text: '', ok: a.res === 'ok', pass: a.res === 'pass', override: null };
+        score(st);
+        st.lastOral = { word: st.word.w, res: a.res, guesser: st.names[st.guesser] };
+        nextCard(st);
+        break;
       case 'swap':
-        if (st.phase === 'clues' && (giver || isAdmin(actor)) && st.swaps < st.s.swaps && st.deck.length) {
+        if ((st.phase === 'clues' || st.phase === 'oral') && (giver || isAdmin(actor)) && st.swaps < st.s.swaps && st.deck.length) {
           st.swaps++;
           st.word = st.deck.shift();
           st.clues = {};
@@ -250,6 +261,14 @@ const game = {
       judge(st, '');
       return true;
     }
+    if (st.phase === 'oral') {
+      // süre doldu: pas sayılır
+      st.guess = { text: '', ok: false, pass: true, override: null };
+      score(st);
+      st.lastOral = { word: st.word.w, res: 'time', guesser: st.names[st.guesser] };
+      nextCard(st);
+      return true;
+    }
     return false;
   },
 
@@ -261,6 +280,10 @@ const game = {
       return [{ pid: r, label: `${N[st.guesser]} HARİÇ herkes baksın`, note: 'İpuçlarını birlikte kontrol edin' }];
     }
     if (st.phase === 'guess') return [{ pid: st.guesser }];
+    if (st.phase === 'oral') {
+      const r = st.players.find((p) => p !== st.guesser);
+      return [{ pid: r, label: `${N[st.guesser]} HARİÇ herkes baksın`, note: 'Kelimeyi görün, sonra sesli ipucu verin' }];
+    }
     return [];
   },
 
@@ -281,6 +304,8 @@ const game = {
       givers: st.players.length - 1,
       waiting: st.players.filter((p) => p !== st.guesser && !st.clues[p]).map((p) => N[p]),
       swapsLeft: st.s.swaps - (st.swaps || 0),
+      mode: st.s.mode,
+      lastOral: st.lastOral || null,
       // tahmin aşamasında ipuçları herkese açık
       visibleClues: ['guess', 'result'].includes(st.phase)
         ? Object.values(st.clues).filter((c) => c.status !== 'out').map((c) => c.text)
@@ -321,6 +346,18 @@ const game = {
 export default game;
 
 // ---------------- Ekranlar ----------------
+
+const ORAL_RES = { ok: '✅ Bildi', pass: '⏭️ Pas', wrong: '❌ Yanlış', time: '⏰ Süre doldu' };
+function OralButtons({ act }) {
+  return html`<div class="card stack">
+    <button class="btn good block big" onClick=${() => act({ type: 'oral', res: 'ok' })}>✅ Bildi</button>
+    <div class="row gap">
+      <button class="btn ghost grow" onClick=${() => act({ type: 'oral', res: 'pass' })}>⏭️ Pas (sadece bu kart)</button>
+      <button class="btn danger grow" onClick=${() => confirm('Yanlış tahmin: bu kart ve bir kart daha gidecek. Emin misin?') && act({ type: 'oral', res: 'wrong' })}>❌ Yanlış</button>
+    </div>
+  </div>`;
+}
+const LastOral = ({ v }) => (v.lastOral ? html`<small class="muted center">Önceki: “${v.lastOral.word}” — ${v.lastOral.guesser}: ${ORAL_RES[v.lastOral.res]}</small>` : null);
 
 function Header({ v }) {
   return html`<div class="row between">
@@ -393,6 +430,7 @@ function PlayerScreen({ v, act }) {
           <h2>Bu tur tahminci SENSİN</h2>
           ${ph === 'clues' && html`<p>Diğerleri ipucu yazıyor… (${v.submitted}/${v.givers})</p><p class="muted">Ekranlara bakma!</p>`}
           ${ph === 'review' && html`<p>İpuçları kontrol ediliyor…</p>`}
+          ${ph === 'oral' && html`<p>Arkadaşların sesli ipucu veriyor — dinle ve tahmin et! 🗣️</p>`}
         </div>`
       : ph !== 'result' && html`<div class="card center secret">
           <div class="role-sub">Gizli kelime · ${v.guesser} tahmin edecek</div>
@@ -434,6 +472,9 @@ function PlayerScreen({ v, act }) {
           </form>`
         : html`<${Banner}>${v.guesser} tahmin ediyor… Sessiz olun 🤫<//>`}`}
 
+    ${ph === 'oral' && !v.amGuesser && html`<${OralButtons} act=${act} />
+      ${v.swapsLeft > 0 && html`<button class="btn ghost block" onClick=${() => act({ type: 'swap' })}>🔄 Kelimeyi değiştir (${v.swapsLeft} hak)</button>`}`}
+    ${ph === 'oral' && html`<${LastOral} v=${v} />`}
     ${ph === 'result' && html`<${ResultBox} v=${v} act=${act} canJudge=${!v.amGuesser} />`}
   </div>`;
 }
@@ -451,6 +492,12 @@ function TableScreen({ v, act, local }) {
         ${!local && v.submitted > 0 && html`<button class="btn xs ghost" onClick=${() => confirm('Yazanlarla devam edilsin mi?') && act({ type: 'forceReview' })}>Yazmayanları bekleme</button>`}`}
       ${ph === 'review' && html`<p>İpucu verenler listeyi kontrol ediyor…</p>
         ${!local && html`<button class="btn xs ghost" onClick=${() => act({ type: 'confirmReview' })}>Kontrolü bekleme, onayla</button>`}`}
+      ${ph === 'oral' && html`<p>🗣️ Sesli ipucu verin! ${local ? 'Kelimeyi görmek için telefonu tahminci dışındakiler alsın.' : 'Kelime tahminci dışındakilerin telefonunda.'}</p>
+        ${!local && html`<div class="row gap center wrap">
+          <button class="btn good" onClick=${() => act({ type: 'oral', res: 'ok' })}>✅ Bildi</button>
+          <button class="btn ghost" onClick=${() => act({ type: 'oral', res: 'pass' })}>⏭️ Pas</button>
+          <button class="btn danger" onClick=${() => confirm('Yanlış sayılsın mı?') && act({ type: 'oral', res: 'wrong' })}>❌ Yanlış</button></div>`}
+        <${LastOral} v=${v} />`}
       ${ph === 'guess' && html`<p>${v.outCount > 0 ? `${v.outCount} ipucu elendi. ` : ''}Tahmin bekleniyor…</p>
         ${!local && html`<button class="btn xs ghost" onClick=${() => confirm('Tahminci yerine pas geçilsin mi?') && act({ type: 'pass' })}>Tahminci adına pas geç</button>`}`}
     </div>
