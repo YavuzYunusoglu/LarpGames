@@ -53,7 +53,8 @@ const game = {
   name: 'Sallama Derbisi',
   emoji: '🏇',
   color: '#3ddc84',
-  noLocal: true, // telefonlar kumanda; tek telefonda oynanmaz
+  screen: true, // sallarken telefona bakılmaz; yarış ortak ekranda izlenir
+  noLocal: true,
   min: 2,
   max: 12,
   tagline: 'Telefonunu salla, yarışçın koşsun! Kısa, gürültülü bir ara oyun.',
@@ -177,10 +178,6 @@ const game = {
       me: pid,
       flip: THEMES[st.s.theme].flip,
       // telefonda da küçük pist: konumlar tam sayıya yuvarlanır ki gereksiz güncelleme gitmesin
-      lanes: ['race', 'countdown', 'result'].includes(st.phase)
-        ? st.players.map((p) => ({ id: p, name: st.names[p], pos: Math.floor(st.pos[p]), racer: st.racer[p], place: st.finish.indexOf(p) + 1 }))
-        : null,
-      event: st.event && st.event.t,
       result: st.phase === 'result' ? (st.order || []).map((p, i) => ({ name: st.names[p], pts: st.lastPts[p], racer: st.racer[p], i })) : null,
       ranking: ['result', 'end'].includes(st.phase) ? ranked(st) : null,
       delta: st.lastPts || {},
@@ -309,13 +306,11 @@ function PlayerScreen({ v, act }) {
       : html`<button class="btn primary block big" onClick=${async () => { if (!tapOnly) await askMotion(); act({ type: 'ready' }); }}>Hazırım ✋</button>
           <p class="muted center">${tapOnly ? 'Bu yarışta herkes dokunarak oynuyor.' : 'Telefonun hareket izni isterse izin ver.'}</p>`)}
     ${ph === 'countdown' && html`<${Countdown} at=${v.startAt} />`}
-    ${v.event && ph === 'race' && html`<div class="event-banner small">${v.event}</div>`}
-    ${v.lanes && ph !== 'result' && html`<${Track} lanes=${v.lanes} flip=${v.flip} racing=${ph === 'race'} compact me=${v.me} />`}
     ${ph === 'race' && (v.place
-      ? html`<div class="card center"><div class="result-emoji">🏁</div><h2>${v.place}. oldun!</h2><p>Diğerleri bitiriyor…</p></div>`
+      ? html`<div class="card center"><div class="result-emoji">🏁</div><h2>${v.place}. oldun!</h2><p>Diğerleri bitiriyor — ekrana bak!</p></div>`
       : html`${useTap
             ? html`<button class="tap-pad" onPointerDown=${(e) => { e.preventDefault(); tap(); vibrate(8); }}>BAS! BAS! BAS!</button>`
-            : html`<div class="shake-pad"><span class="shake-ico">📳</span><b>SALLA!</b><small>${sensor === null ? 'Sensör bekleniyor…' : ''}</small></div>`}`)}
+            : html`<div class="shake-pad"><span class="shake-ico">📳</span><b>SALLA!</b><small>${sensor === null ? 'Sensör bekleniyor…' : 'Atını ekrandan izle 📺'}</small></div>`}`)}
     ${ph === 'result' && html`<div class="card center"><p>Bu yarış</p><div class="big-txt">+${v.myPts || 0} puan</div></div>
       <${RaceResult} v=${v} /><${Podium} list=${v.ranking} delta=${v.delta} />`}
   </div>`;

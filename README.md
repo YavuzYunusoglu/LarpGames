@@ -14,14 +14,14 @@ Herkes kendi telefonundan oynar. Moderatör bilgisayar/TV ise her şey ekranda d
 | ✍️ **Kim Yazdı?** | Soruya isimsiz cevap ver; her cevabın kime ait olduğunu tahmin edin. | 3–12 | ✅ |
 | 📈 **Steam Borsası** | Oyunun çıkış yılını / fiyatını / Steam inceleme oranını / Metacritic puanını tahmin et, eminliğine göre jeton yatır. | 2–16 | ✅ |
 | 🖍️ **Çizgi Zinciri** | Yaz → çiz → tahmin et → çiz… Sonunda zincir animasyonla oynatılır, beğeniler toplanır. | 3–12 | ✅ |
-| 🏇 **Sallama Derbisi** | Telefonu salla (ya da ekrana dokun), yarışçın koşsun. Pist herkesin telefonunda da görünür. | 2–12 | ❌ |
 
-### 📺 Ekran oyunu
+### 📺 Ekran oyunları
 Moderatörün odayı **bilgisayar/TV** olarak açması gerekir.
 
 | Oyun | Tür | Oyuncu |
 |---|---|---|
 | 💣 **Bomba Masası** | Bomba ekranda; kılavuz sayfaları, kontroller ve bomba bilgisi farklı telefonlarda. Kurallar her bombada yeniden üretilir. | 2–8 |
+| 🏇 **Sallama Derbisi** | Telefonlar kumanda: salla (ya da dokun), atın ekranda koşsun. Sallarken telefona bakılmadığı için yarış ortak ekranda izlenir; sonuçlar sonra telefonlara da gelir. | 2–12 |
 
 **İçerik:** 14 kategoride 211 mekân (Klasik mod: 107 gündelik mekân; yeni “Bilinen Film Evrenleri” kategorisi), 15 pakette 1275 kelime (Filmler ve Oyunlar dahil), 36 operasyon senaryosu ve 80 kart ismi, 87 tuhaf-ama-gerçek bilgi, 93 “Kim Yazdı?” sorusu, 95 çizim cümlesi, 96 Steam oyunu (yıl, fiyat ve 74 oyunun Metacritic puanı Steam mağazasından alındı; Steam inceleme oranları yaklaşık). Hepsi için kendi setlerini site içinden ekleyebilirsin.
 
