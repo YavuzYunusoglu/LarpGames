@@ -37,6 +37,10 @@
 /* borsa */
 .stock-card { padding: 0; overflow: hidden; }
 .stock-card img { width: 100%; display: block; aspect-ratio: 460/215; object-fit: cover; }
+/* film afişi dikey: oyun görseliyle aynı kutuda ortalanır, arkası afişin bulanık hâli */
+.stock-poster { position: relative; aspect-ratio: 460/215; overflow: hidden; background: var(--bg2); }
+.stock-poster::before { content: ""; position: absolute; inset: -24px; background: var(--poster) center / cover; filter: blur(20px) brightness(.5); }
+.stock-card .stock-poster img { position: relative; height: 100%; width: auto; max-width: 100%; aspect-ratio: auto; margin: 0 auto; object-fit: contain; }
 .stock-noimg { aspect-ratio: 460/215; display: grid; place-items: center; font-size: 60px; background: var(--bg2); }
 .stock-name { padding: 10px 14px; font-weight: 800; font-size: 1.1rem; }
 .stock-card.big .stock-name { font-size: 1.6rem; }

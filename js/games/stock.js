@@ -1,5 +1,5 @@
 // TAHMİN BORSASI — Ekrandaki oyunun/filmin çıkış yılını, fiyatını, Steam/Metacritic ya da IMDb puanını tahmin et; emin olduğun kadar yatır.
-import { html, useState } from '../lib.js';
+import { html, useState, useEffect } from '../lib.js';
 import { pick } from '../core/util.js';
 import { Timer, Banner } from '../ui.js';
 import { isAdmin, timerFor, expired, poolFrom, drawFrom, names, DoneList, LookUp } from './common.js';
@@ -206,8 +206,13 @@ function Session({ v }) {
 
 function GameCard({ v, big }) {
   const [err, setErr] = useState(false);
+  useEffect(() => setErr(false), [v.game.img]); // yeni turda görsel yeniden denensin
+  const img = !err && v.game.img;
   return html`<div class=${`card stock-card ${big ? 'big' : ''}`}>
-    ${!err && v.game.img ? html`<img src=${v.game.img} alt="" onError=${() => setErr(true)} />` : html`<div class="stock-noimg">${v.game.film ? '🎬' : '🎮'}</div>`}
+    ${img && v.game.film
+      ? html`<div class="stock-poster" style=${`--poster:url("${img}")`}><img src=${img} alt="" onError=${() => setErr(true)} /></div>`
+      : img ? html`<img src=${img} alt="" onError=${() => setErr(true)} />`
+      : html`<div class="stock-noimg">${v.game.film ? '🎬' : '🎮'}</div>`}
     <div class="stock-name">${v.game.name}</div>
   </div>`;
 }

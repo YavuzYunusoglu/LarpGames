@@ -125,179 +125,179 @@ const FILMS = [
   {
     id: 'f-efsane', name: 'Filmler: IMDb Efsaneleri', emoji: '🎬',
     text: `
-Esaretin Bedeli (The Shawshank Redemption) | 1994 | 9.3
-Baba (The Godfather) | 1972 | 9.2
-Kara Şövalye (The Dark Knight) | 2008 | 9.0
-Baba 2 (The Godfather Part II) | 1974 | 9.0
-12 Öfkeli Adam (12 Angry Men) | 1957 | 9.0
-Schindler'in Listesi | 1993 | 9.0
-Yüzüklerin Efendisi: Kralın Dönüşü | 2003 | 9.0
-Ucuz Roman (Pulp Fiction) | 1994 | 8.9
-Yüzüklerin Efendisi: Yüzük Kardeşliği | 2001 | 8.9
-İyi, Kötü ve Çirkin | 1966 | 8.8
-Forrest Gump | 1994 | 8.8
-Dövüş Kulübü (Fight Club) | 1999 | 8.8
-Başlangıç (Inception) | 2010 | 8.8
-Yüzüklerin Efendisi: İki Kule | 2002 | 8.8
-Matrix | 1999 | 8.7
-Sıkı Dostlar (Goodfellas) | 1990 | 8.7
-Yıldızlararası (Interstellar) | 2014 | 8.7
-Guguk Kuşu | 1975 | 8.7
-Yedi (Se7en) | 1995 | 8.6
-Kuzuların Sessizliği | 1991 | 8.6
-Er Ryan'ı Kurtarmak | 1998 | 8.6
-Hayat Güzeldir (La vita è bella) | 1997 | 8.6
-Yeşil Yol (The Green Mile) | 1999 | 8.6
-Ruhların Kaçışı (Spirited Away) | 2001 | 8.6
-Terminatör 2 | 1991 | 8.6
-Geleceğe Dönüş | 1985 | 8.5
-Parazit (Parasite) | 2019 | 8.5
-Gladyatör | 2000 | 8.5
-Aslan Kral | 1994 | 8.5
-Leon | 1994 | 8.5
-Köstebek (The Departed) | 2006 | 8.5
-Whiplash | 2014 | 8.5
-Prestij (The Prestige) | 2006 | 8.5
-Olağan Şüpheliler | 1995 | 8.5
-Can Dostum (Intouchables) | 2011 | 8.5
-Zincirsiz (Django Unchained) | 2012 | 8.5
-Piyanist | 2002 | 8.5
-Psycho | 1960 | 8.5
-Casablanca | 1942 | 8.5
-Cinnet (The Shining) | 1980 | 8.4
-Akıl Defteri (Memento) | 2000 | 8.4
-Adsız Kahramanlar (Inglourious Basterds) | 2009 | 8.4
-Senin Adın (Your Name) | 2016 | 8.4
-Oldboy | 2003 | 8.3
-Amelie | 2001 | 8.3
-Cesur Yürek | 1995 | 8.3
-Can Dostum (Good Will Hunting) | 1997 | 8.3
-Oppenheimer | 2023 | 8.3
+Esaretin Bedeli (The Shawshank Redemption) | 1994 | 9.3 | https://upload.wikimedia.org/wikipedia/en/8/81/ShawshankRedemptionMoviePoster.jpg
+Baba (The Godfather) | 1972 | 9.2 | https://upload.wikimedia.org/wikipedia/en/1/1c/Godfather_ver1.jpg
+Kara Şövalye (The Dark Knight) | 2008 | 9.0 | https://upload.wikimedia.org/wikipedia/en/1/1c/The_Dark_Knight_%282008_film%29.jpg
+Baba 2 (The Godfather Part II) | 1974 | 9.0 | https://upload.wikimedia.org/wikipedia/en/0/03/Godfather_part_ii.jpg
+12 Öfkeli Adam (12 Angry Men) | 1957 | 9.0 | https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/12_Angry_Men_%281957_film_poster%29.jpg/500px-12_Angry_Men_%281957_film_poster%29.jpg
+Schindler'in Listesi | 1993 | 9.0 | https://upload.wikimedia.org/wikipedia/en/3/38/Schindler%27s_List_movie.jpg
+Yüzüklerin Efendisi: Kralın Dönüşü | 2003 | 9.0 | https://upload.wikimedia.org/wikipedia/en/4/48/Lord_Rings_Return_King.jpg
+Ucuz Roman (Pulp Fiction) | 1994 | 8.9 | https://upload.wikimedia.org/wikipedia/en/3/3b/Pulp_Fiction_%281994%29_poster.jpg
+Yüzüklerin Efendisi: Yüzük Kardeşliği | 2001 | 8.9 | https://upload.wikimedia.org/wikipedia/en/f/fb/Lord_Rings_Fellowship_Ring.jpg
+İyi, Kötü ve Çirkin | 1966 | 8.8 | https://upload.wikimedia.org/wikipedia/en/4/45/Good_the_bad_and_the_ugly_poster.jpg
+Forrest Gump | 1994 | 8.8 | https://upload.wikimedia.org/wikipedia/en/6/67/Forrest_Gump_poster.jpg
+Dövüş Kulübü (Fight Club) | 1999 | 8.8 | https://upload.wikimedia.org/wikipedia/en/f/fc/Fight_Club_poster.jpg
+Başlangıç (Inception) | 2010 | 8.8 | https://upload.wikimedia.org/wikipedia/en/2/2e/Inception_%282010%29_theatrical_poster.jpg
+Yüzüklerin Efendisi: İki Kule | 2002 | 8.8 | https://upload.wikimedia.org/wikipedia/en/a/a1/Lord_Rings_Two_Towers.jpg
+Matrix | 1999 | 8.7 | https://upload.wikimedia.org/wikipedia/en/d/db/The_Matrix.png
+Sıkı Dostlar (Goodfellas) | 1990 | 8.7 | https://upload.wikimedia.org/wikipedia/en/7/7b/Goodfellas.jpg
+Yıldızlararası (Interstellar) | 2014 | 8.7 | https://upload.wikimedia.org/wikipedia/en/b/bc/Interstellar_film_poster.jpg
+Guguk Kuşu | 1975 | 8.7 | https://upload.wikimedia.org/wikipedia/en/2/26/One_Flew_Over_the_Cuckoo%27s_Nest_poster.jpg
+Yedi (Se7en) | 1995 | 8.6 | https://upload.wikimedia.org/wikipedia/en/6/68/Seven_%28movie%29_poster.jpg
+Kuzuların Sessizliği | 1991 | 8.6 | https://upload.wikimedia.org/wikipedia/en/8/86/The_Silence_of_the_Lambs_poster.jpg
+Er Ryan'ı Kurtarmak | 1998 | 8.6 | https://upload.wikimedia.org/wikipedia/en/a/ac/Saving_Private_Ryan_poster.jpg
+Hayat Güzeldir (La vita è bella) | 1997 | 8.6 | https://upload.wikimedia.org/wikipedia/en/7/7c/Vitaebella.jpg
+Yeşil Yol (The Green Mile) | 1999 | 8.6 | https://upload.wikimedia.org/wikipedia/en/e/e2/The_Green_Mile_%28movie_poster%29.jpg
+Ruhların Kaçışı (Spirited Away) | 2001 | 8.6 | https://upload.wikimedia.org/wikipedia/en/d/db/Spirited_Away_Japanese_poster.png
+Terminatör 2 | 1991 | 8.6 | https://upload.wikimedia.org/wikipedia/en/5/5e/Terminator_2-Judgment_Day.png
+Geleceğe Dönüş | 1985 | 8.5 | https://upload.wikimedia.org/wikipedia/en/d/d2/Back_to_the_Future.jpg
+Parazit (Parasite) | 2019 | 8.5 | https://upload.wikimedia.org/wikipedia/en/5/53/Parasite_%282019_film%29.png
+Gladyatör | 2000 | 8.5 | https://upload.wikimedia.org/wikipedia/en/f/fb/Gladiator_%282000_film_poster%29.png
+Aslan Kral | 1994 | 8.5 | https://upload.wikimedia.org/wikipedia/en/3/3d/The_Lion_King_poster.jpg
+Leon | 1994 | 8.5 | https://upload.wikimedia.org/wikipedia/en/0/03/Leon-poster.jpg
+Köstebek (The Departed) | 2006 | 8.5 | https://upload.wikimedia.org/wikipedia/en/5/50/Departed234.jpg
+Whiplash | 2014 | 8.5 | https://upload.wikimedia.org/wikipedia/en/0/01/Whiplash_poster.jpg
+Prestij (The Prestige) | 2006 | 8.5 | https://upload.wikimedia.org/wikipedia/en/d/d2/Prestige_poster.jpg
+Olağan Şüpheliler | 1995 | 8.5 | https://upload.wikimedia.org/wikipedia/en/9/9c/Usual_suspects_ver1.jpg
+Can Dostum (Intouchables) | 2011 | 8.5 | https://upload.wikimedia.org/wikipedia/en/9/93/The_Intouchables.jpg
+Zincirsiz (Django Unchained) | 2012 | 8.5 | https://upload.wikimedia.org/wikipedia/en/8/8b/Django_Unchained_Poster.jpg
+Piyanist | 2002 | 8.5 | https://upload.wikimedia.org/wikipedia/en/a/a6/The_Pianist_movie.jpg
+Psycho | 1960 | 8.5 | https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Psycho_%281960%29_theatrical_poster_%28retouched%29.jpg/500px-Psycho_%281960%29_theatrical_poster_%28retouched%29.jpg
+Casablanca | 1942 | 8.5 | https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/CasablancaPoster-Gold.jpg/500px-CasablancaPoster-Gold.jpg
+Cinnet (The Shining) | 1980 | 8.4 | https://upload.wikimedia.org/wikipedia/en/1/1d/The_Shining_%281980%29_U.K._release_poster_-_The_tide_of_terror_that_swept_America_IS_HERE.jpg
+Akıl Defteri (Memento) | 2000 | 8.4 | https://upload.wikimedia.org/wikipedia/en/c/c7/Memento_poster.jpg
+Adsız Kahramanlar (Inglourious Basterds) | 2009 | 8.4 | https://upload.wikimedia.org/wikipedia/en/c/c3/Inglourious_Basterds_poster.jpg
+Senin Adın (Your Name) | 2016 | 8.4 | https://upload.wikimedia.org/wikipedia/en/0/0b/Your_Name_poster.png
+Oldboy | 2003 | 8.3 | https://upload.wikimedia.org/wikipedia/en/6/67/Oldboykoreanposter.jpg
+Amelie | 2001 | 8.3 | https://upload.wikimedia.org/wikipedia/en/5/53/Amelie_poster.jpg
+Cesur Yürek | 1995 | 8.3 | https://upload.wikimedia.org/wikipedia/en/e/e1/Braveheart_film_poster.png
+Can Dostum (Good Will Hunting) | 1997 | 8.3 | https://upload.wikimedia.org/wikipedia/en/5/52/Good_Will_Hunting.png
+Oppenheimer | 2023 | 8.3 | https://upload.wikimedia.org/wikipedia/en/4/4a/Oppenheimer_%28film%29.jpg
 `,
   },
   {
     id: 'f-gise', name: 'Filmler: Gişe Rekortmenleri', emoji: '🍿',
     text: `
-Titanik | 1997 | 7.9
-Avatar | 2009 | 7.9
-Avatar: Suyun Yolu | 2022 | 7.5
-Yenilmezler: Son Oyun (Endgame) | 2019 | 8.4
-Yenilmezler: Sonsuzluk Savaşı | 2018 | 8.4
-Yenilmezler (The Avengers) | 2012 | 8.0
-Örümcek Adam: Eve Dönüş Yok | 2021 | 8.2
-Demir Adam (Iron Man) | 2008 | 7.9
-Kara Panter | 2018 | 7.3
-Kaptan Marvel | 2019 | 6.8
-Thor: Aşk ve Gök Gürültüsü | 2022 | 6.2
-Deadpool | 2016 | 8.0
-Deadpool & Wolverine | 2024 | 7.6
-Logan | 2017 | 8.1
-Joker | 2019 | 8.4
-Joker: İkili Delilik | 2024 | 5.2
-Batman (The Batman) | 2022 | 7.8
-Batman v Süpermen | 2016 | 6.5
-Çelik Adam (Man of Steel) | 2013 | 7.1
-Intihar Timi (Suicide Squad) | 2016 | 5.9
-Venom | 2018 | 6.6
-Jurassic Park | 1993 | 8.2
-Karayip Korsanları: Siyah İncinin Laneti | 2003 | 8.1
-Harry Potter ve Felsefe Taşı | 2001 | 7.6
-Harry Potter ve Ölüm Yadigârları: Bölüm 2 | 2011 | 8.1
-Yıldız Savaşları: Güç Uyanıyor | 2015 | 7.8
-Yıldız Savaşları: Skywalker'ın Yükselişi | 2019 | 6.4
-Yıldız Savaşları (1977) | 1977 | 8.6
-İmparator Geri Dönüyor | 1980 | 8.7
-Hızlı ve Öfkeli (2001) | 2001 | 6.8
-Hızlı ve Öfkeli 10 (Fast X) | 2023 | 5.8
-Transformers | 2007 | 7.0
-Top Gun: Maverick | 2022 | 8.2
-Çılgın Max: Fury Road | 2015 | 8.1
-Dune: Çöl Gezegeni | 2021 | 8.0
-Dune: Çöl Gezegeni Bölüm İki | 2024 | 8.5
-Barbie | 2023 | 6.8
-John Wick | 2014 | 7.4
-Kill Bill: Vol. 1 | 2003 | 8.2
-Para Avcısı (The Wolf of Wall Street) | 2013 | 8.2
-Zindan Adası (Shutter Island) | 2010 | 8.2
-Kayıp Kız (Gone Girl) | 2014 | 8.1
-Marslı (The Martian) | 2015 | 8.0
-Yerçekimi (Gravity) | 2013 | 7.7
-Matrix Resurrections | 2021 | 5.7
-Jaws | 1975 | 8.1
-E.T. | 1982 | 7.9
-Evde Tek Başına | 1990 | 7.7
-Felekten Bir Gece (The Hangover) | 2009 | 7.7
-La La Land | 2016 | 8.0
-Kapan (Get Out) | 2017 | 7.8
-Her Şey Her Yerde Aynı Anda | 2022 | 7.8
-Sosyal Ağ | 2010 | 7.8
-Truman Show | 1998 | 8.2
+Titanik | 1997 | 7.9 | https://upload.wikimedia.org/wikipedia/en/1/18/Titanic_%281997_film%29_poster.png
+Avatar | 2009 | 7.9 | https://upload.wikimedia.org/wikipedia/en/d/d6/Avatar_%282009_film%29_poster.jpg
+Avatar: Suyun Yolu | 2022 | 7.5 | https://upload.wikimedia.org/wikipedia/en/5/54/Avatar_The_Way_of_Water_poster.jpg
+Yenilmezler: Son Oyun (Endgame) | 2019 | 8.4 | https://upload.wikimedia.org/wikipedia/en/0/0d/Avengers_Endgame_poster.jpg
+Yenilmezler: Sonsuzluk Savaşı | 2018 | 8.4 | https://upload.wikimedia.org/wikipedia/en/4/4d/Avengers_Infinity_War_poster.jpg
+Yenilmezler (The Avengers) | 2012 | 8.0 | https://upload.wikimedia.org/wikipedia/en/8/8a/The_Avengers_%282012_film%29_poster.jpg
+Örümcek Adam: Eve Dönüş Yok | 2021 | 8.2 | https://upload.wikimedia.org/wikipedia/en/0/00/Spider-Man_No_Way_Home_poster.jpg
+Demir Adam (Iron Man) | 2008 | 7.9 | https://upload.wikimedia.org/wikipedia/en/0/02/Iron_Man_%282008_film%29_poster.jpg
+Kara Panter | 2018 | 7.3 | https://upload.wikimedia.org/wikipedia/en/d/d6/Black_Panther_%28film%29_poster.jpg
+Kaptan Marvel | 2019 | 6.8 | https://upload.wikimedia.org/wikipedia/en/4/4e/Captain_Marvel_%28film%29_poster.jpg
+Thor: Aşk ve Gök Gürültüsü | 2022 | 6.2 | https://upload.wikimedia.org/wikipedia/en/8/88/Thor_Love_and_Thunder_poster.jpeg
+Deadpool | 2016 | 8.0 | https://upload.wikimedia.org/wikipedia/en/2/23/Deadpool_%282016_poster%29.png
+Deadpool & Wolverine | 2024 | 7.6 | https://upload.wikimedia.org/wikipedia/en/4/4c/Deadpool_%26_Wolverine_poster.jpg
+Logan | 2017 | 8.1 | https://upload.wikimedia.org/wikipedia/en/3/37/Logan_2017_poster.jpg
+Joker | 2019 | 8.4 | https://upload.wikimedia.org/wikipedia/en/e/e1/Joker_%282019_film%29_poster.jpg
+Joker: İkili Delilik | 2024 | 5.2 | https://upload.wikimedia.org/wikipedia/en/e/e8/Joker_-_Folie_%C3%A0_Deux_poster.jpg
+Batman (The Batman) | 2022 | 7.8 | https://upload.wikimedia.org/wikipedia/en/f/ff/The_Batman_%28film%29_poster.jpg
+Batman v Süpermen | 2016 | 6.5 | https://upload.wikimedia.org/wikipedia/en/3/31/Batman_v_Superman_Dawn_of_Justice_poster.jpg
+Çelik Adam (Man of Steel) | 2013 | 7.1 | https://upload.wikimedia.org/wikipedia/en/5/50/Man_of_Steel_%28film%29_poster.jpg
+Intihar Timi (Suicide Squad) | 2016 | 5.9 | https://upload.wikimedia.org/wikipedia/en/5/5c/Suicide_Squad_%282016_film%29_poster.png
+Venom | 2018 | 6.6 | https://upload.wikimedia.org/wikipedia/en/1/10/Venom_%282018_film%29_poster.png
+Jurassic Park | 1993 | 8.2 | https://upload.wikimedia.org/wikipedia/en/e/e7/Jurassic_Park_poster.jpg
+Karayip Korsanları: Siyah İncinin Laneti | 2003 | 8.1 | https://upload.wikimedia.org/wikipedia/en/8/89/Pirates_of_the_Caribbean_-_The_Curse_of_the_Black_Pearl.png
+Harry Potter ve Felsefe Taşı | 2001 | 7.6 | https://upload.wikimedia.org/wikipedia/en/7/7a/Harry_Potter_and_the_Philosopher%27s_Stone_banner.jpg
+Harry Potter ve Ölüm Yadigârları: Bölüm 2 | 2011 | 8.1 | https://upload.wikimedia.org/wikipedia/en/d/df/Harry_Potter_and_the_Deathly_Hallows_%E2%80%93_Part_2.jpg
+Yıldız Savaşları: Güç Uyanıyor | 2015 | 7.8 | https://upload.wikimedia.org/wikipedia/en/a/a2/Star_Wars_The_Force_Awakens_Theatrical_Poster.jpg
+Yıldız Savaşları: Skywalker'ın Yükselişi | 2019 | 6.4 | https://upload.wikimedia.org/wikipedia/en/a/af/Star_Wars_The_Rise_of_Skywalker_poster.jpg
+Yıldız Savaşları (1977) | 1977 | 8.6 | https://upload.wikimedia.org/wikipedia/en/8/87/StarWarsMoviePoster1977.jpg
+İmparator Geri Dönüyor | 1980 | 8.7 | https://upload.wikimedia.org/wikipedia/en/3/3f/The_Empire_Strikes_Back_%281980_film%29.jpg
+Hızlı ve Öfkeli (2001) | 2001 | 6.8 | https://upload.wikimedia.org/wikipedia/en/5/54/Fast_and_the_furious_poster.jpg
+Hızlı ve Öfkeli 10 (Fast X) | 2023 | 5.8 | https://upload.wikimedia.org/wikipedia/en/f/f2/Fast_X_poster.jpg
+Transformers | 2007 | 7.0 | https://upload.wikimedia.org/wikipedia/en/6/66/Transformers07.jpg
+Top Gun: Maverick | 2022 | 8.2 | https://upload.wikimedia.org/wikipedia/en/1/13/Top_Gun_Maverick_Poster.jpg
+Çılgın Max: Fury Road | 2015 | 8.1 | https://upload.wikimedia.org/wikipedia/en/6/6e/Mad_Max_Fury_Road.jpg
+Dune: Çöl Gezegeni | 2021 | 8.0 | https://upload.wikimedia.org/wikipedia/en/8/8e/Dune_%282021_film%29.jpg
+Dune: Çöl Gezegeni Bölüm İki | 2024 | 8.5 | https://upload.wikimedia.org/wikipedia/en/5/52/Dune_Part_Two_poster.jpeg
+Barbie | 2023 | 6.8 | https://upload.wikimedia.org/wikipedia/en/0/0b/Barbie_2023_poster.jpg
+John Wick | 2014 | 7.4 | https://upload.wikimedia.org/wikipedia/en/9/98/John_Wick_TeaserPoster.jpg
+Kill Bill: Vol. 1 | 2003 | 8.2 | https://upload.wikimedia.org/wikipedia/en/2/2c/Kill_Bill_Volume_1.png
+Para Avcısı (The Wolf of Wall Street) | 2013 | 8.2 | https://upload.wikimedia.org/wikipedia/en/d/d8/The_Wolf_of_Wall_Street_%282013%29.png
+Zindan Adası (Shutter Island) | 2010 | 8.2 | https://upload.wikimedia.org/wikipedia/en/7/76/Shutterislandposter.jpg
+Kayıp Kız (Gone Girl) | 2014 | 8.1 | https://upload.wikimedia.org/wikipedia/en/0/05/Gone_Girl_Poster.jpg
+Marslı (The Martian) | 2015 | 8.0 | https://upload.wikimedia.org/wikipedia/en/c/cd/The_Martian_film_poster.jpg
+Yerçekimi (Gravity) | 2013 | 7.7 | https://upload.wikimedia.org/wikipedia/en/f/f6/Gravity_Poster.jpg
+Matrix Resurrections | 2021 | 5.7 | https://upload.wikimedia.org/wikipedia/en/5/50/The_Matrix_Resurrections.jpg
+Jaws | 1975 | 8.1 | https://upload.wikimedia.org/wikipedia/tr/d/da/Jawsfilm.JPG
+E.T. | 1982 | 7.9 | https://upload.wikimedia.org/wikipedia/en/6/66/E_t_the_extra_terrestrial_ver3.jpg
+Evde Tek Başına | 1990 | 7.7 | https://upload.wikimedia.org/wikipedia/en/7/76/Home_alone_poster.jpg
+Felekten Bir Gece (The Hangover) | 2009 | 7.7 | https://upload.wikimedia.org/wikipedia/en/b/b9/Hangoverposter09.jpg
+La La Land | 2016 | 8.0 | https://upload.wikimedia.org/wikipedia/en/a/ab/La_La_Land_%28film%29.png
+Kapan (Get Out) | 2017 | 7.8 | https://upload.wikimedia.org/wikipedia/en/a/a3/Get_Out_poster.png
+Her Şey Her Yerde Aynı Anda | 2022 | 7.8 | https://upload.wikimedia.org/wikipedia/en/1/1e/Everything_Everywhere_All_at_Once.jpg
+Sosyal Ağ | 2010 | 7.8 | https://upload.wikimedia.org/wikipedia/en/8/8c/The_Social_Network_film_poster.png
+Truman Show | 1998 | 8.2 | https://upload.wikimedia.org/wikipedia/en/c/cd/Trumanshow.jpg
 `,
   },
   {
     id: 'f-anim', name: 'Filmler: Animasyon', emoji: '🧸',
     text: `
-Oyuncak Hikâyesi | 1995 | 8.3
-Yukarı Bak (Up) | 2009 | 8.3
-WALL·E | 2008 | 8.4
-Coco | 2017 | 8.4
-Örümcek-Adam: Örümcek Evreninde | 2018 | 8.4
-Kayıp Balık Nemo | 2003 | 8.2
-Ters Yüz | 2015 | 8.1
-Ters Yüz 2 | 2024 | 7.6
-Ratatuy (Ratatouille) | 2007 | 8.1
-İnanılmaz Aile | 2004 | 8.0
-Shrek | 2001 | 7.9
-Kung Fu Panda | 2008 | 7.6
-Buz Devri | 2002 | 7.5
-Karlar Ülkesi (Frozen) | 2013 | 7.4
-Madagaskar | 2005 | 6.9
-Minyonlar | 2015 | 6.4
-Süper Mario Kardeşler Filmi | 2023 | 7.0
-Ejderhanı Nasıl Eğitirsin | 2010 | 8.1
-Zootropolis | 2016 | 8.0
-Canavarlar Şirketi | 2001 | 8.1
-Arabalar | 2006 | 7.3
-Prenses Mononoke | 1997 | 8.3
-Komşum Totoro | 1988 | 8.1
+Oyuncak Hikâyesi | 1995 | 8.3 | https://upload.wikimedia.org/wikipedia/en/1/13/Toy_Story.jpg
+Yukarı Bak (Up) | 2009 | 8.3 | https://upload.wikimedia.org/wikipedia/en/0/05/Up_%282009_film%29.jpg
+WALL·E | 2008 | 8.4 | https://upload.wikimedia.org/wikipedia/en/4/4c/WALL-E_poster.jpg
+Coco | 2017 | 8.4 | https://upload.wikimedia.org/wikipedia/en/9/98/Coco_%282017_film%29_poster.jpg
+Örümcek-Adam: Örümcek Evreninde | 2018 | 8.4 | https://upload.wikimedia.org/wikipedia/en/f/fa/Spider-Man_Into_the_Spider-Verse_poster.png
+Kayıp Balık Nemo | 2003 | 8.2 | https://upload.wikimedia.org/wikipedia/en/2/29/Finding_Nemo.jpg
+Ters Yüz | 2015 | 8.1 | https://upload.wikimedia.org/wikipedia/en/0/0a/Inside_Out_%282015_film%29_poster.jpg
+Ters Yüz 2 | 2024 | 7.6 | https://upload.wikimedia.org/wikipedia/en/f/f7/Inside_Out_2_poster.jpg
+Ratatuy (Ratatouille) | 2007 | 8.1 | https://upload.wikimedia.org/wikipedia/en/5/50/RatatouillePoster.jpg
+İnanılmaz Aile | 2004 | 8.0 | https://upload.wikimedia.org/wikipedia/en/2/27/The_Incredibles_%282004_animated_feature_film%29.jpg
+Shrek | 2001 | 7.9 | https://upload.wikimedia.org/wikipedia/en/7/7b/Shrek_%282001_animated_feature_film%29.jpg
+Kung Fu Panda | 2008 | 7.6 | https://upload.wikimedia.org/wikipedia/en/7/76/Kungfupanda.jpg
+Buz Devri | 2002 | 7.5 | https://upload.wikimedia.org/wikipedia/en/3/3c/Ice_Age_%282002_film%29_poster.jpg
+Karlar Ülkesi (Frozen) | 2013 | 7.4 | https://upload.wikimedia.org/wikipedia/en/0/05/Frozen_%282013_film%29_poster.jpg
+Madagaskar | 2005 | 6.9 | https://upload.wikimedia.org/wikipedia/en/3/36/Madagascar_Theatrical_Poster.jpg
+Minyonlar | 2015 | 6.4 | https://upload.wikimedia.org/wikipedia/en/1/19/Minions_%282015_film%29.jpg
+Süper Mario Kardeşler Filmi | 2023 | 7.0 | https://upload.wikimedia.org/wikipedia/en/4/44/The_Super_Mario_Bros._Movie_poster.jpg
+Ejderhanı Nasıl Eğitirsin | 2010 | 8.1 | https://upload.wikimedia.org/wikipedia/en/9/99/How_to_Train_Your_Dragon_Poster.jpg
+Zootropolis | 2016 | 8.0 | https://upload.wikimedia.org/wikipedia/en/9/96/Zootopia_%28movie_poster%29.jpg
+Canavarlar Şirketi | 2001 | 8.1 | https://upload.wikimedia.org/wikipedia/en/6/63/Monsters_Inc.JPG
+Arabalar | 2006 | 7.3 | https://upload.wikimedia.org/wikipedia/en/3/34/Cars_2006.jpg
+Prenses Mononoke | 1997 | 8.3 | https://upload.wikimedia.org/wikipedia/en/8/8c/Princess_Mononoke_Japanese_poster.png
+Komşum Totoro | 1988 | 8.1 | https://upload.wikimedia.org/wikipedia/en/0/02/My_Neighbor_Totoro_-_Tonari_no_Totoro_%28Movie_Poster%29.jpg
 `,
   },
   {
     id: 'f-yerli', name: 'Filmler: Yerli Klasikler', emoji: '🇹🇷',
     text: `
-Hababam Sınıfı | 1975 | 9.2
-Tosun Paşa | 1976 | 8.9
-Süt Kardeşler | 1976 | 8.8
+Hababam Sınıfı | 1975 | 9.2 | https://upload.wikimedia.org/wikipedia/en/2/25/HababamClassTheatricalPoster.jpg
+Tosun Paşa | 1976 | 8.9 | https://upload.wikimedia.org/wikipedia/en/a/a7/Tosun_Pa%C5%9Fa.jpg
+Süt Kardeşler | 1976 | 8.8 | https://upload.wikimedia.org/wikipedia/en/4/46/S%C3%BCt_Karde%C5%9Fler.jpg
 Neşeli Günler | 1978 | 8.9
-Selvi Boylum Al Yazmalım | 1977 | 8.3
-Babam ve Oğlum | 2005 | 8.2
-Eşkıya | 1996 | 8.1
-7. Koğuştaki Mucize | 2019 | 8.2
-Ayla | 2017 | 8.3
-Kış Uykusu | 2014 | 8.0
-Bir Zamanlar Anadolu'da | 2011 | 7.8
-G.O.R.A. | 2004 | 8.0
-Vizontele | 2001 | 8.0
-Organize İşler | 2005 | 7.6
-Yahşi Batı | 2009 | 7.4
-Recep İvedik | 2008 | 4.6
+Selvi Boylum Al Yazmalım | 1977 | 8.3 | https://upload.wikimedia.org/wikipedia/en/a/aa/SelviBoylumAlYazmalim.jpg
+Babam ve Oğlum | 2005 | 8.2 | https://upload.wikimedia.org/wikipedia/en/0/08/Posterbaba.jpg
+Eşkıya | 1996 | 8.1 | https://upload.wikimedia.org/wikipedia/en/d/d2/E%C5%9Fk%C4%B1ya.jpg
+7. Koğuştaki Mucize | 2019 | 8.2 | https://upload.wikimedia.org/wikipedia/en/4/4c/Miracle_in_Cell_No._7_poster.jpg
+Ayla | 2017 | 8.3 | https://upload.wikimedia.org/wikipedia/en/8/89/Ayla_The_Daughter_of_War.jpg
+Kış Uykusu | 2014 | 8.0 | https://upload.wikimedia.org/wikipedia/en/9/9c/Winter_Sleep_%28film%29.png
+Bir Zamanlar Anadolu'da | 2011 | 7.8 | https://upload.wikimedia.org/wikipedia/en/6/6f/Once_Upon_a_Time_in_Anatolia.jpg
+G.O.R.A. | 2004 | 8.0 | https://upload.wikimedia.org/wikipedia/en/1/17/G.O.R.A._%282004_movie_poster%29.jpg
+Vizontele | 2001 | 8.0 | https://upload.wikimedia.org/wikipedia/en/3/35/Vizontele.jpg
+Organize İşler | 2005 | 7.6 | https://upload.wikimedia.org/wikipedia/en/2/2d/MagicCarpetRide.jpg
+Yahşi Batı | 2009 | 7.4 | https://upload.wikimedia.org/wikipedia/en/6/6f/OttomanRepublicFilmPoster.png
+Recep İvedik | 2008 | 4.6 | https://upload.wikimedia.org/wikipedia/en/a/a3/RecepIvedikFilmPoster.jpg
 `,
   },
   {
     id: 'f-fiyasko', name: 'Filmler: Meşhur Fiyaskolar', emoji: '🍅',
     text: `
-Cats | 2019 | 2.8
-Dragonball Evolution | 2009 | 2.5
-The Room | 2003 | 3.6
-Batman ve Robin | 1997 | 3.8
-Kedi Kadın (Catwoman) | 2004 | 3.4
-Son Hava Bükücü (The Last Airbender) | 2010 | 4.0
-Grinin Elli Tonu | 2015 | 4.2
-Alacakaranlık (Twilight) | 2008 | 5.3
-Morbius | 2022 | 5.2
-Freddy'nin Pizza Dükkânında Beş Gece | 2023 | 5.4
-Pixels | 2015 | 5.6
-Büyük Çocuklar (Grown Ups) | 2010 | 6.0
+Cats | 2019 | 2.8 | https://upload.wikimedia.org/wikipedia/en/c/cf/Cats_2019_poster.jpg
+Dragonball Evolution | 2009 | 2.5 | https://upload.wikimedia.org/wikipedia/en/b/bf/Dragonball_Evolution_%282009_film%29.jpg
+The Room | 2003 | 3.6 | https://upload.wikimedia.org/wikipedia/en/e/e1/TheRoomMovie.jpg
+Batman ve Robin | 1997 | 3.8 | https://upload.wikimedia.org/wikipedia/en/3/37/Batman_%26_Robin_poster.jpg
+Kedi Kadın (Catwoman) | 2004 | 3.4 | https://upload.wikimedia.org/wikipedia/en/0/04/Catwoman_poster.jpg
+Son Hava Bükücü (The Last Airbender) | 2010 | 4.0 | https://upload.wikimedia.org/wikipedia/en/8/8e/The_Last_Airbender_Poster.png
+Grinin Elli Tonu | 2015 | 4.2 | https://upload.wikimedia.org/wikipedia/en/7/73/Fifty_Shades_of_Grey_poster.jpg
+Alacakaranlık (Twilight) | 2008 | 5.3 | https://upload.wikimedia.org/wikipedia/en/b/b6/Twilight_%282008_film%29_poster.jpg
+Morbius | 2022 | 5.2 | https://upload.wikimedia.org/wikipedia/en/2/2f/Morbius_%28film%29_poster.jpg
+Freddy'nin Pizza Dükkânında Beş Gece | 2023 | 5.4 | https://upload.wikimedia.org/wikipedia/en/d/d6/Five_Nights_At_Freddy%27s_poster.jpeg
+Pixels | 2015 | 5.6 | https://upload.wikimedia.org/wikipedia/en/f/f0/PixelsOfficialPoster.jpg
+Büyük Çocuklar (Grown Ups) | 2010 | 6.0 | https://upload.wikimedia.org/wikipedia/en/f/fe/Grownupsmovie.jpg
 `,
   },
 ];
@@ -305,17 +305,17 @@ Büyük Çocuklar (Grown Ups) | 2010 | 6.0
 export function parseStock(text) {
   return String(text || '').split('\n').map((l) => l.trim()).filter((l) => l && l.includes('|')).map((l) => {
     const parts = l.split('|').map((x) => (x || '').trim());
-    if (parts.length === 3) {
-      // film: ad | yıl | IMDb
+    if (parts.length === 3 || parts.length === 4) {
+      // film: ad | yıl | IMDb | afiş URL (isteğe bağlı)
       const imdb = Math.round(parseFloat(parts[2].replace(',', '.')) * 10) / 10;
-      return { name: parts[0], img: '', year: +parts[1], imdb, film: true };
+      return { name: parts[0], img: parts[3] || '', year: +parts[1], imdb, film: true };
     }
     const [name, img, year, price, score, meta] = parts;
     const mc = parseInt(meta, 10);
     return { name, img, year: +year, price: +String(price).replace(',', '.'), score: +score, meta: mc >= 1 && mc <= 100 ? mc : null };
   }).filter((g) => g.name && (g.film ? g.year > 1880 && g.imdb >= 1 && g.imdb <= 10 : g.year > 1970 && !isNaN(g.price) && g.score >= 0 && g.score <= 100));
 }
-export const stockToText = (items) => items.map((g) => (g.film ? `${g.name} | ${g.year} | ${g.imdb}` : `${g.name} | ${g.img} | ${g.year} | ${g.price} | ${g.score} | ${g.meta || '-'}`)).join('\n');
+export const stockToText = (items) => items.map((g) => (g.film ? `${g.name} | ${g.year} | ${g.imdb}${g.img ? ` | ${g.img}` : ''}` : `${g.name} | ${g.img} | ${g.year} | ${g.price} | ${g.score} | ${g.meta || '-'}`)).join('\n');
 export const stockImage = (img) => (/^\d+$/.test(String(img)) ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${img}/header.jpg` : img || '');
 
 export const STOCK_PACKS = [...RAW, ...FILMS].map((p) => ({ id: p.id, name: p.name, emoji: p.emoji, builtin: true, type: 'stock', items: parseStock(p.text) }));

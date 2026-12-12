@@ -487,6 +487,13 @@ function ClientPage() {
     }
   }
   useSub(client);
+  // odadayken oyuncu telefonunun ekranı kararmasın (kararınca tarayıcı bağlantıyı koparıyor)
+  const awake = !!client && !client.ended;
+  useEffect(() => {
+    keepAwake.want = awake;
+    keepAwake(awake);
+    return () => { keepAwake.want = false; keepAwake(false); };
+  }, [awake]);
   if (!client) {
     setTimeout(() => go('#/'), 0);
     return null;
@@ -540,7 +547,11 @@ function ModLobby({ v, c }) {
       gameId=${v.gameId} settings=${v.settings} players=${v.active || v.players.filter((p) => p.connected)}
       local=${false} screenOk=${v.origin !== 'local' && v.hostMode === 'screen'}
       err=${c.modErr || null}
-      onSelect=${(id) => c.mod('select', { id })} onSettings=${(patch) => c.mod('settings', { patch })} onStart=${() => c.mod('start')}
+      onSelect=${(id) => c.mod('select', { id })} onSettings=${(patch) => c.mod('settings', { patch })} onStart=${() => {
+        const off = v.players.filter((p) => !p.connected && !p.host);
+        if (off.length && !confirm(`${off.map((p) => p.name).join(', ')} bağlı değil (düşmüş olabilir). Onlar olmadan başlatılsın mı?`)) return;
+        c.mod('start');
+      }}
       offNote=${v.players.some((p) => !p.connected && !p.host)} />
   </div>`;
 }
