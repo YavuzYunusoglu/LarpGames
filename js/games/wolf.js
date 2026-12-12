@@ -111,7 +111,7 @@ function RoleEditor({ settings, onChange, nPlayers }) {
     ${['koy', 'kurt', 'katil', 'kundakci', 'soytari'].map((team) => html`<div class="role-team"><small class="muted">${TEAM_NAME[team]}</small>
       ${ORDER.filter((k) => ROLES[k].team === team).map((k) => html`<div class="role-row">
         <span class="ri">${ROLES[k].icon}</span><span class="rn" title=${ROLES[k].desc}>${ROLES[k].name}<small class="muted"> ${ROLES[k].w > 0 ? '+' : ''}${ROLES[k].w}</small></span>
-        <div class="stepper sm"><button onClick=${() => set(k, -1)}>−</button><b>${c[k] || 0}</b><button onClick=${() => set(k, 1)}>+</button></div>
+        <div class="stepper sm"><button aria-label=${ROLES[k].name + " sayısını azalt"} onClick=${() => set(k, -1)}>−</button><b>${c[k] || 0}</b><button aria-label=${ROLES[k].name + " sayısını artır"} onClick=${() => set(k, 1)}>+</button></div>
       </div>`)}</div>`)}
     <small class="muted">Denge puanı köy rolleri için artı, kötüler için eksidir; −4 ile +4 arası genelde adil bir oyundur. Rol açıklamaları için ismin üzerine gel ya da “Kurallar”a bak.</small>
   </div>`;

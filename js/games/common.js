@@ -39,8 +39,8 @@ export function AnswerForm({ placeholder = 'Cevabın', max = 60, onSubmit, label
   return html`<form class="card stack" onSubmit=${send}>
     ${label && html`<label>${label}</label>`}
     ${multiline
-      ? html`<textarea rows="3" maxlength=${max} value=${t} onInput=${(e) => setT(e.target.value)} placeholder=${placeholder}></textarea>`
-      : html`<input class="big-input" maxlength=${max} autocomplete="off" value=${t} onInput=${(e) => setT(e.target.value)} placeholder=${placeholder} />`}
+      ? html`<textarea rows="3" maxlength=${max} value=${t} onInput=${(e) => setT(e.target.value)} aria-label=${label || placeholder} placeholder=${placeholder}></textarea>`
+      : html`<input class="big-input" maxlength=${max} autocomplete="off" value=${t} onInput=${(e) => setT(e.target.value)} aria-label=${label || placeholder} placeholder=${placeholder} />`}
     <small class="muted">${t.length}/${max}</small>
     <button class="btn primary block big" type="submit" disabled=${!t.trim()}>Gönder</button>
   </form>`;
@@ -111,7 +111,7 @@ export function TeamBuilder({ settings, onChange, players }) {
   const sizes = { A: ids.filter((p) => map[p] === 'A').length, B: ids.filter((p) => map[p] === 'B').length };
   const rnd = !!settings.randomTeams;
   const rndToggle = html`<div class="row gap-s">
-      <button class=${`toggle ${rnd ? 'on' : ''}`} onClick=${() => onChange({ randomTeams: !rnd })}><i></i></button>
+      <button role="switch" aria-checked=${!!rnd} aria-label="Her oyun başlarken takımları rastgele kur" class=${`toggle ${rnd ? 'on' : ''}`} onClick=${() => onChange({ randomTeams: !rnd })}><i></i></button>
       <small>🎲 Her oyun başlarken takımları rastgele kur</small>
     </div>`;
   if (rnd) {

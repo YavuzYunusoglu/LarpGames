@@ -221,11 +221,11 @@ function GuessInput({ v, act }) {
     ${v.kind === 'year' && html`<div class="row gap center">
       <button class="btn" onClick=${() => step(-10)}>−10</button><button class="btn" onClick=${() => step(-1)}>−1</button>
       <button class="btn" onClick=${() => step(1)}>+1</button><button class="btn" onClick=${() => step(10)}>+10</button></div>`}
-    ${(v.kind === 'score' || v.kind === 'meta') && html`<input type="range" min="0" max="100" value=${val} onInput=${(e) => setVal(+e.target.value)} />
+    ${(v.kind === 'score' || v.kind === 'meta') && html`<input type="range" aria-label="Tahminin" aria-valuetext=${fmt} min="0" max="100" value=${val} onInput=${(e) => setVal(+e.target.value)} />
       <div class="row gap center"><button class="btn" onClick=${() => step(-1)}>−1</button><button class="btn" onClick=${() => step(1)}>+1</button></div>`}
-    ${v.kind === 'imdb' && html`<input type="range" min="1" max="10" step="0.1" value=${val} onInput=${(e) => setVal(+e.target.value)} />
+    ${v.kind === 'imdb' && html`<input type="range" aria-label="Tahminin" aria-valuetext=${fmt} min="1" max="10" step="0.1" value=${val} onInput=${(e) => setVal(+e.target.value)} />
       <div class="row gap center"><button class="btn" onClick=${() => step(-0.5)}>−0,5</button><button class="btn" onClick=${() => step(-0.1)}>−0,1</button><button class="btn" onClick=${() => step(0.1)}>+0,1</button><button class="btn" onClick=${() => step(0.5)}>+0,5</button></div>`}
-    ${v.kind === 'price' && html`<input type="range" min="0" max="70" step="0.5" value=${val} onInput=${(e) => setVal(+e.target.value)} />
+    ${v.kind === 'price' && html`<input type="range" aria-label="Tahminin" aria-valuetext=${fmt} min="0" max="70" step="0.5" value=${val} onInput=${(e) => setVal(+e.target.value)} />
       <div class="row gap center wrap">${[0, 4.99, 9.99, 14.99, 19.99, 29.99, 39.99, 59.99, 69.99].map((p) => html`<button class=${`chip ${val == p ? 'on' : ''}`} onClick=${() => setVal(p)}>${p ? '$' + p : 'Ücretsiz'}</button>`)}</div>`}
     <label>Ne kadar eminsin? (Jetonun: ${v.coins})</label>
     <div class="seg">

@@ -2,9 +2,16 @@
 import { html, useState } from './lib.js';
 import { store } from './core/util.js';
 import { parseFbConfig, fbFromRepo } from './net/index.js';
-import { Banner } from './ui.js';
+import { Banner, Icon, TopBar } from './ui.js';
 
 export function SettingsPage() {
+  const [motion, setMotion] = useState(document.documentElement.dataset.motion || 'system');
+  const changeMotion = mode => {
+    if (mode === 'system') delete document.documentElement.dataset.motion;
+    else document.documentElement.dataset.motion = mode;
+    store.set('larrp.motion', mode);
+    setMotion(mode);
+  };
   const saved = store.get('larrp.fbConfig');
   const [text, setText] = useState(saved ? JSON.stringify(saved, null, 2) : '');
   const [msg, setMsg] = useState(null);
@@ -26,11 +33,19 @@ export function SettingsPage() {
     setBusy(false);
   };
 
-  return html`<div class="screen">
-    <header class="topbar"><a class="icon-btn" href="#/">←</a><div class="topbar-title">⚙️ Ayarlar</div><div></div></header>
+  return html`<div class="screen preferences">
+    <${TopBar} title="Ayarlar" />
+    <section class="card stack motion-choice">
+      <h2><${Icon} name="motion" /> Animasyonlar</h2>
+      <div class="seg" role="group" aria-label="Animasyonlar">
+        ${[['system', 'Sistem'], ['on', 'Açık'], ['off', 'Kapalı']].map(([key, label]) =>
+          html`<button class=${motion === key ? 'on' : ''} aria-pressed=${motion === key} onClick=${() => changeMotion(key)}>${label}</button>`)}
+      </div>
+      <small class="muted" role="status">${motion === 'system' ? 'Cihazının hareketi azaltma ayarı kullanılır.' : motion === 'off' ? 'Geçişler ve görsel efektler kapalı. Oyun süreleri aynı kalır.' : 'Sayfa geçişleri ve oyun efektleri açık.'}</small>
+    </section>
 
     <div class="card stack">
-      <h3>☁️ Bulut bağlantısı (Firebase) — isteğe bağlı</h3>
+      <h2><${Icon} name="cloud" /> Bulut bağlantısı <small>İsteğe bağlı</small></h2>
       <p>Doğrudan (P2P) bağlantı çoğu durumda yeterli. Bazı mobil operatörlerde telefonlar birbirine doğrudan bağlanamaz; o zaman ücretsiz bir Firebase veritabanı kullanılabilir.</p>
       ${fbFromRepo() && html`<${Banner} kind="good">Sitenin config.js dosyasında Firebase zaten tanımlı — herkes için açık.<//>`}
       <details>
@@ -45,7 +60,7 @@ export function SettingsPage() {
         </ol>
         <small class="muted">Ücretsiz Spark planı bu oyunlar için fazlasıyla yeterli. Odalar oyun bitince silinir.</small>
       </details>
-      <textarea rows="8" placeholder=${'const firebaseConfig = {\n  apiKey: "...",\n  databaseURL: "https://...firebasedatabase.app",\n  ...\n};'} value=${text} onInput=${(e) => setText(e.target.value)}></textarea>
+      <textarea aria-label="Firebase yapılandırması" rows="6" placeholder=${'const firebaseConfig = {\n  apiKey: "...",\n  databaseURL: "https://...firebasedatabase.app",\n  ...\n};'} value=${text} onInput=${(e) => setText(e.target.value)}></textarea>
       <div class="row gap">
         <button class="btn primary grow" disabled=${busy} onClick=${save}>Kaydet ve test et</button>
         ${saved && html`<button class="btn ghost" onClick=${() => { store.del('larrp.fbConfig'); setText(''); setMsg(['info', 'Kaldırıldı.']); }}>Kaldır</button>`}
@@ -54,10 +69,10 @@ export function SettingsPage() {
     </div>
 
     <div class="card stack">
-      <h3>🧹 Veriler</h3>
+      <h2><${Icon} name="data" /> Veriler</h2>
       <p class="muted">Kendi setlerin, oyuncu listesi ve ayarlar bu tarayıcıda saklanır.</p>
       <button class="btn ghost" onClick=${() => { if (confirm('Kayıtlı odalar ve oyun ayarları silinsin mi? (Setlerin kalır)')) { ['larrp.hostRoom', 'larrp.localRoom', 'larrp.client', 'larrp.settings'].forEach((k) => store.del(k)); setMsg(['good', 'Temizlendi.']); } }}>Oda ve ayar kayıtlarını temizle</button>
     </div>
-    <p class="muted center small">Larp Games · build yok, sunucu yok, ücretsiz.</p>
+    <p class="muted center small">Larp Games</p>
   </div>`;
 }

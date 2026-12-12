@@ -1,7 +1,61 @@
 // Ortak arayüz bileşenleri
-import { html, useState, useEffect, useRef } from './lib.js';
+import { html, useState, useEffect, useLayoutEffect, useRef } from './lib.js';
 import { clock, fmtTime, loadScript, vibrate } from './core/util.js';
 import { packsFor } from './content/index.js';
+
+// Tek çizgi kalınlığına sahip, yazı boyutuna uyumlu arayüz simgeleri.
+const paths = {
+  game: 'M8 5h8c3.3 0 4.5 2 5.3 6.5l.9 5.1c.6 3.5-2.6 4.1-4.6 2L15 16H9l-2.6 2.6c-2 2.1-5.2 1.5-4.6-2l.9-5.1C3.5 7 4.7 5 8 5ZM6 10.5h4M8 8.5v4m7-1.5h.3m2.4-2h.3',
+  layers: 'm12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5',
+  settings: 'm10 2-.5 2.4-2 .9-2.2-1.2-2.5 4.3L5 10v4l-2.2 1.6 2.5 4.3 2.2-1.2 2 .9L10 22h4l.5-2.4 2-.9 2.2 1.2 2.5-4.3L19 14v-4l2.2-1.6-2.5-4.3-2.2 1.2-2-.9L14 2zM15.4 12a3.4 3.4 0 1 1-6.8 0 3.4 3.4 0 1 1 6.8 0',
+  plus: 'M12 4v16M4 12h16',
+  join: 'M14 3h5q2 0 2 2v14q0 2-2 2h-5M2 12h13m-5-5 5 5-5 5',
+  phone: 'M7.5 2h9A2 2 0 0 1 18.5 4v16a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM11 18.5h2',
+  screen: 'M4 3.5h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM12 17v4m-4 0h8',
+  users: 'M12.5 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM2 20v-1q0-4 4-4h5q4 0 4 4v1M16 4.3a4 4 0 0 1 0 7.4m2 3.5q4 .6 4 4v.8',
+  search: 'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5',
+  grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  info: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 11v5m0-9v.2',
+  back: 'M21 12H3m7-7-7 7 7 7',
+  arrow: 'M3 12h18m-7-7 7 7-7 7',
+  close: 'M5 5l14 14M19 5 5 19',
+  cloud: 'M7 19a5 5 0 1 1 0-10 6.5 6.5 0 0 1 12.6 2A4 4 0 0 1 18 19Z',
+  bolt: 'm14 2-11 12h8l-1 8 11-13h-8z',
+  motion: 'M3 6h6M2 11h3m-1 5h5M12 4l10 8-10 8z',
+  data: 'M4 6a8 3 0 1 1 16 0 8 3 0 1 1-16 0Zm0 0v12a8 3 0 1 0 16 0V6M4 12a8 3 0 1 0 16 0',
+  eye: 'M1.5 12Q12-5 22.5 12 12 29 1.5 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  lock: 'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3m-4 5v2',
+  check: 'm4 12 5 5L20 6',
+  link: 'M9 14l6-6M10 6l2-2a5.6 5.6 0 0 1 8 8l-2 2M14 18l-2 2a5.6 5.6 0 0 1-8-8l2-2',
+};
+
+export function Icon({ name, size = 20 }) {
+  return html`<svg class="ico" aria-hidden="true" width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d=${paths[name]} /></svg>`;
+}
+
+export function TopBar({ title, back = '#/', right, onBack }) {
+  const arrow = html`<${Icon} name="back" />`;
+  return html`<header class="topbar">
+    ${onBack ? html`<button class="icon-btn" aria-label="Geri" onClick=${onBack}>${arrow}</button>`
+      : html`<a class="icon-btn" aria-label="Ana sayfaya dön" href=${back}>${arrow}</a>`}
+    <h1 class="topbar-title">${title}</h1>
+    <div class="topbar-right">${right || html`<img class="mini-mark" src="img/mask.png" alt="Larp Games" />`}</div>
+  </header>`;
+}
+
+// CSS ile aynı tercihi, tuval ve pist gibi JS ile çizilen görünümlerde de izle.
+export function useMotion() {
+  const [media] = useState(() => matchMedia('(prefers-reduced-motion: reduce)'));
+  const [reduce, setReduce] = useState(media.matches);
+  useEffect(() => {
+    const update = e => setReduce(e.matches);
+    if (!media.addEventListener) return;
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, [media]);
+  const mode = document.documentElement.dataset.motion;
+  return mode ? mode === 'on' : !reduce;
+}
 
 export function useTick(ms = 250) {
   const [, set] = useState(0);
@@ -22,7 +76,7 @@ export function Timer({ t, big, label }) {
   const left = timeLeft(t);
   const warn = left < 60000;
   const crit = left < 15000;
-  return html`<div class=${`timer ${big ? 'big' : ''} ${warn ? 'warn' : ''} ${crit ? 'crit' : ''} ${t.running ? '' : 'paused'}`}>
+  return html`<div role="timer" class=${`timer ${big ? 'big' : ''} ${warn ? 'warn' : ''} ${crit ? 'crit' : ''} ${t.running ? '' : 'paused'}`}>
     ${label && html`<span class="timer-label">${label}</span>`}
     <span class="timer-digits">${fmtTime(left)}</span>
     ${!t.running && html`<span class="timer-label">duraklatıldı</span>`}
@@ -38,7 +92,7 @@ export function Reveal({ children, cover = 'Görmek için dokun', open: initial 
     const t = setTimeout(() => setOpen(false), autoHide * 1000);
     return () => clearTimeout(t);
   }, [open, autoHide]);
-  return html`<div class=${`reveal ${open ? 'open' : ''}`} onClick=${() => {
+  return html`<div role="button" tabindex="0" aria-expanded=${open} onKeyDown=${e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }} class=${`reveal ${open ? 'open' : ''}`} onClick=${() => {
       if (!open) {
         vibrate(20);
         onOpen && onOpen();
@@ -48,7 +102,7 @@ export function Reveal({ children, cover = 'Görmek için dokun', open: initial 
     ${open
       ? html`<div class="reveal-inner">${children}<div class="reveal-hint">Gizlemek için dokun${autoHide ? ` · ${autoHide} sn sonra kendiliğinden kapanır` : ''}</div>
           ${autoHide > 0 && html`<div class="reveal-timer" style=${`animation-duration:${autoHide}s`}></div>`}</div>`
-      : html`<div class="reveal-cover"><div class="reveal-eye">👁️</div><div>${cover}</div></div>`}
+      : html`<div class="reveal-cover"><div class="reveal-eye"><${Icon} name="eye" size=${38} /></div><div>${cover}</div></div>`}
   </div>`;
 }
 
@@ -60,7 +114,7 @@ export function PlayerGrid({ players, onPick, disabled = () => false, selected, 
   return html`<div class="pgrid">
     ${players.map((p) => html`<button
         class=${`pbtn ${cur === p.id ? 'sel' : ''} ${p.connected === false ? 'off' : ''}`}
-        disabled=${disabled(p.id)}
+        aria-pressed=${cur === p.id} disabled=${disabled(p.id)}
         onClick=${() => {
           vibrate(15);
           setTapped({ id: p.id, was: selected });
@@ -86,12 +140,20 @@ export function Scoreboard({ scores, title = 'Puan durumu' }) {
 }
 
 export function Modal({ onClose, children, title }) {
-  return html`<div class="modal-bg" onClick=${(e) => e.target === e.currentTarget && onClose()}>
-    <div class="modal">
-      <div class="modal-head"><h3>${title}</h3><button class="icon-btn" onClick=${onClose}>✕</button></div>
+  const ref = useRef();
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return html`<dialog ref=${ref} class="modal" aria-label=${title}
+      onCancel=${e => { e.preventDefault(); onClose(); }}
+      onClick=${e => e.target === e.currentTarget && onClose()}>
+    <div class="modal-content">
+      <div class="modal-head"><h2>${title}</h2><button class="icon-btn" aria-label="Kapat" onClick=${onClose}><${Icon} name="close" /></button></div>
       <div class="modal-body">${children}</div>
     </div>
-  </div>`;
+  </dialog>`;
 }
 
 export function QR({ text, size = 240 }) {
@@ -110,7 +172,7 @@ export function QR({ text, size = 240 }) {
       .catch(() => setErr('QR yüklenemedi (internet yok?)'));
     return () => (dead = true);
   }, [text]);
-  return html`<div class="qr" style=${`width:${size}px;height:${size}px`}>${err ? html`<small>${err}</small>` : html`<div ref=${ref} class="qr-svg"></div>`}</div>`;
+  return html`<div class="qr" role="img" aria-label="Odaya katılım için QR kodu" style=${`width:${size}px;height:${size}px`}>${err ? html`<small>${err}</small>` : html`<div ref=${ref} class="qr-svg"></div>`}</div>`;
 }
 
 const STATUS_TEXT = {
@@ -123,7 +185,7 @@ const STATUS_TEXT = {
 };
 export function NetStatus({ status, detail }) {
   const [t, c] = STATUS_TEXT[status] || [status, 'wait'];
-  return html`<span class=${`net ${c}`} title=${detail || ''}><i></i>${t}</span>`;
+  return html`<span role="status" class=${`net ${c}`} title=${detail || ''}><i></i>${t}</span>`;
 }
 
 // ---- Ayar formu (oyunların şemasından otomatik) ----
@@ -132,14 +194,14 @@ export function SettingsForm({ game, settings, onChange, nPlayers, players = [] 
     ${game.schema.filter((f) => !f.show || f.show(settings, nPlayers)).map((f) => html`<div class="field" key=${f.key}>
       <label>${f.label}${f.help && html`<small>${f.help}</small>`}</label>
       ${f.type === 'packs' && html`<${PackPicker} type=${f.content} value=${settings[f.key] || []} onChange=${(v) => onChange({ [f.key]: v })} />`}
-      ${f.type === 'toggle' && html`<button class=${`toggle ${settings[f.key] ? 'on' : ''}`} onClick=${() => onChange({ [f.key]: !settings[f.key] })}><i></i></button>`}
-      ${f.type === 'select' && html`<div class="seg">
-        ${f.options.map(([v, l]) => html`<button class=${String(settings[f.key]) === String(v) ? 'on' : ''} onClick=${() => onChange({ [f.key]: v })}>${l}</button>`)}
+      ${f.type === 'toggle' && html`<button role="switch" aria-checked=${!!settings[f.key]} aria-label=${f.label} class=${`toggle ${settings[f.key] ? 'on' : ''}`} onClick=${() => onChange({ [f.key]: !settings[f.key] })}><i></i></button>`}
+      ${f.type === 'select' && html`<div class="seg" role="group" aria-label=${f.label}>
+        ${f.options.map(([v, l]) => html`<button aria-pressed=${String(settings[f.key]) === String(v)} class=${String(settings[f.key]) === String(v) ? 'on' : ''} onClick=${() => onChange({ [f.key]: v })}>${l}</button>`)}
       </div>`}
-      ${f.type === 'number' && html`<div class="stepper">
-        <button onClick=${() => onChange({ [f.key]: Math.max(f.min, (+settings[f.key] || 0) - (f.step || 1)) })}>−</button>
+      ${f.type === 'number' && html`<div class="stepper" role="group" aria-label=${f.label}>
+        <button aria-label=${f.label + " azalt"} onClick=${() => onChange({ [f.key]: Math.max(f.min, (+settings[f.key] || 0) - (f.step || 1)) })}>−</button>
         <b>${settings[f.key]}${f.unit ? ' ' + f.unit : ''}</b>
-        <button onClick=${() => onChange({ [f.key]: Math.min(f.max, (+settings[f.key] || 0) + (f.step || 1)) })}>+</button>
+        <button aria-label=${f.label + " artır"} onClick=${() => onChange({ [f.key]: Math.min(f.max, (+settings[f.key] || 0) + (f.step || 1)) })}>+</button>
       </div>`}
       ${f.type === 'custom' && f.render({ settings, onChange, nPlayers, players })}
     </div>`)}
@@ -153,7 +215,7 @@ export function PackPicker({ type, value, onChange }) {
   const count = (p) => (p.items ? p.items.length : p.words ? p.words.kolay.length + p.words.orta.length + p.words.zor.length : p.scenarios ? p.scenarios.length : 0);
   return html`<div class="packs">
     <div class="chips">
-      ${packs.map((p) => html`<button class=${`chip ${value.includes(p.id) ? 'on' : ''}`} onClick=${() => toggle(p.id)} title=${p.desc || ''}>
+      ${packs.map((p) => html`<button aria-pressed=${value.includes(p.id)} class=${`chip ${value.includes(p.id) ? 'on' : ''}`} onClick=${() => toggle(p.id)} title=${p.desc || ''}>
         ${p.emoji || '📦'} ${p.name} <small>${count(p)}</small>${!p.builtin && html`<em>özel</em>`}
       </button>`)}
     </div>
@@ -166,12 +228,18 @@ export function PackPicker({ type, value, onChange }) {
 
 export function Rules({ game }) {
   return html`<div class="rules">
-    ${game.rules.map((r) => (typeof r === 'string' ? html`<p>${r}</p>` : html`<div><h4>${r[0]}</h4><p>${r[1]}</p></div>`))}
+    <div class="rules-cover">
+      <img src=${`img/${game.id}.webp`} alt="" />
+      <div><b><${Icon} name="users" size=${17}/> ${game.min}–${game.max} oyuncu</b>
+        <small>${game.screen ? 'Ortak bilgisayar veya TV gerekir.' : game.noLocal ? 'Her oyuncunun ayrı telefonu olmalı.' : 'Tek telefonla veya ayrı telefonlarla oynanır.'}</small></div>
+    </div>
+    <p class="tagline">${game.tagline}</p>
+    ${game.rules.map((r) => (typeof r === 'string' ? html`<p>${r}</p>` : html`<div><h3>${r[0]}</h3><p>${r[1]}</p></div>`))}
   </div>`;
 }
 
 export function Banner({ kind = 'info', children }) {
-  return html`<div class=${`banner ${kind}`}>${children}</div>`;
+  return html`<div role=${kind === "bad" ? "alert" : "status"} class=${`banner ${kind}`}>${children}</div>`;
 }
 
 export const nameOf = (v, id) => (v.players.find((p) => p.id === id) || {}).name || '?';

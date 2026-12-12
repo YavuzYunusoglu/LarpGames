@@ -1,7 +1,7 @@
 // ÇİZGİ ZİNCİRİ — Yaz → çiz → tahmin et → çiz… Sonunda her zincir ekranda baştan sona oynatılır.
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { shuffle, pick, lockTouch } from '../core/util.js';
-import { Timer, Banner } from '../ui.js';
+import { Timer, Banner, useMotion } from '../ui.js';
 import { isAdmin, timerFor, expired, poolFrom, names, AnswerForm, LookUp, DoneList } from './common.js';
 import { freshOrder, markSeen } from '../content/fresh.js';
 
@@ -282,6 +282,7 @@ export function paint(ctx, strokes, upto = Infinity) {
 }
 
 export function StrokeView({ strokes, animate }) {
+  const motion = useMotion();
   const ref = useRef();
   const sig = (strokes || []).map((s) => s.p.length).join(',');
   useEffect(() => {
@@ -291,7 +292,7 @@ export function StrokeView({ strokes, animate }) {
     cv.width = Math.max(300, r.width * (window.devicePixelRatio || 1));
     cv.height = (cv.width * H) / W;
     const ctx = cv.getContext('2d');
-    if (!animate) return paint(ctx, strokes || []);
+    if (!animate || !motion) return paint(ctx, strokes || []);
     const total = (strokes || []).reduce((a, s) => a + Math.max(1, s.p.length / 2), 0);
     const dur = 2600;
     const t0 = performance.now();
@@ -303,14 +304,15 @@ export function StrokeView({ strokes, animate }) {
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [sig, animate]);
-  return html`<canvas class="drawing" ref=${ref}></canvas>`;
+  }, [sig, animate, motion]);
+  return html`<canvas class="drawing" aria-label="Oyuncu çizimi" ref=${ref}></canvas>`;
 }
 
 function DrawPad({ onSubmit }) {
   const ref = useRef();
   const strokes = useRef([]);
   const cur = useRef(null);
+  const colorNames = ['Siyah', 'Kırmızı', 'Turuncu', 'Sarı', 'Yeşil', 'Mavi', 'Mor', 'Pembe', 'Kahverengi', 'Silgi'];
   const [color, setColor] = useState(COLORS[0]);
   const [size, setSize] = useState(SIZES[0]);
   const [, force] = useState(0);
@@ -352,12 +354,12 @@ function DrawPad({ onSubmit }) {
     cur.current = null;
   };
   return html`<div class="drawpad">
-    <canvas ref=${ref} class="drawing live" onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up} onPointerLeave=${up}></canvas>
-    <div class="palette">${COLORS.map((c) => html`<button class=${`sw ${color === c ? 'on' : ''}`} style=${`--c:${c}`} title=${c === '#ffffff' ? 'Silgi' : ''} onClick=${() => setColor(c)}>${c === '#ffffff' ? '🧽' : ''}</button>`)}</div>
+    <canvas ref=${ref} class="drawing live" aria-label="Çizim alanı" onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up} onPointerLeave=${up}></canvas>
+    <div class="palette">${COLORS.map((c, i) => html`<button aria-pressed=${color === c} aria-label=${colorNames[i]} class=${`sw ${color === c ? 'on' : ''}`} style=${`--c:${c}`} title=${colorNames[i]} onClick=${() => setColor(c)}>${c === '#ffffff' ? '🧽' : ''}</button>`)}</div>
     <div class="row gap-s between">
-      <div class="seg">${SIZES.map((s) => html`<button class=${size === s ? 'on' : ''} onClick=${() => setSize(s)}><i class="dot-size" style=${`width:${s / 2 + 4}px;height:${s / 2 + 4}px`}></i></button>`)}</div>
+      <div class="seg">${SIZES.map((s) => html`<button aria-pressed=${size === s} aria-label=${"Çizgi kalınlığı " + s} class=${size === s ? 'on' : ''} onClick=${() => setSize(s)}><i class="dot-size" style=${`width:${s / 2 + 4}px;height:${s / 2 + 4}px`}></i></button>`)}</div>
       <button class="btn xs ghost" onClick=${() => { strokes.current.pop(); redraw(); force((x) => x + 1); }}>↶ Geri al</button>
-      <button class="btn xs ghost" onClick=${() => { if (confirm('Çizim silinsin mi?')) { strokes.current = []; redraw(); force((x) => x + 1); } }}>🗑</button>
+      <button aria-label="Çizimi sil" class="btn xs ghost" onClick=${() => { if (confirm('Çizim silinsin mi?')) { strokes.current = []; redraw(); force((x) => x + 1); } }}>🗑</button>
     </div>
     <button class="btn primary block big" disabled=${!strokes.current.length} onClick=${() => onSubmit(strokes.current)}>Çizimi gönder ✓</button>
   </div>`;

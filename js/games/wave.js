@@ -326,7 +326,7 @@ function NeedleControl({ v, act }) {
   return html`<div class="stack">
     <${Dial} scale=${v.scale} needles=${[...(v.mode === 'takim' ? v.needles.filter((n) => n.id !== v.me).map((n) => ({ ...n, locked: false, faint: true })) : []), { v: val, color: v.myColor, locked: v.myLocked }]} teamNeedle=${v.teamAvg} />
     ${v.mode === 'takim' && html`<small class="muted center">Beyaz kesikli çizgi = takımın ortalama tahmini (puan buna göre)</small>`}
-    <input type="range" min="0" max="100" value=${val} disabled=${v.myLocked} onInput=${(e) => send(+e.target.value)} class="needle-range" style=${`accent-color:${v.myColor}`} />
+    <input aria-label="Tahmin ibresi" type="range" min="0" max="100" value=${val} disabled=${v.myLocked} onInput=${(e) => send(+e.target.value)} class="needle-range" style=${`accent-color:${v.myColor}`} />
     <div class="row gap center"><button class="btn" disabled=${v.myLocked} onClick=${() => send(Math.max(0, val - 1))}>◀</button><button class="btn" disabled=${v.myLocked} onClick=${() => send(Math.min(100, val + 1))}>▶</button></div>
     <button class=${`btn block big ${v.myLocked ? 'good' : 'primary'}`} onClick=${() => act({ type: 'lock' })}>${v.myLocked ? '🔒 Kilitli (açmak için dokun)' : '🔒 Kilitle'}</button>
     <small class="muted center">Kilitleyen: ${v.lockedCount}/${v.guesserCount}</small>
@@ -336,7 +336,7 @@ function NeedleControl({ v, act }) {
 function ClueForm({ act }) {
   const [t, setT] = useState('');
   return html`<form class="card stack" onSubmit=${(e) => { e.preventDefault(); if (t.trim()) act({ type: 'clue', text: t }); }}>
-    <label>İpucun</label><input class="big-input" maxlength="60" value=${t} onInput=${(e) => setT(e.target.value)} placeholder="ör. çay" />
+    <label for="wave-hint">İpucun</label><input id="wave-hint" class="big-input" maxlength="60" value=${t} onInput=${(e) => setT(e.target.value)} placeholder="ör. çay" />
     <button class="btn primary block" type="submit" disabled=${!t.trim()}>Gönder</button></form>`;
 }
 

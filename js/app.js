@@ -4,7 +4,7 @@ import { Room } from './core/room.js';
 import { Client } from './core/client.js';
 import { store, keepAwake } from './core/util.js';
 import { getFbConfig, joinUrl } from './net/index.js';
-import { QR, NetStatus, SettingsForm, Rules, Modal, Banner } from './ui.js';
+import { Icon, TopBar, QR, NetStatus, SettingsForm, Rules, Modal, Banner } from './ui.js';
 import { PacksPage } from './packs.js';
 import { SettingsPage } from './settings.js';
 
@@ -50,71 +50,98 @@ function App() {
   }
 }
 
-function TopBar({ title, back = '#/', right }) {
-  return html`<header class="topbar">
-    <a class="icon-btn" href=${back}>←</a>
-    <div class="topbar-title">${title}</div>
-    <div class="topbar-right">${right}</div>
-  </header>`;
-}
-
 // ---------- ana sayfa ----------
 function Home() {
   const [code, setCode] = useState('');
+  const [joining, setJoining] = useState(false);
   const [rules, setRules] = useState(null);
+  const [filter, setFilter] = useState('all');
+  const [query, setQuery] = useState('');
   const savedHost = Room.saved('net');
   const savedLocal = Room.saved('local');
   const savedClient = Client.saved();
-  return html`<div class="screen home">
-    <div class="hero">
-      <h1 class="logo"><img src="img/logo.svg" alt="Larp Games" width="800" height="315" /></h1>
-      <p>Arkadaşlarla yüz yüze oynanan gizli rol ve kelime oyunları. Uygulama yok, üyelik yok.</p>
-    </div>
-
-    ${(savedHost || savedClient || (savedLocal && savedLocal.game)) && html`<div class="stack">
-      ${savedHost && html`<div class="resume"><span>🛰️ Açık odan var: <b>${savedHost.code}</b></span>
-        <div class="row gap-s"><a class="btn xs primary" href="#/room">Devam</a><button class="btn xs ghost" onClick=${() => { Room.clearSaved('net'); go('#/'); location.reload(); }}>Kapat</button></div></div>`}
-      ${savedClient && html`<div class="resume"><span>🔗 <b>${savedClient.code}</b> odasına geri dön (${savedClient.name})</span>
-        <div class="row gap-s"><a class="btn xs primary" href=${`#/j/${savedClient.code}?n=${savedClient.net}`}>Bağlan</a><button class="btn xs ghost" onClick=${() => { Client.forget(); location.reload(); }}>Unut</button></div></div>`}
-      ${savedLocal && savedLocal.game && html`<div class="resume"><span>📱 Tek telefon oyunu yarıda kaldı</span><a class="btn xs primary" href="#/local">Devam</a></div>`}
-    </div>`}
-
-    <div class="menu">
-      <a class="menu-btn primary" href="#/host">
-        <span class="mi">🛰️</span><span><b>Oda kur</b><small>Herkes kendi telefonundan katılır (QR ile)</small></span></a>
-      <div class="menu-btn join">
-        <span class="mi">🔗</span>
-        <form class="join-form" onSubmit=${(e) => { e.preventDefault(); if (code.trim().length >= 4) go(`#/j/${code.trim().toUpperCase()}`); }}>
-          <b>Odaya katıl</b>
-          <div class="row gap-s"><input placeholder="KOD" maxlength="4" value=${code} onInput=${(e) => setCode(e.target.value.toUpperCase())} />
-          <button class="btn primary" type="submit">Katıl</button></div>
-        </form>
+  const games = filter === 'screen' ? SCREEN_GAMES : filter === 'phone' ? PHONE_GAMES : GAMES;
+  const fold = text => text.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('ı', 'i');
+  const search = fold(query.trim());
+  const visible = games.filter(g => fold(g.name).includes(search));
+  return html`<div class="home">
+    <header class="mast">
+      <div class="home-width">
+        <a href="#/" class="brand" aria-label="Larp Games ana sayfa">
+          <img src="img/mask.png" width="42" height="42" alt="" />
+          <span>LARP <em>GAMES</em></span>
+        </a>
+        <nav aria-label="Ana menü">
+          <a class="nav-current" href="#/" aria-current="page" onClick=${e => {
+            e.preventDefault();
+            document.getElementById('catalog').focus({ preventScroll: true });
+            document.getElementById('catalog').scrollIntoView();
+          }}><${Icon} name="game" /> Oyunlar</a>
+          <a href="#/packs" aria-label="Oyun setlerim" title="Oyun setlerim"><${Icon} name="layers" /> <span>Oyun setlerim</span></a>
+        </nav>
+        <a class="nav-settings" href="#/settings" aria-label="Ayarlar" title="Ayarlar"><${Icon} name="settings" /> <span>Ayarlar</span></a>
       </div>
-      <a class="menu-btn" href="#/local">
-        <span class="mi">📱</span><span><b>Tek telefon</b><small>Telefon elden ele dolaşır — internet gerekmez</small></span></a>
-    </div>
+    </header>
+    <main class="home-width">
+      <section class="hero">
+        <img class="night" src="img/night.webp" fetchpriority="high" alt="" />
+        <div class="sparks" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => html`<i style=${`left:${(i * 37) % 98}%;bottom:${(i * 23) % 65}%;animation-delay:-${i * .67}s;animation-duration:${4 + i % 5}s`}></i>`)}</div>
+        <div class="hero-copy">
+          <h1>Oyun gecesi<br/><em>başlasın!</em></h1>
+          <p>Gizli roller, kelime oyunları ve bolca blöf.</p>
+          <div class="actions">
+            <a class="btn primary" href="#/host"><${Icon} name="plus" /> Oda kur</a>
+            <button class="btn" onClick=${() => setJoining(true)}><${Icon} name="join" /> Odaya katıl</button>
+            <a class="btn" href="#/local"><${Icon} name="phone" /> Tek telefon</a>
+          </div>
+        </div>
+      </section>
 
-    <h2 class="section-title">📱 Telefon oyunları</h2>
-    <p class="muted section-sub">Herkes kendi telefonundan oynar; bilgisayar/TV moderatör varsa ekranda da her şey büyük görünür. Çoğu tek telefonla da oynanır.</p>
-    <div class="games">${PHONE_GAMES.map((g) => html`<${GameCard} g=${g} onRules=${setRules} />`)}</div>
-    <h2 class="section-title">📺 Ekran oyunları</h2>
-    <p class="muted section-sub">Moderatörün odayı <b>bilgisayar/TV</b> olarak açması gerekir; oyunun bir parçası ortak ekranda durur.</p>
-    <div class="games">${SCREEN_GAMES.map((g) => html`<${GameCard} g=${g} onRules=${setRules} />`)}</div>
-
-    <div class="row gap center foot-links">
-      <a class="btn ghost" href="#/packs">🧩 Oyun setlerim</a>
-      <a class="btn ghost" href="#/settings">⚙️ Ayarlar</a>
-    </div>
-    ${rules && html`<${Modal} title=${`${rules.emoji} ${rules.name}`} onClose=${() => setRules(null)}><${Rules} game=${rules} /><//>`}
+      ${(savedHost || savedClient || (savedLocal && savedLocal.game)) && html`<div class="stack saved-games">
+      ${savedHost && html`<div class="resume"><span>Açık odan var: <b>${savedHost.code}</b></span>
+        <div class="row gap-s"><a class="btn xs primary" href="#/room">Devam</a><button class="btn xs ghost" onClick=${() => { Room.clearSaved('net'); go('#/'); location.reload(); }}>Kapat</button></div></div>`}
+      ${savedClient && html`<div class="resume"><span><b>${savedClient.code}</b> odasına geri dön (${savedClient.name})</span>
+        <div class="row gap-s"><a class="btn xs primary" href=${`#/j/${savedClient.code}?n=${savedClient.net}`}>Bağlan</a><button class="btn xs ghost" onClick=${() => { Client.forget(); location.reload(); }}>Unut</button></div></div>`}
+      ${savedLocal && savedLocal.game && html`<div class="resume"><span>Tek telefon oyunu yarıda kaldı</span><a class="btn xs primary" href="#/local">Devam</a></div>`}
+    </div>`}
+      <section id="catalog" tabindex="-1" aria-label="Oyun kataloğu">
+        <div class="catalog-head">
+          <h2>Oyunlar <small aria-live="polite">${visible.length}</small></h2>
+          <div class="filters" role="group" aria-label="Oyun türü">
+            ${[['all', 'grid', 'Tümü'], ['phone', 'phone', 'Telefon'], ['screen', 'screen', 'Ekran']].map(([k, icon, label]) => html`<button
+              aria-pressed=${filter === k} onClick=${() => setFilter(k)}><${Icon} name=${icon} size=${16} />${label}</button>`)}
+          </div>
+          <label class="game-search"><${Icon} name="search" size=${18} />
+            <input type="search" aria-label="Oyun ara" placeholder="Oyun ara" value=${query} onInput=${e => setQuery(e.target.value)} />
+          </label>
+        </div>
+        ${filter === 'screen' && html`<p class="catalog-tip">Bu oyunlarda odayı bir bilgisayar veya TV üzerinden kurmalısın.</p>`}
+        ${filter === 'phone' && html`<p class="catalog-tip">Herkes kendi telefonundan katılabilir. Kartında tek telefon simgesi olan oyunlarda bir telefonu sırayla kullanabilirsiniz.</p>`}
+        <div class="games" key=${filter}>${visible.map((g, i) => html`<${GameCard} key=${g.id} g=${g} onRules=${setRules} index=${i} />`)}</div>
+        ${!visible.length && html`<div class="empty-games" role="status"><p>Bu aramaya uygun oyun bulunamadı.</p>
+          <button class="btn ghost" onClick=${() => { setQuery(''); setFilter('all'); }}>Tüm oyunları göster</button></div>`}
+      </section>
+    </main>
+    ${joining && html`<${Modal} title="Odaya katıl" onClose=${() => setJoining(false)}>
+      <form class="stack join-form" onSubmit=${e => { e.preventDefault(); if (code.trim().length >= 4) go(`#/j/${code.trim().toUpperCase()}`); }}>
+        <label for="code">4 karakterli oda kodunu gir</label>
+        <input id="code" class="big-input" placeholder="KOD" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" autofocus required pattern="[A-Z0-9]{4}" value=${code} onInput=${e => setCode(e.target.value.toUpperCase())} />
+        <button class="btn primary big" type="submit" disabled=${code.trim().length < 4}>Katıl <${Icon} name="arrow" /></button>
+      </form>
+    <//>`}
+    ${rules && html`<${Modal} title=${rules.name} onClose=${() => setRules(null)}><${Rules} game=${rules} /><//>`}
   </div>`;
 }
 
-function GameCard({ g, onRules }) {
-  return html`<div class="game-card" style=${`--gc:${g.color}`}>
-    <div class="gc-emoji">${g.emoji}</div>
-    <div class="gc-body"><b>${g.name}</b><small>${g.tagline}</small><span class="muted">${g.min}–${g.max} oyuncu${g.noLocal && !g.screen ? ' · tek telefonda yok' : ''}</span></div>
-    <button class="btn xs ghost" onClick=${() => onRules(g)}>Kurallar</button>
-  </div>`;
+function GameCard({ g, onRules, index }) {
+  const mode = g.screen ? 'Ortak ekran' : g.noLocal ? 'Ayrı telefonlar' : 'Tek telefonla da oynanır';
+  return html`<button class="game-card" style=${`--order:${index % 5}`} onClick=${() => onRules(g)}
+      aria-haspopup="dialog" aria-label=${`${g.name}, ${g.min}–${g.max} oyuncu. ${mode}. Kurallar`}>
+    <img src=${`img/${g.id}.webp`} alt="" loading=${index < 5 ? 'eager' : 'lazy'} />
+    <span class="device" title=${mode}><${Icon} name=${g.screen ? 'screen' : g.noLocal ? 'users' : 'phone'} size=${16} /></span>
+    <span class="game-copy"><b>${g.name}</b><small><${Icon} name="users" size=${15} /> ${g.min}–${g.max} oyuncu</small></span>
+    <span class="rule-icon"><${Icon} name="info" size=${19} /></span>
+  </button>`;
 }
 
 // ---------- oda kurma ----------
@@ -139,35 +166,36 @@ function HostSetup() {
     go('#/room');
   };
 
-  return html`<div class="screen">
+  return html`<div class="screen host-setup">
     <${TopBar} title="Oda kur" />
     ${existing && html`<${Banner} kind="warn">Zaten açık bir odan var (${existing.code}). <a href="#/room">Ona dön</a> ya da yenisini kur (eskisi kapanır).<//>`}
-    <h2>Moderatör hangi cihaz?</h2>
+    <h2>Hangi cihazdan yöneteceksin?</h2>
     <div class="choice">
-      <button class=${`choice-card ${device === 'screen' ? 'on' : ''}`} onClick=${() => setDevice('screen')}>
-        <span class="ci">💻</span><b>Bilgisayar / TV</b>
-        <small>Ortak ekran olur: QR, süre, oylama durumu büyük görünür. <u>Oyuncu sayılmaz.</u> 📺 Ekran oyunları sadece bu modda açılır.</small>
+      <button aria-pressed=${device === 'screen'} class=${`choice-card ${device === 'screen' ? 'on' : ''}`} onClick=${() => setDevice('screen')}>
+        <span class="ci"><${Icon} name="screen" size=${26} /></span><b>Bilgisayar / TV</b>
+        <small>QR kodu, süre ve oylar ortak ekranda görünür. Bu cihaz oyuncu sayılmaz. Ekran oyunlarını da açabilirsin.</small>
       </button>
-      <button class=${`choice-card ${device === 'player' ? 'on' : ''}`} onClick=${() => setDevice('player')}>
-        <span class="ci">📱</span><b>Telefon</b>
-        <small>Bu telefon hem odayı yönetir hem de <u>oyuncu olarak oynar</u>.</small>
+      <button aria-pressed=${device === 'player'} class=${`choice-card ${device === 'player' ? 'on' : ''}`} onClick=${() => setDevice('player')}>
+        <span class="ci"><${Icon} name="phone" size=${26} /></span><b>Telefon</b>
+        <small>Bu telefondan hem oyuna katılır hem de odayı yönetirsin.</small>
       </button>
     </div>
-    ${device === 'player' && html`<div class="field"><label>Adın</label><input value=${name} maxlength="18" onInput=${(e) => setName(e.target.value)} placeholder="Adın" /></div>`}
+    ${device === 'player' && html`<div class="field"><label for="host-name">Adın</label><input id="host-name" value=${name} maxlength="18" onInput=${(e) => setName(e.target.value)} placeholder="Adın" /></div>`}
 
     ${device && html`
       <h2>Bağlantı yöntemi</h2>
       <div class="choice">
-        <button class=${`choice-card ${net === 'p2p' ? 'on' : ''}`} onClick=${() => setNet('p2p')}>
-          <span class="ci">⚡</span><b>Doğrudan (P2P)</b>
-          <small>Kurulum yok. Telefonlar bu cihaza doğrudan bağlanır. Aynı Wi-Fi'da en sağlamı.</small>
+        <button aria-pressed=${net === 'p2p'} class=${`choice-card ${net === 'p2p' ? 'on' : ''}`} onClick=${() => setNet('p2p')}>
+          <span class="ci"><${Icon} name="bolt" size=${26} /></span><b>Doğrudan (P2P)</b>
+          <small>Telefonlar doğrudan bu cihaza bağlanır. Aynı Wi-Fi ağında daha iyi çalışır.</small>
         </button>
-        <button class=${`choice-card ${net === 'fb' ? 'on' : ''}`} disabled=${!fb} onClick=${() => setNet('fb')}>
-          <span class="ci">☁️</span><b>Bulut (Firebase)</b>
-          <small>${fb ? 'Her ağda çalışır (mobil veri dahil).' : html`Kurulmamış. <a href="#/settings">Ayarlar</a>'dan bir kez kurulur.`}</small>
+        <button aria-pressed=${net === 'fb'} class=${`choice-card ${net === 'fb' ? 'on' : ''}`} disabled=${!fb} onClick=${() => setNet('fb')}>
+          <span class="ci"><${Icon} name="cloud" size=${26} /></span><b>Bulut (Firebase)</b>
+          <small>${fb ? 'Her ağda çalışır (mobil veri dahil).' : 'Ayarlar’dan etkinleştirebilirsin.'}</small>
         </button>
       </div>
-      <button class="btn primary block big" onClick=${create}>Odayı aç →</button>
+      ${!fb && html`<a class="setup-link" href="#/settings">Bulut bağlantısını ayarla</a>`}
+      <button class="btn primary block big" onClick=${create}>Odayı aç <${Icon} name="arrow" /></button>
       <p class="muted center">Bağlantıda sorun olursa oyun sırasında tek tuşla “Tek telefon” moduna geçebilirsin.</p>`}
   </div>`;
 }
@@ -231,7 +259,7 @@ function HostRoomPage() {
   const cur = tabs.some(([k]) => k === tab) ? tab : inGame ? 'me' : 'room';
   return html`<div class="screen" style=${`--gc:${(inGame ? G : getGame(r.gameId)).color}`}>
     <${TopBar} title=${`Oda ${r.code}`} right=${html`${right}<button class="btn xs ghost" onClick=${closeRoom}>Kapat</button>`} />
-    <div class="tabs">${tabs.map(([k, l]) => html`<button class=${cur === k ? 'on' : ''} onClick=${() => setTab(k)}>${l}</button>`)}</div>
+    <div class="tabs">${tabs.map(([k, l]) => html`<button aria-pressed=${cur === k} class=${cur === k ? 'on' : ''} onClick=${() => setTab(k)}>${l}</button>`)}</div>
     ${!inGame && cur === 'room' && html`<${JoinPanel} r=${r} /><${PlayersPanel} r=${r} />`}
     ${!inGame && cur === 'me' && html`<${LobbyPanel} r=${r} />`}
     ${inGame && cur === 'me' && html`
@@ -261,15 +289,15 @@ function JoinPanel({ r, small }) {
   const qrSize = small ? 140 : r.hostMode === 'screen' ? 300 : 220;
   return html`<div class="card join-panel">
     <div class="center">
-      <div onClick=${() => setBig(true)} style="cursor:zoom-in;display:inline-block"><${QR} text=${url} size=${qrSize} /></div>
+      <button class="qr-zoom" aria-label="QR kodunu büyüt" onClick=${() => setBig(true)}><${QR} text=${url} size=${qrSize} /></button>
       <div class="room-code">${r.code}</div>
       <small class="muted">Kamerayla QR'ı okut ya da siteye girip kodu yaz</small>
       <div class="row gap-s center mt">
-        <button class="btn xs ghost" onClick=${() => { navigator.clipboard && navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>${copied ? '✓ Kopyalandı' : '🔗 Linki kopyala'}</button>
+        <button class="btn xs ghost" onClick=${() => { navigator.clipboard && navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500); }}><${Icon} name=${copied ? "check" : "link"} size=${16} /> ${copied ? "Kopyalandı" : "Linki kopyala"}</button>
         ${navigator.share && html`<button class="btn xs ghost" onClick=${() => navigator.share({ title: 'Larp Games', text: `Odaya katıl: ${r.code}`, url }).catch(() => {})}>Paylaş</button>`}
       </div>
     </div>
-    ${big && html`<div class="qr-full" onClick=${() => setBig(false)}><${QR} text=${url} size=${Math.min(innerWidth, innerHeight) - 60} /><div class="room-code">${r.code}</div></div>`}
+    ${big && html`<${Modal} title=${"Oda " + r.code} onClose=${() => setBig(false)}><div class="qr-full"><${QR} text=${url} size=${Math.min(innerWidth, innerHeight) - 60} /><div class="room-code">${r.code}</div></div><//>`}
   </div>`;
 }
 
@@ -284,22 +312,22 @@ function PlayersPanel({ r, local }) {
   };
   const count = r.players.length;
   return html`<div class="card">
-    <h3>Oyuncular <small>(${count})</small></h3>
+    <h3><${Icon} name="users" /> Oyuncular <small>(${count})</small></h3>
     ${!count && html`<p class="muted">${local ? 'Oyuncu ekle.' : 'Henüz kimse katılmadı. QR’ı okutsunlar.'}</p>`}
     <div class="plist">
       ${r.players.map((p, i) => html`<div class=${`prow ${p.connected || local ? '' : 'off'}`}>
         ${!local && html`<i class=${`dot ${p.connected ? 'on' : ''}`}></i>`}
         <span class="pname">${p.name}${p.id === r.hostPid ? ' 👑' : ''}${p.id === r.modPid ? html` <small class="tag">⭐ moderatör</small>` : ''}${r.game && !r.inGame(p.id) ? html` <small class="muted">(izleyici)</small>` : ''}</span>
         <span class="pact">
-          ${!local && p.id !== r.hostPid && html`<button class="icon-btn" title=${r.modPid === p.id ? 'Moderatörlüğü al' : 'Moderatör yap: ayarları yapar, oyunu başlatır, turları geçer'} onClick=${() => r.setMod(p.id)}>${r.modPid === p.id ? '⭐' : '☆'}</button>`}
-          <button class="icon-btn" title="Yukarı" disabled=${i === 0} onClick=${() => r.move(p.id, -1)}>↑</button>
-          <button class="icon-btn" title="Yeniden adlandır" onClick=${() => { const n = prompt('Yeni ad', p.name); if (n) r.rename(p.id, n); }}>✎</button>
-          ${p.id !== r.hostPid && html`<button class="icon-btn" title="Çıkar" onClick=${() => confirm(`${p.name} çıkarılsın mı?`) && (r.kick(p.id), local && store.set('larrp.localNames', r.players.map((x) => x.name)))}>✕</button>`}
+          ${!local && p.id !== r.hostPid && html`<button class="icon-btn" aria-label=${p.name + (r.modPid === p.id ? " için moderatörlüğü kaldır" : " adlı oyuncuyu moderatör yap")} title=${r.modPid === p.id ? 'Moderatörlüğü al' : 'Moderatör yap: ayarları yapar, oyunu başlatır, turları geçer'} onClick=${() => r.setMod(p.id)}>${r.modPid === p.id ? '⭐' : '☆'}</button>`}
+          <button class="icon-btn" title="Yukarı" aria-label=${p.name + " adlı oyuncuyu yukarı taşı"} disabled=${i === 0} onClick=${() => r.move(p.id, -1)}>↑</button>
+          <button class="icon-btn" title="Yeniden adlandır" aria-label=${p.name + " adını değiştir"} onClick=${() => { const n = prompt('Yeni ad', p.name); if (n) r.rename(p.id, n); }}>✎</button>
+          ${p.id !== r.hostPid && html`<button class="icon-btn" title="Çıkar" aria-label=${p.name + " adlı oyuncuyu çıkar"} onClick=${() => confirm(`${p.name} çıkarılsın mı?`) && (r.kick(p.id), local && store.set('larrp.localNames', r.players.map((x) => x.name)))}>✕</button>`}
         </span>
       </div>`)}
     </div>
     ${!local && count > 0 && html`<small class="muted">☆ ile bir oyuncuyu moderatör yapabilirsin: kendi telefonundan ayarları değiştirir, oyunu başlatır ve turları geçer.</small>`}
-    ${local && html`<form class="row gap-s mt" onSubmit=${add}><input placeholder="Oyuncu adı" maxlength="18" value=${name} onInput=${(e) => setName(e.target.value)} /><button class="btn primary" type="submit">Ekle</button></form>`}
+    ${local && html`<form class="row gap-s mt" onSubmit=${add}><input aria-label="Oyuncu adı" placeholder="Oyuncu adı" maxlength="18" value=${name} onInput=${(e) => setName(e.target.value)} /><button class="btn primary" type="submit"><${Icon} name="plus" size=${17} /> Ekle</button></form>`}
     ${!local && r.status !== 'online' && r.status !== 'connecting' && html`<${Banner} kind="warn">Bağlantı sorunu varsa: aynı Wi-Fi'a bağlanın veya Ayarlar'dan Firebase'i kurun. Tek telefon modu her zaman çalışır.<//>`}
   </div>`;
 }
@@ -325,28 +353,28 @@ function LobbyCore({ gameId, settings, players, local, screenOk, err, onSelect, 
   const [rules, setRules] = useState(false);
   const G = getGame(gameId);
   const n = players.length;
-  const pickBtn = (g, off) => html`<button class=${`gp ${gameId === g.id ? 'on' : ''} ${off ? 'locked' : ''}`} style=${`--gc:${g.color}`}
+  const pickBtn = (g, off) => html`<button aria-pressed=${gameId === g.id} class=${`gp ${gameId === g.id ? 'on' : ''} ${off ? 'locked' : ''}`} style=${`--gc:${g.color}`}
     title=${off ? 'Bu oyun için odayı bilgisayar/TV moderatörle kur' : ''}
     onClick=${() => onSelect(g.id)}>
-    <span>${g.emoji}</span><b>${g.name}</b><small>${off ? '🔒 ekran gerekir' : `${g.min}–${g.max} kişi`}</small>
+    <img src=${`img/${g.id}.webp`} alt="" /><b>${g.name}</b><small>${off ? '🔒 ekran gerekir' : `${g.min}–${g.max} kişi`}</small>
   </button>`;
   return html`<div class="stack">
     <div class="card">
-      <h3>Oyun seç</h3>
-      <small class="muted">📱 Telefon oyunları</small>
+      <h3><${Icon} name="game" /> Oyun seç</h3>
+      <small class="muted">Telefon oyunları</small>
       <div class="game-pick">${PHONE_GAMES.filter((g) => !(local && g.noLocal)).map((g) => pickBtn(g, false))}</div>
-      ${!local && html`<small class="muted">📺 Ekran oyunları${screenOk ? '' : ' — sadece bilgisayar/TV moderatörle'}</small>
+      ${!local && html`<small class="muted">Ekran oyunları${screenOk ? '' : ' — sadece bilgisayar/TV moderatörle'}</small>
       <div class="game-pick">${SCREEN_GAMES.map((g) => pickBtn(g, !screenOk))}</div>`}
       <p class="muted">${G.tagline} <button class="btn xs ghost" onClick=${() => setRules(true)}>Kurallar</button></p>
     </div>
     <div class="card">
-      <h3>${G.emoji} Ayarlar</h3>
+      <h3><${Icon} name="settings" /> ${G.name} ayarları</h3>
       <${SettingsForm} game=${G} settings=${settings} nPlayers=${n} players=${players} onChange=${onSettings} />
     </div>
     ${err && html`<${Banner} kind="bad">${err}<//>`}
     <button class="btn primary block big" onClick=${onStart}>▶ ${G.name} başlat (${n} oyuncu)</button>
     ${offNote && html`<p class="muted center">Bağlı olmayan oyuncular bu oyuna dahil edilmez.</p>`}
-    ${rules && html`<${Modal} title=${`${G.emoji} ${G.name}`} onClose=${() => setRules(false)}><${Rules} game=${G} /><//>`}
+    ${rules && html`<${Modal} title=${G.name} onClose=${() => setRules(false)}><${Rules} game=${G} /><//>`}
   </div>`;
 }
 
@@ -362,14 +390,14 @@ function LocalPlay({ r, footer }) {
   if (priv) {
     const v = r.viewFor(priv.pid);
     return html`<div class="private">
-      <div class="private-head">🔒 ${priv.anon ? 'Gizli ekran' : `${N(priv.pid)} — sadece sen bak`}</div>
+      <div class="private-head"><${Icon} name="lock" size=${18} /> ${priv.anon ? 'Gizli ekran' : `${N(priv.pid)} — sadece sen bak`}</div>
       ${v.g ? html`<${G.PlayerScreen} v=${{ ...v.g, me: priv.pid }} act=${(a) => r.act(priv.pid, a)} />` : html`<p>Bu oyuncu oyunda değil.</p>`}
       <button class="btn primary block big sticky-bottom" onClick=${() => setPriv(null)}>✓ Bitti — gizle ve telefonu bırak</button>
     </div>`;
   }
   if (hand) {
     return html`<div class="handoff">
-      <div class="handoff-icon">🤲</div>
+      <div class="handoff-icon"><${Icon} name="phone" size=${55}/></div>
       <h2>${hand.anon ? hand.label || 'Telefonu sıradaki kişiye ver' : html`Telefonu <b>${N(hand.pid)}</b> alsın`}</h2>
       ${hand.label && !hand.anon && html`<p>${hand.label}</p>`}
       ${hand.note && html`<p class="muted">${hand.note}</p>`}
@@ -386,7 +414,7 @@ function LocalPlay({ r, footer }) {
     </div>`}
     <${G.TableScreen} v=${r.tableView()} act=${(a) => r.act('host', a)} local=${true} />
     <div class="card">
-      <button class="row between full plain" onClick=${() => setPeek(!peek)}><b>👁️ Kendi ekranına tekrar bak</b><span>${peek ? '▲' : '▼'}</span></button>
+      <button class="row between full plain" aria-expanded=${peek} onClick=${() => setPeek(!peek)}><b><${Icon} name="eye" size=${18} /> Kendi ekranına tekrar bak</b><span>${peek ? '▲' : '▼'}</span></button>
       ${peek && html`<div class="pgrid mt">${r.game.state.players.map((pid) => html`<button class="pbtn" onClick=${() => setHand({ pid })}>${N(pid)}</button>`)}</div>`}
     </div>
     ${footer}
@@ -410,11 +438,11 @@ function LocalPage() {
     return () => { keepAwake.want = false; keepAwake(false); };
   }, []);
   const G = r.G;
-  return html`<div class="screen" style=${`--gc:${G.color}`}>
-    <${TopBar} title=${r.game ? `${G.emoji} ${G.name}` : '📱 Tek telefon'} />
+  return html`<div class=${r.game ? 'screen' : 'screen local-setup'} style=${`--gc:${G.color}`}>
+    <${TopBar} title=${r.game ? G.name : 'Tek telefon'} />
     ${r.game
       ? html`<${LocalPlay} r=${r} footer=${html`<div class="card"><button class="btn danger block" onClick=${() => confirm('Oyun bitirilip lobiye dönülsün mü?') && r.endGame()}>⏹ Oyunu bitir</button></div>`} />`
-      : html`<${PlayersPanel} r=${r} local /><${LobbyPanel} r=${r} local />`}
+      : html`<div class="local-grid"><${PlayersPanel} r=${r} local /><${LobbyPanel} r=${r} local /></div>`}
   </div>`;
 }
 
@@ -442,8 +470,8 @@ function JoinPage({ code, net }) {
     <${TopBar} title=${`Oda ${code}`} />
     <form class="card stack" onSubmit=${(e) => { e.preventDefault(); if (name.trim()) connect(name.trim().slice(0, 18)); }}>
       <h2>Odaya katıl</h2>
-      <label>Adın</label>
-      <input class="big-input" value=${name} maxlength="18" autofocus onInput=${(e) => setName(e.target.value)} placeholder="Adın" />
+      <label for="join-name">Adın</label>
+      <input id="join-name" class="big-input" value=${name} maxlength="18" autofocus onInput=${(e) => setName(e.target.value)} placeholder="Adın" />
       <button class="btn primary block big" type="submit" disabled=${!name.trim()}>Katıl →</button>
       <small class="muted">${net === 'fb' ? 'Bulut bağlantısı kullanılıyor.' : 'Moderatörün cihazına doğrudan bağlanılacak. Aynı Wi-Fi ağında olmak bağlantıyı kolaylaştırır.'}</small>
     </form>
@@ -523,7 +551,7 @@ function ModGame({ v, c, G }) {
   const cur = v.spectator ? 'table' : tab;
   const hostAct = (a) => c.mod('act', { a });
   return html`<div class="stack">
-    ${!v.spectator && html`<div class="tabs"><button class=${cur === 'me' ? 'on' : ''} onClick=${() => setTab('me')}>🎴 Ben</button><button class=${cur === 'table' ? 'on' : ''} onClick=${() => setTab('table')}>🧭 Masa (moderatör)</button></div>`}
+    ${!v.spectator && html`<div class="tabs"><button aria-pressed=${cur === 'me'} class=${cur === 'me' ? 'on' : ''} onClick=${() => setTab('me')}>🎴 Ben</button><button aria-pressed=${cur === 'table'} class=${cur === 'table' ? 'on' : ''} onClick=${() => setTab('table')}>🧭 Masa (moderatör)</button></div>`}
     ${cur === 'me' && html`<${G.PlayerScreen} v=${{ ...v.g, me: v.me }} act=${(a) => c.act(a)} />
       <button class="btn ghost block mt" onClick=${() => setTab('table')}>🧭 Moderatör kontrolleri (Masa)</button>`}
     ${cur === 'table' && v.table && html`<${G.TableScreen} v=${v.table} act=${hostAct} local=${false} />
@@ -540,21 +568,17 @@ function ClientLobby({ v }) {
       <h2>Odadasın!</h2>
       <p>Moderatör oyunu başlatınca ekranın kendiliğinden değişecek.</p>
     </div>
-    <div class="game-card" style=${`--gc:${G.color}`}>
-      <div class="gc-emoji">${G.emoji}</div>
+    <div class="card selected-game" style=${`--gc:${G.color}`}>
+      <img class="tab-art" alt="" src=${`img/${G.id}.webp`} />
       <div class="gc-body"><b>Seçili oyun: ${G.name}</b><small>${G.tagline}</small></div>
       <button class="btn xs ghost" onClick=${() => setRules(true)}>Kurallar</button>
     </div>
     <div class="card"><h3>Oyuncular (${v.players.length})</h3>
       <div class="chips">${v.players.map((p) => html`<span class=${`chip static ${p.id === v.me ? 'on' : ''} ${p.connected ? '' : 'off'}`}>${p.name}${p.host ? ' 👑' : ''}${p.mod ? ' ⭐' : ''}</span>`)}</div>
     </div>
-    ${rules && html`<${Modal} title=${`${G.emoji} ${G.name}`} onClose=${() => setRules(false)}><${Rules} game=${G} /><//>`}
+    ${rules && html`<${Modal} title=${G.name} onClose=${() => setRules(false)}><${Rules} game=${G} /><//>`}
   </div>`;
 }
-
-// iOS: iki parmakla sayfa yakınlaştırmayı kapat (oyunlarda yanlışlıkla tetikleniyor)
-document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
-document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
 
 render(html`<${App} />`, document.getElementById('app'));
 

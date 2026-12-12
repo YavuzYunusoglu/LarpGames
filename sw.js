@@ -1,8 +1,12 @@
 // Çevrimdışı destek: tek telefon modu internetsiz çalışsın diye dosyaları önbelleğe alır.
 // Site dosyaları için önce ağ (güncel sürüm), sürümlü CDN dosyaları için önce önbellek.
-const CACHE = 'larp-v12';
+const CACHE = 'larp-night-v1';
 const CORE = [
   './', 'index.html', 'img/logo.svg', 'css/style.css', 'css/screen.css', 'icon.svg', 'manifest.webmanifest', 'config.js',
+  'img/mask.png', 'img/icon-180.png', 'img/icon-192.png', 'img/icon-512.png', 'img/night.webp', 'img/cards.webp',
+  'img/spy.webp', 'img/wolf.webp', 'img/clue.webp', 'img/tabu.webp', 'img/agents.webp', 'img/mime.webp',
+  'img/fake.webp', 'img/herd.webp', 'img/fib.webp', 'img/who.webp', 'img/stock.webp', 'img/draw.webp',
+  'img/quip.webp', 'img/clash.webp', 'img/wave.webp', 'img/bomb.webp', 'img/derby.webp',
   'js/app.js', 'js/lib.js', 'js/ui.js', 'js/packs.js', 'js/settings.js',
   'js/core/util.js', 'js/core/room.js', 'js/core/client.js',
   'js/net/index.js', 'js/net/p2p.js',

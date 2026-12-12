@@ -218,9 +218,9 @@ function Groups({ v, admin, act }) {
   return html`<div class="herd-groups">
     ${v.groups.map((g) => html`<div class=${`herd-group ${g.herd ? 'herd' : ''} ${g.members.length === 1 ? 'alone' : ''} ${sel === g.id ? 'sel' : ''}`} onClick=${() => click(g)}>
       <div class="hg-count">${g.members.length === 1 ? '🐑‍⬛' : '🐑'.repeat(Math.min(g.members.length, 6))}${g.members.length > 6 ? ` ×${g.members.length}` : ''}</div>
-      <div class="hg-text">${trUpper(g.text)}</div>
+      ${admin ? html`<button class="plain hg-text" aria-pressed=${sel === g.id}>${trUpper(g.text)}</button>` : html`<div class="hg-text">${trUpper(g.text)}</div>`}
       <div class="hg-members">${g.members.map((m) => html`<span class="chip static">${m.name}${m.text !== g.text ? html` <small>(${m.text})</small>` : ''}
-        ${admin && g.members.length > 1 && html`<button class="mini-x" title="Gruptan ayır" onClick=${(e) => { e.stopPropagation(); act({ type: 'split', pid: m.id }); }}>✕</button>`}</span>`)}</div>
+        ${admin && g.members.length > 1 && html`<button class="mini-x" aria-label=${m.name + " adlı oyuncuyu gruptan ayır"} title="Gruptan ayır" onClick=${(e) => { e.stopPropagation(); act({ type: 'split', pid: m.id }); }}>✕</button>`}</span>`)}</div>
     </div>`)}
   </div>
   ${admin && html`<small class="muted">${sel ? 'Şimdi birleştirilecek grubu seç (iptal için aynı gruba dokun).' : 'Aynı sayılması gereken grupları birleştirmek için önce birine, sonra diğerine dokun.'}</small>`}`;

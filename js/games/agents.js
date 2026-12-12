@@ -539,10 +539,10 @@ function Dossier({ v, act }) {
   const [open, setOpen] = useState(false);
   if (!v.log.length) return null;
   return html`<div class=${`card dossier ${v.unseen ? 'new' : ''}`}>
-    <div class="row between" onClick=${() => { setOpen(!open); if (v.unseen) act({ type: 'seenLog' }); }}>
-      <h3>🗃️ İstihbarat dosyan ${v.unseen ? html`<span class="badge">${v.unseen} yeni</span>` : ''}</h3>
+    <button class="row between plain full" aria-expanded=${open || v.unseen > 0} onClick=${() => { setOpen(!open); if (v.unseen) act({ type: 'seenLog' }); }}>
+      <b>🗃️ İstihbarat dosyan ${v.unseen ? html`<span class="badge">${v.unseen} yeni</span>` : ''}</b>
       <span>${open || v.unseen ? '▲' : '▼'}</span>
-    </div>
+    </button>
     ${(open || v.unseen > 0) && html`<div class="intel">
       ${v.log.map((l) => html`<div class=${`intel-item k-${l.kind} ${l.seen ? '' : 'fresh'}`}><small>Tur ${l.r}</small> ${l.text}</div>`)}
       ${v.unseen > 0 && html`<button class="btn xs ghost" onClick=${() => act({ type: 'seenLog' })}>Okudum</button>`}
@@ -560,11 +560,11 @@ function ChiefPanel({ v, act }) {
     <h3>🎖️ Operasyon şefi sensin</h3>
     <p>${v.need} kartı ${v.need} farklı kişiye ver, kalanı yak. Kendine veremezsin. Kimin neyi aldığı herkese duyurulacak.</p>
     ${v.hand.map((c) => html`<div class=${`opcard ${sel === c.id ? 'sel' : ''} ${map[c.id] === 'burn' ? 'burned' : ''}`}>
-      <div class="opcard-head" onClick=${() => setSel(sel === c.id ? null : c.id)}>
+      <button class="opcard-head" aria-expanded=${sel === c.id} onClick=${() => setSel(sel === c.id ? null : c.id)}>
         <span class="opicon">${c.icon}</span>
-        <div><b>${c.name}</b><small>“${c.title}”</small></div>
+        <span class="op-name"><b>${c.name}</b><small>“${c.title}”</small></span>
         <span class="to">${map[c.id] === 'burn' ? '🔥 yakılacak' : map[c.id] ? '→ ' + v.players.find((p) => p.id === map[c.id]).name : 'seç'}</span>
-      </div>
+      </button>
       ${sel === c.id && html`<div class="opcard-body">
         <small>${c.desc}</small>
         <${PlayerGrid} players=${others} selected=${map[c.id]}

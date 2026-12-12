@@ -1,7 +1,7 @@
 // SALLAMA DERBİSİ — Telefonlar kumanda olur; salladıkça (ya da dokundukça) ekrandaki yarışçın koşar.
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { shuffle, pick, vibrate } from '../core/util.js';
-import { Banner } from '../ui.js';
+import { Banner, useMotion } from '../ui.js';
 import { isAdmin, names, zeros, ranked, Podium, DoneList } from './common.js';
 
 const THEMES = {
@@ -201,11 +201,13 @@ export default game;
 
 // Pist: konumlar sunucudan geldikçe ekranda 60 fps ile yumuşakça kayar
 function Track({ lanes, flip, racing, compact, me }) {
+  const motion = useMotion();
   const ref = useRef();
   const target = useRef({});
   const cur = useRef({});
   for (const l of lanes) target.current[l.id] = l.pos;
   useEffect(() => {
+    if (!motion) return;
     let raf;
     const loop = () => {
       const root = ref.current;
@@ -223,12 +225,12 @@ function Track({ lanes, flip, racing, compact, me }) {
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [motion]);
   return html`<div class=${`track ${compact ? 'compact' : ''}`} ref=${ref}>
     ${lanes.map((l) => html`<div class=${`lane ${l.id === me ? 'me' : ''}`} key=${l.id}>
       <span class="lane-name">${l.name}</span>
       <div class="lane-run">
-        <div class="runner" data-rid=${l.id}><span class=${racing && !l.place ? 'bob' : ''}><span class=${`racer ${flip ? 'flip' : ''}`}>${l.racer}</span></span></div>
+        <div class="runner" data-rid=${l.id} style=${motion ? undefined : `--p:${l.pos || 0}`}><span class=${racing && !l.place ? 'bob' : ''}><span class=${`racer ${flip ? 'flip' : ''}`}>${l.racer}</span></span></div>
         ${l.place > 0 && html`<span class="place">${l.place}.</span>`}
       </div>
     </div>`)}
