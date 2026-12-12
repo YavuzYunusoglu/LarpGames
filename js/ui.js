@@ -193,7 +193,7 @@ export function SettingsForm({ game, settings, onChange, nPlayers, players = [] 
   return html`<div class="settings">
     ${game.schema.filter((f) => !f.show || f.show(settings, nPlayers)).map((f) => html`<div class="field" key=${f.key}>
       <label>${f.label}${f.help && html`<small>${f.help}</small>`}</label>
-      ${f.type === 'packs' && html`<${PackPicker} type=${f.content} value=${settings[f.key] || []} onChange=${(v) => onChange({ [f.key]: v })} />`}
+      ${f.type === 'packs' && html`<${PackPicker} type=${f.content} value=${settings[f.key] || []} disabled=${f.disabled && f.disabled(settings)} onChange=${(v) => onChange({ [f.key]: v })} />`}
       ${f.type === 'toggle' && html`<button role="switch" aria-checked=${!!settings[f.key]} aria-label=${f.label} class=${`toggle ${settings[f.key] ? 'on' : ''}`} onClick=${() => onChange({ [f.key]: !settings[f.key] })}><i></i></button>`}
       ${f.type === 'select' && html`<div class="seg" role="group" aria-label=${f.label}>
         ${f.options.map(([v, l]) => html`<button aria-pressed=${String(settings[f.key]) === String(v)} class=${String(settings[f.key]) === String(v) ? 'on' : ''} onClick=${() => onChange({ [f.key]: v })}>${l}</button>`)}
@@ -208,19 +208,23 @@ export function SettingsForm({ game, settings, onChange, nPlayers, players = [] 
   </div>`;
 }
 
-export function PackPicker({ type, value, onChange }) {
+// disabled: (pack) => true ise o set seçilemez (seçim saklanır, ayar değişince geri gelir)
+export function PackPicker({ type, value, onChange, disabled }) {
   const packs = packsFor(type);
-  const all = packs.length && packs.every((p) => value.includes(p.id));
+  const off = (p) => !!(disabled && disabled(p));
+  const usable = packs.filter((p) => !off(p));
+  const all = usable.length && usable.every((p) => value.includes(p.id));
   const toggle = (id) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
+  const selectAll = () => onChange(all ? value.filter((id) => !usable.some((p) => p.id === id)) : [...new Set([...value, ...usable.map((p) => p.id)])]);
   const count = (p) => (p.items ? p.items.length : p.words ? p.words.kolay.length + p.words.orta.length + p.words.zor.length : p.scenarios ? p.scenarios.length : 0);
   return html`<div class="packs">
     <div class="chips">
-      ${packs.map((p) => html`<button aria-pressed=${value.includes(p.id)} class=${`chip ${value.includes(p.id) ? 'on' : ''}`} onClick=${() => toggle(p.id)} title=${p.desc || ''}>
+      ${packs.map((p) => html`<button aria-pressed=${!off(p) && value.includes(p.id)} disabled=${off(p)} class=${`chip ${off(p) ? 'off' : value.includes(p.id) ? 'on' : ''}`} onClick=${() => toggle(p.id)} title=${p.desc || ''}>
         ${p.emoji || '📦'} ${p.name} <small>${count(p)}</small>${!p.builtin && html`<em>özel</em>`}
       </button>`)}
     </div>
     <div class="row gap-s">
-      <button class="btn xs ghost" onClick=${() => onChange(all ? [] : packs.map((p) => p.id))}>${all ? 'Hiçbiri' : 'Hepsini seç'}</button>
+      <button class="btn xs ghost" onClick=${selectAll}>${all ? 'Hiçbiri' : 'Hepsini seç'}</button>
       <a class="btn xs ghost" href="#/packs">+ Kendi setini oluştur</a>
     </div>
   </div>`;

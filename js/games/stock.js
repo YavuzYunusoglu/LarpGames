@@ -15,6 +15,8 @@ const KINDS = {
 const GAME_KINDS = ['year', 'price', 'score', 'meta'];
 const FILM_KINDS = ['year', 'imdb'];
 // seçilen soru türüne uyan öğeler (film/oyun)
+// IMDb seçiliyken oyun listeleri, oyuna özel sorularda (fiyat/Steam %/Metacritic) film listeleri kapanır
+const packFits = (kind, p) => !p.items?.length || p.items.some(fitsKind(kind));
 const fitsKind = (kind) => (it) => (kind === 'imdb' ? it.film : ['price', 'score', 'meta'].includes(kind) ? !it.film && (kind !== 'meta' || it.meta) : true);
 const questionOf = (st) => (st.kind === 'year' && st.item.film ? 'Bu film hangi YIL vizyona girdi?' : KINDS[st.kind].q);
 const TIER = [
@@ -90,7 +92,7 @@ const game = {
     ['Not', 'Fiyat, inceleme oranı ve IMDb puanları zamanla değişir; hazır listedeki değerler yaklaşıktır. Kendi listelerini “Oyun setlerim”den ekleyebilirsin.'],
   ],
   schema: [
-    { key: 'packs', type: 'packs', content: 'stock', label: 'Oyun & film listeleri' },
+    { key: 'packs', type: 'packs', content: 'stock', label: 'Oyun & film listeleri', disabled: (s) => (p) => !packFits(s.kind, p) },
     { key: 'kind', type: 'select', label: 'Soru türü', options: [['mix', 'Karışık'], ['year', 'Çıkış yılı'], ['price', 'Fiyat'], ['score', 'Steam inceleme %'], ['meta', 'Metacritic'], ['imdb', 'IMDb puanı']] },
     { key: 'rounds', type: 'number', label: 'Tur sayısı', min: 3, max: 25 },
     { key: 'guessTime', type: 'select', label: 'Tahmin süresi', options: [[0, 'Sınırsız'], [30, '30 sn'], [45, '45 sn'], [60, '60 sn']] },
