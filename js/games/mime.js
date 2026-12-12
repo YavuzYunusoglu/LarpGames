@@ -3,7 +3,8 @@ import { html, useState } from '../lib.js';
 import { shuffle, fold, trUpper, vibrate } from '../core/util.js';
 import { Timer, Banner, PlayerGrid } from '../ui.js';
 import { packsFor } from '../content/index.js';
-import { isAdmin, timerFor, expired, names, zeros, ranked, Podium, resolveTeams, teamField } from './common.js';
+import { freshOrder, markSeen } from '../content/fresh.js';
+import { isAdmin, timerFor, expired, names, zeros, ranked, Podium, teamsForStart, teamField } from './common.js';
 
 const PTS = { kolay: 1, orta: 2, zor: 3 };
 const TEAMS = [
@@ -24,13 +25,15 @@ function buildDeck(s) {
       out.push({ w, lv: l, cat: p.name, emoji: p.emoji || '🎭' });
     }
   }
-  return shuffle(out);
+  // önceki oyunlarda çıkanlar en sona; pop() ile tüketildiği için ters çevrilir
+  return freshOrder('mime', out).reverse();
 }
 const wordCount = (w) => w.trim().split(/\s+/).length;
 
 function nextWord(st) {
   if (!st.deck.length) st.deck = buildDeck(st.s);
   st.word = st.deck.pop();
+  markSeen('mime', st.word);
 }
 function nextTurn(st) {
   st.turnNo++;
@@ -61,7 +64,6 @@ function award(st, guesser) {
     if (guesser) st.scores[guesser] += pts;
   }
   st.turnLog.push({ w: st.word.w, ok: true, pts, by: guesser ? st.names[guesser] : null });
-  vibrate(30);
   if (st.s.perTurn === 'tek') endTurn(st);
   else nextWord(st);
 }
@@ -80,6 +82,8 @@ const game = {
     ['Kelime sayısı', 'Ayar açıksa ekranda/telefonlarda kaç kelimeden oluştuğu görünür (parmakla gösterme klasiği).'],
     ['Mod', 'Klasik: her turda tek kelime, süre içinde bilinmeli. Çoklu: süre bitene kadar bilinen her kelime için yenisi gelir.'],
     ['Puan', 'Kolay 1, orta 2, zor 3 puan. Pas hakkı turda sınırlıdır.'],
+    ['Zor mod', 'Zor kelimeler çok kelimeli film/oyun adları, atasözleri, soyut kavramlar (Enflasyon, Déjà vu…) ve uzun eylemlerdir. Daha da zorlaştırmak için “Kategoriyi göster”i kapatın.'],
+    ['Telefon masada', 'Anlatıcı telefonu masaya bırakıp hareket ederken kelimeyi “🙈 Gizle” ile kapatabilir; “👁️ Göster” ile tekrar bakar.'],
     ['Bilinen hareketler', 'Film: kamera çevirme · Dizi: kutu çizme · Oyun: kumanda tutma · Kelime sayısı: parmaklar · “Kaçıncı kelime”: o kadar parmak, sonra anlatma.'],
   ],
   schema: [
@@ -92,8 +96,9 @@ const game = {
     { key: 'turns', type: 'number', label: 'Herkes kaç kez anlatsın', min: 1, max: 5 },
     { key: 'passes', type: 'number', label: 'Tur başına pas hakkı', min: 0, max: 5 },
     { key: 'showCount', type: 'toggle', label: 'Kelime sayısını göster' },
+    { key: 'showCat', type: 'toggle', label: 'Kategoriyi göster', help: 'Kapalıysa tahminciler kategoriyi bilmez — daha zor' },
   ],
-  defaults: { packs: ['film', 'yerli', 'dizi', 'oyun', 'hayvan', 'eylem'], mode: 'takim', perTurn: 'tek', turnTime: 90, level: 'kolay+', turns: 2, passes: 2, showCount: true },
+  defaults: { packs: ['film', 'yerli', 'dizi', 'oyun', 'hayvan', 'eylem'], mode: 'takim', randomTeams: false, perTurn: 'tek', turnTime: 90, level: 'kolay+', turns: 2, passes: 2, showCount: true, showCat: true },
   validate(s, n) {
     if (s.mode === 'takim' && n < 4) return 'Takım modu için en az 4 oyuncu gerekli (ya da “Herkes tek” seç).';
     return buildDeck(s).length < 5 ? 'Seçili kategorilerde yeterli kelime yok.' : null;
@@ -101,7 +106,7 @@ const game = {
   setup(players, s) {
     const ids = shuffle(players.map((p) => p.id));
     const teamOf = {};
-    const tm = resolveTeams(players.map((p) => p.id), s.teamMap);
+    const tm = teamsForStart(players.map((p) => p.id), s);
     ids.forEach((p) => (teamOf[p] = s.mode === 'takim' ? tm[p] : null));
     if (s.mode === 'takim' && (ids.filter((p) => tm[p] === 'A').length < 2 || ids.filter((p) => tm[p] === 'B').length < 2))
       throw new Error('Takım modunda her takımda en az 2 kişi olmalı. Ayarlardan takımları düzenle.');
@@ -182,7 +187,7 @@ const game = {
       turn: st.turnNo + 1, turns: st.order.length,
       actor: N[st.actor], actorId: st.actor,
       team: team ? TEAMS.find((t) => t.id === team) : null,
-      cat: st.word ? `${st.word.emoji} ${st.word.cat}` : null,
+      cat: st.word ? (st.s.showCat === false ? '❓ Kategori gizli' : `${st.word.emoji} ${st.word.cat}`) : null,
       count: st.word && st.s.showCount ? wordCount(st.word.w) : null,
       lvl: st.word ? st.word.lv : null,
       passesLeft: st.s.passes - (st.passes || 0),
@@ -200,6 +205,7 @@ const game = {
       ...c,
       amActor,
       word: amActor && st.phase === 'act' ? st.word.w : null,
+      myCat: amActor && st.word ? `${st.word.emoji} ${st.word.cat}` : null,
       myTeam: st.teamOf[pid] ? TEAMS.find((t) => t.id === st.teamOf[pid]) : null,
       guessing: st.s.mode === 'takim' ? st.teamOf[pid] === st.teamOf[st.actor] && !amActor : !amActor,
     };
@@ -238,12 +244,17 @@ function Hint({ v, big }) {
 
 function ActorPanel({ v, act }) {
   const [pick, setPick] = useState(false);
+  const [hide, setHide] = useState(false);
   return html`<div class="stack">
-    <div class="card center mime-word"><small class="muted">${v.cat} · ${v.lvl}</small><div class="word">${trUpper(v.word)}</div></div>
+    <div class=${`card center mime-word ${hide ? 'hid' : ''}`} onClick=${() => setHide(!hide)}>
+      <small class="muted">${v.myCat} · ${v.lvl}</small>
+      <div class="word">${hide ? '• • • • •' : trUpper(v.word)}</div>
+    </div>
+    <button class="btn ghost block" onClick=${() => setHide(!hide)}>${hide ? '👁️ Kelimeyi göster' : '🙈 Kelimeyi gizle (telefonu masaya bırakırken)'}</button>
     ${pick
       ? html`<div class="card"><h3>Kim bildi?</h3><${PlayerGrid} players=${v.players.filter((p) => p.id !== v.actorId)} onPick=${(id) => { act({ type: 'got', guesser: id }); setPick(false); }} />
           <button class="btn ghost block" onClick=${() => setPick(false)}>Vazgeç</button></div>`
-      : html`<button class="btn good block big" onClick=${() => (v.mode === 'bireysel' ? setPick(true) : act({ type: 'got' }))}>✅ Bildiler!</button>
+      : html`<button class="btn good block big" onClick=${() => { vibrate(30); v.mode === 'bireysel' ? setPick(true) : act({ type: 'got' }); }}>✅ Bildiler!</button>
           <div class="row gap">
             <button class="btn ghost grow" disabled=${v.passesLeft <= 0} onClick=${() => act({ type: 'pass' })}>⏭ Pas (${v.passesLeft})</button>
             <button class="btn ghost grow" onClick=${() => confirm('Tur bitirilsin mi?') && act({ type: 'giveUp' })}>🏳️ Bitir</button>

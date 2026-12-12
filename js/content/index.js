@@ -20,7 +20,7 @@ export const PACK_TYPES = {
   fib: { name: 'Yalancı Ansiklopedi soruları', emoji: '📚' },
   who: { name: 'Kim Yazdı? soruları', emoji: '✍️' },
   draw: { name: 'Çizgi Zinciri başlangıç cümleleri', emoji: '🖍️' },
-  stock: { name: 'Steam Borsası oyun listeleri', emoji: '📈' },
+  stock: { name: 'Tahmin Borsası oyun & film listeleri', emoji: '📈' },
   quip: { name: 'Kapışma Arenası & Lafı Yapıştır soruları', emoji: '🥊' },
   herd: { name: 'Sürü Psikolojisi soruları', emoji: '🐑' },
   scale: { name: 'Dalga Boyu skalaları', emoji: '📡' },

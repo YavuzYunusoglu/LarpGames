@@ -20,7 +20,7 @@ const LINE_TYPES = {
   herd: { parse: parseLines, toText: (a) => a.join('\n'), unit: 'soru', min: 3, help: 'Her satıra herkesin aynı cevabı vermeye çalışacağı bir soru.', ph: 'Pizzaya asla konmaması gereken malzeme?' },
   scale: { parse: parseScales, toText: scalesToText, unit: 'skala', min: 3, help: 'Her satır: <code>Sol uç | Sağ uç</code>', ph: 'Soğuk | Sıcak' },
   tabu: { parse: parseTabu, toText: tabuToText, unit: 'kart', min: 5, help: 'Her satır: <code>Kelime: yasak1, yasak2, yasak3, yasak4, yasak5</code>', ph: 'Kedi: miyav, tüy, fare, evcil, pati' },
-  stock: { parse: parseStock, toText: stockToText, unit: 'oyun', min: 3, help: 'Her satır: <code>Oyun adı | Steam uygulama no (ya da görsel URL) | çıkış yılı | fiyat USD (ücretsizse 0) | olumlu inceleme % | Metacritic (yoksa -)</code>. Uygulama no, Steam sayfasının adresindeki sayıdır (store.steampowered.com/app/<b>620</b>/…).', ph: 'Portal 2 | 620 | 2011 | 9.99 | 99 | 95' },
+  stock: { parse: parseStock, toText: stockToText, unit: 'oyun/film', min: 3, help: 'Her satır: <code>Oyun adı | Steam uygulama no (ya da görsel URL) | çıkış yılı | fiyat USD (ücretsizse 0) | olumlu inceleme % | Metacritic (yoksa -)</code>. Uygulama no, Steam sayfasının adresindeki sayıdır (store.steampowered.com/app/<b>620</b>/…). Film eklemek için 3 alan yeter: <code>Film adı | vizyon yılı | IMDb puanı</code>.', ph: 'Portal 2 | 620 | 2011 | 9.99 | 99 | 95' },
 };
 import { download } from './core/util.js';
 import { Banner, Modal } from './ui.js';

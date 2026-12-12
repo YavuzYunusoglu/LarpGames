@@ -108,6 +108,37 @@ Türk kahvesi UNESCO'nun Somut Olmayan ___ listesindedir. | Kültürel Miras | D
 İstanbul'daki Kız Kulesi'nin yabancılar arasındaki bir diğer adı ___. | Leander | Galata, Bosphorus, Byzantion
 `,
   },
+  {
+    id: 'oyun', name: 'Oyun Dünyası', emoji: '🎮',
+    text: `
+Mario ilk çıktığı oyunda (Donkey Kong, 1981) ___ adıyla anılıyordu. | Jumpman | Bıyıklı Adam, Tamirci Tom, Kırmızı Şapka
+Mario'nun ilk mesleği tesisatçı değil, ___ idi. | marangoz | itfaiyeci, aşçı, boyacı
+Mario'ya bıyık, pikselle ___ çizmek zor olduğu için eklendi. | ağız/ağzını | burun, kulak, kaş
+Pac-Man'in Japonya'daki ilk adı ___ idi. | Puck-Man/Puckman | Pakkun, Munch-Man, Yellow-Man
+Pac-Man'in şekli, dilimi alınmış bir ___ görüntüsünden ilham aldı. | pizza | pasta, peynir tekerleği, karpuz
+Tetris'i 1984'te ___ bir bilgisayar mühendisi yarattı. | Sovyet/Rus | Japon, Amerikalı, Macar
+Minecraft'taki Creeper, ___ modeli yapılırken yanlışlıkla ortaya çıktı. | domuz | inek, ağaç, zombi
+Nintendo 1889'da ___ üreten bir şirket olarak kuruldu. | oyun kartı/kart/hanafuda | oyuncak tren, duvar saati, şemsiye
+PlayStation aslında Nintendo için bir ___ eklentisi olarak tasarlanmıştı. | CD/CD-ROM/CD sürücüsü | kamera, internet modemi, direksiyon
+Counter-Strike, ___ oyununun bir modu olarak başladı. | Half-Life | Quake, Doom, Unreal
+Dota ilk olarak ___ III için yapılmış bir harita (mod) olarak doğdu. | Warcraft | StarCraft, Age of Empires, Diablo
+Fortnite'ın ilk modu battle royale değil, zombilere karşı ___ adlı kooperatif moddu. | Save the World/Dünyayı Kurtar | Zombie Siege, Horde Rush, Last Stand
+Among Us 2018'de çıktı ama ___ yılında yayıncılar sayesinde patladı. | 2020 | 2019, 2021, 2022
+GTA V satışa çıktıktan sonraki ilk ___ günde 1 milyar dolar hasılata ulaştı. | 3/üç | 7, 10, 30
+Portal'da sürekli vaat edilen ama "yalan" olan ödül bir ___. | kek/pasta | dondurma, madalya, kurabiye
+The Sims karakterlerinin konuştuğu uydurma dilin adı ___. | Simlish | Simglish, Plumbo, Simça
+Sims karakterlerinin başının üstündeki yeşil elmasın adı ___. | Plumbob | Simgem, Mood Kristali, Yeşil Taş
+Half-Life'ın kahramanı Gordon Freeman'ın mesleği ___. | fizikçi/teorik fizikçi | kimyager, mühendis, doktor
+Lara Croft'un ilk tasarımında adı ___ idi. | Laura Cruz | Linda Croft, Lara Cruise, Laura Crawford
+Angry Birds'ü yapan Rovio ___ şirketidir. | Fin/Finlandiya/Finlandiyalı | İsveç, Norveç, Danimarka
+League of Legends'ı yapan Riot Games'in sahibi ___ şirketidir. | Tencent | Sony, Microsoft, Valve
+Euro Truck Simulator 2'yi geliştiren SCS Software ___ merkezlidir. | Çek/Çekya/Prag | Polonya, Almanya, Hollanda
+The Witcher oyunları ___ yazar Andrzej Sapkowski'nin kitaplarına dayanır. | Polonyalı/Polonya | Rus, Çek, Ukraynalı
+Pokémon'un yaratıcısı Satoshi Tajiri çocukken ___ toplamaya meraklıydı. | böcek | pul, taş, kart
+Sonic'in mavi rengi, ___ firmasının logosundan alındı. | Sega | Pepsi, Nintendo, Intel
+Kirby'nin ABD'deki ilk kutu kapağında rengi ___ basılmıştı. | beyaz | sarı, mavi, yeşil
+`,
+  },
 ];
 
 export function parseFib(text) {

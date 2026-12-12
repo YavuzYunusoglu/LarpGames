@@ -4,6 +4,41 @@ import { loadScript } from '../core/util.js';
 const PEER_URL = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
 const PREFIX = 'larrpgames-v1-';
 
+// PeerJS'in JSON kanalı ~16 KB'tan büyük mesajı göndermez ve bağlantıyı hata ile düşürür
+// (Sahte Ressam / Çizgi Zinciri gibi çizim içeren görünümler bu sınırı aşar). Büyük mesajı parçalara bölüp
+// karşı tarafta birleştiriyoruz.
+const CHUNK = 4000; // karakter; UTF-8'de en kötü durumda ~12 KB
+let chunkSeq = 0;
+function sendBig(conn, msg) {
+  const s = JSON.stringify(msg);
+  if (s.length <= CHUNK) return conn.send(msg);
+  const id = ++chunkSeq + '.' + Math.random().toString(36).slice(2, 6);
+  const n = Math.ceil(s.length / CHUNK);
+  for (let i = 0; i < n; i++) conn.send({ t: '__c', id, i, n, d: s.slice(i * CHUNK, (i + 1) * CHUNK) });
+}
+// parça geldiyse biriktirir; tamamlanınca asıl mesajı döndürür (tamamlanmadıysa null)
+function joinChunk(store, msg) {
+  if (!msg || msg.t !== '__c') return msg;
+  let e = store.get(msg.id);
+  if (!e) {
+    // yarım kalmış eski parçaları temizle
+    if (store.size > 20) store.clear();
+    e = { parts: new Array(msg.n), got: 0 };
+    store.set(msg.id, e);
+  }
+  if (e.parts[msg.i] == null) {
+    e.parts[msg.i] = msg.d;
+    e.got++;
+  }
+  if (e.got < msg.n) return null;
+  store.delete(msg.id);
+  try {
+    return JSON.parse(e.parts.join(''));
+  } catch {
+    return null;
+  }
+}
+
 const ICE = {
   config: {
     iceServers: [
@@ -34,7 +69,9 @@ export async function hostP2P(code, h) {
       h.onStatus('online');
     });
     peer.on('connection', (conn) => {
-      conn.on('data', (msg) => {
+      const parts = new Map();
+      conn.on('data', (raw) => {
+        const msg = joinChunk(parts, raw);
         if (!msg || typeof msg !== 'object') return;
         if (msg.t === 'hello' && msg.pid) {
           const old = conns.get(msg.pid);
@@ -113,7 +150,7 @@ export async function hostP2P(code, h) {
     send(pid, msg) {
       const c = conns.get(pid);
       if (c && c.open) {
-        try { c.send(msg); } catch {}
+        try { sendBig(c, msg); } catch {}
       }
     },
     online(pid) {
@@ -199,12 +236,14 @@ export async function joinP2P(code, pid, getName, h) {
       connecting = false;
       lastSeen = Date.now();
       c.send({ t: 'hello', pid, name: getName() });
-      while (queue.length) c.send(queue.shift());
+      while (queue.length) sendBig(c, queue.shift());
       h.onStatus('online');
     });
-    c.on('data', (msg) => {
+    const parts = new Map();
+    c.on('data', (raw) => {
       lastSeen = Date.now();
-      h.onMessage(msg);
+      const msg = joinChunk(parts, raw);
+      if (msg) h.onMessage(msg);
     });
     const gone = () => {
       clearTimeout(to);
@@ -238,7 +277,7 @@ export async function joinP2P(code, pid, getName, h) {
   return {
     send(msg) {
       if (conn && conn.open) {
-        try { conn.send(msg); return; } catch {}
+        try { sendBig(conn, msg); return; } catch {}
       }
       queue.push(msg);
       if (queue.length > 20) queue.shift();

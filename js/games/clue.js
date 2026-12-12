@@ -2,6 +2,7 @@
 import { html, useState } from '../lib.js';
 import { shuffle, sameWord, similarWord, normWord, trUpper, fold, lev } from '../core/util.js';
 import { packsFor } from '../content/index.js';
+import { freshOrder, markSeen } from '../content/fresh.js';
 import { Timer, Banner } from '../ui.js';
 
 const isAdmin = (a) => a === 'host';
@@ -14,7 +15,7 @@ function buildDeck(s, n) {
     for (const lv of levels) for (const w of p.words[lv] || []) words.push({ w, lv, pack: p.name });
   }
   const seen = new Set();
-  const uniq = shuffle(words).filter((x) => {
+  const uniq = freshOrder('clue', words).filter((x) => {
     const k = fold(x.w);
     if (seen.has(k)) return false;
     seen.add(k);
@@ -71,6 +72,7 @@ function nextCard(st) {
   st.turn = (st.turn + 1) % st.players.length;
   st.guesser = st.players[st.turn];
   st.word = st.deck.shift();
+  markSeen('clue', st.word);
   st.clues = {};
   st.guess = null;
   st.swaps = 0;
@@ -150,7 +152,7 @@ const game = {
     { key: 'strict', type: 'toggle', label: 'Benzer ipuçlarını işaretle', help: 'Tek harf farklı ipuçlarını “benzer” diye gösterir', show: (s) => s.mode !== 'sozlu' },
     { key: 'swaps', type: 'number', label: 'Kelime değiştirme hakkı', min: 0, max: 5, help: 'Tur başına, ipucu verenler bilmediği kelimeyi değiştirebilir' },
   ],
-  defaults: { mode: 'uygulama', packs: ['esya', 'hayvan', 'yemek', 'yer', 'meslek'], level: 'kolay+', cards: 13, clueTime: 0, guessTime: 0, strict: true, swaps: 1 },
+  defaults: { mode: 'uygulama', packs: ['esya', 'hayvan', 'yemek', 'yer', 'meslek', 'oyun'], level: 'kolay+', cards: 13, clueTime: 0, guessTime: 0, strict: true, swaps: 1 },
   validate(s) {
     const d = buildDeck(s, 0);
     if (d.length < 5) return 'Seçilen paketlerde yeterli kelime yok.';
@@ -205,6 +207,7 @@ const game = {
         if ((st.phase === 'clues' || st.phase === 'oral') && (giver || isAdmin(actor)) && st.swaps < st.s.swaps && st.deck.length) {
           st.swaps++;
           st.word = st.deck.shift();
+          markSeen('clue', st.word);
           st.clues = {};
         }
         break;

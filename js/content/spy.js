@@ -216,36 +216,47 @@ Narnia: Aslan, Beyaz Cadı, Lucy, Edmund, Faun, Kunduz, Cüce, Kentaur
 `,
   },
   {
-    id: 'oyunlar', name: 'Bilinen Oyunlar', emoji: '🎮', desc: 'Herkesin bildiği video, masa ve sokak oyunları',
+    id: 'oyunlar', name: 'Dijital Oyun Dünyaları', emoji: '🎮', desc: 'Bilinen ve niş video oyunlarının dünyaları',
     text: `
 Minecraft: Madenci, İnşaatçı, Creeper, Köylü, Zombi, Kızıltaş mühendisi, Enderman, Çiftçi
 GTA şehri: Araba hırsızı, Polis, Taksici, Çete lideri, Turist, Banka soyguncusu, Kaskadör, Silahçı
-Futbol oyunu (FIFA / EA FC): Forvet, Kaleci, Hakem, Teknik direktör, Taraftar, Kart koleksiyoncusu, Transfer menajeri, Spiker
-Super Mario: Mario, Luigi, Prenses Peach, Bowser, Yoshi, Toad, Goomba, Koopa
-Pac-Man: Pac-Man, Kırmızı hayalet, Pembe hayalet, Mavi hayalet, Turuncu hayalet, Kiraz, Güç hapı, Labirent duvarı
-Tetris: Uzun çubuk, Kare blok, Z blok, T blok, L blok, Oyuncu, Rekor tablosu, Hızlanan seviye
-Among Us: Mürettebat, Sahtekâr, Hayalet, Acil toplantıyı çağıran, Görev yapan, Havalandırmadan çıkan, Kameraları izleyen, Oylamayla atılan
-Fortnite: Paraşütle inen, Hızlı inşaatçı, Keskin nişancı, Dans eden, Takım arkadaşı, Fırtınadan kaçan, Sandık açan, Son kalan
+Futbol oyunu (EA FC / FIFA): Forvet, Kaleci, Hakem, Teknik direktör, Taraftar, Kart koleksiyoncusu, Transfer menajeri, Spiker
+Super Mario dünyası: Mario, Luigi, Prenses Peach, Bowser, Yoshi, Toad, Goomba, Koopa
+Pac-Man labirenti: Pac-Man, Kırmızı hayalet, Pembe hayalet, Mavi hayalet, Turuncu hayalet, Kiraz, Güç hapı, Labirent duvarı
+Among Us gemisi: Mürettebat, Sahtekâr, Hayalet, Acil toplantıyı çağıran, Görev yapan, Havalandırmadan çıkan, Kameraları izleyen, Oylamayla atılan
+Fortnite adası: Paraşütle inen, Hızlı inşaatçı, Keskin nişancı, Dans eden, Takım arkadaşı, Fırtınadan kaçan, Sandık açan, Son kalan
 League of Legends: Orta koridor, Ormancı, Destek, Nişancı, Üst koridor, Minyon, Kule, Ejderha
-Counter-Strike: Terörist, Anti-terörist, Bomba kuran, Bomba imha eden, Keskin nişancı, Rehine, Kamp yapan, Takım lideri
-Pokémon: Antrenör, Pikachu, Profesör, Salon lideri, Pokémon merkezi hemşiresi, Rakip antrenör, Pokémon avcısı, Yabani Pokémon
-The Sims: Sim, Komşu, Hizmetçi, Hırsız, Azrail, Pizza kuryesi, Bebek, Havuzda mahsur kalan
+Counter-Strike haritası: Terörist, Anti-terörist, Bomba kuran, Bomba imha eden, Keskin nişancı, Rehine, Kamp yapan, Takım lideri
+Pokémon dünyası: Antrenör, Pikachu, Profesör, Salon lideri, Pokémon merkezi hemşiresi, Rakip antrenör, Roket Takımı üyesi, Yabani Pokémon
+The Sims evi: Sim, Komşu, Hizmetçi, Hırsız, Azrail, Pizza kuryesi, Bebek, Havuzda mahsur kalan
 Angry Birds: Kırmızı kuş, Sarı kuş, Bomba kuş, Mavi kuşlar, Kral domuz, Kasklı domuz, Sapan, Tahta kule
-Şeker patlatma oyunu (Candy Crush): Şeker, Çizgili şeker, Renk bombası, Çikolata engeli, Jöle, Oyuncu, Can bekleyen, Geçilemeyen bölüm
 Subway Surfers: Kaçan sörfçü, Güvenlik görevlisi, Köpek, Tren, Uçan kaykay, Mıknatıs, Jetpack, Duvar boyacısı
-Clash of Clans: Barbar, Okçu, Dev, Büyücü, Ejderha, Klan lideri, Köy binası, Hava savunması
+Clash of Clans köyü: Barbar, Okçu, Dev, Büyücü, Ejderha, Klan lideri, Köy binası, Hava savunması
 Roblox: Avatar, Oyun yapımcısı, Robux harcayan, Engel parkuru oyuncusu, Moderatör, Acemi oyuncu, Rol yapan, Arkadaş arayan
-Zelda: Link, Prenses Zelda, Ganon, Peri, Köylü, Demirci, Tapınak bulmacası, At
-Sonic: Sonic, Tails, Knuckles, Dr. Eggman, Altın halka, Kaos zümrüdü, Robot düşman, Döngülü pist
-Call of Duty: Asker, Komutan, Keskin nişancı, Sıhhiyeci, Pilot, İstihbaratçı, Zombi, Silah ustası
-Valorant: Düellocu, Gözcü, Kontrol uzmanı, Öncü, Bombayı kuran, Bombayı çözen, Arkadan dolanan, Takım lideri
-Satranç: Şah, Vezir, Kale, Fil, At, Piyon, Hakem, Satranç saati
-Okey masası: Okey taşı, Sahte okey, Taş çeken, Taş atan, Gösterge, Arkadan bakan seyirci, Kazanan, Bitmeye yakın oyuncu
-Emlak oyunu (Monopoly): Banker, Arsa sahibi, Kiracı, Hapse giren, Şans kartı çeken, Otel kuran, İflas eden, Zar atan
-Uno: Kırmızı yedi, +4 kartı, Renk değiştir kartı, Yön değiştir kartı, Pas kartı, "Uno!" diyen, Uno demeyi unutan, Desteyi karıştıran
-Jenga: Kule, Blok çeken, Titreyen el, Kulenin yıkılmasını bekleyen, Hakem, En alttaki blok, Masayı sallayan, Seyirci
-Kızma Birader: Kırmızı piyon, Mavi piyon, Zar, Sinirlenen oyuncu, Eve giren piyon, Kırılan piyon, Başlangıç evi, Kazanan
-Saklambaç: Ebe, Saklanan, Sayan, Sobelenen, Sobe yeri, Saklanırken uyuyan, Hileci, En son bulunan
+Zelda (Hyrule): Link, Prenses Zelda, Ganon, Peri, Köylü, Demirci, Tapınak bulmacası, At
+Call of Duty savaşı: Asker, Komutan, Keskin nişancı, Sıhhiyeci, Pilot, İstihbaratçı, Zombi, Silah ustası
+Valorant maçı: Düellocu, Gözcü, Kontrol uzmanı, Öncü, Bombayı kuran, Bombayı çözen, Arkadan dolanan, Takım lideri
+Skyrim: Ejderha doğumlu, Muhafız, Hancı, Demirci, Büyücü, Hırsız loncası üyesi, Dizine ok yemiş muhafız, Ejderha
+The Witcher dünyası: Witcher, Büyücü kadın, Ozan, Canavar, Köy muhtarı, Hancı, Haydut, Kral
+Red Dead Redemption: Kovboy, Şerif, Haydut çetesi, Tren soyguncusu, Saloon barmeni, At satıcısı, Ödül avcısı, Çiftçi
+Elden Ring / Souls dünyası: Lekeli savaşçı, Boss, Ateş başında bekleyen, Gizemli tüccar, İstilacı oyuncu, Rehber, Dev, Ölüp duran oyuncu
+Stardew Valley kasabası: Çiftçi, Balıkçı, Belediye başkanı, Bakkal, Madenci, Köylü kız, Yaşlı adam, Tavuk
+Terraria: Kazmacı, Rehber NPC, Silah tüccarı, Hemşire, Boss, Zombi, Slime, İnşaatçı
+Euro Truck Simulator yolu: Tır şoförü, Feribot görevlisi, Benzinci, Trafik polisi, Lojistik müdürü, Gece yolcusu, Kantar görevlisi, Mola veren şoför
+Rocket League sahası: Hücumcu araba, Kaleci araba, Hava golcüsü, Spiker, Takım arkadaşı, Turbo toplayan, Topu kaçıran, Taraftar
+Plants vs. Zombies bahçesi: Ayçiçeği, Bezelye atar, Ceviz duvar, Kiraz bombası, Zombi, Koni kafalı zombi, Çılgın Dave, Çim biçme makinesi
+Hollow Knight (Hallownest): Şövalye, Böcek tüccarı, Harita satıcısı, Boss, Kayıp böcek, Gezgin, Kahin, Sinek
+Portal test odası: Denek, Yapay zekâ, Taret, Ağırlıklı küp, Portal silahı, Test gözlemcisi, Kek, Kaçış planlayan
+Resident Evil konağı: Ajan, Zombi, Bilim insanı, Kurtulan, Silah satıcısı, Canavar, Polis, Gizli laboratuvar çalışanı
+Need for Speed yarışı: Yarışçı, Polis, Tamirci, Rakip, Spiker, Sokak yarışı organizatörü, Seyirci, Nitro kullanan
+Mortal Kombat / Street Fighter turnuvası: Dövüşçü, Hakem, Sunucu, Seyirci, Antrenör, Final boss, Kombo yapan, Yenilen
+Geometry Dash bölümü: Küp, Diken, Zıplama noktası, Gemi modu, Müzik, Son saniyede ölen, Bölüm yapımcısı, Pratik modu
+Fall Guys parkuru: Sevimli fasulye, Düşen oyuncu, Yarışı kazanan, Engel, Takım oyuncusu, Son elenen, Kostümlü, Seyirci
+Baldur's Gate 3: Büyücü, Savaşçı, Hırsız, Ozan, Ejderha, Zihin kurdu, Zar atan, Kamp ateşi
+Undertale yeraltı dünyası: İnsan çocuk, İskelet, Keçi anne, Balık savaşçı, Çiçek, Robot sunucu, Hayalet, Köpek muhafız
+Dead by Daylight: Katil, Kurtulan, Jeneratör tamircisi, Kancaya asılan, Kurtarıcı, Saklanan, Kaçış kapısı, Çalılıktaki
+Phasmophobia evi: Hayalet avcısı, Hayalet, EMF ölçen, Kamerada bekleyen, Saklanan, Ses kaydeden, Kaçan, Kamyondaki
+Lethal Company ayı: Hurda toplayan, Kamyondaki, Canavar, Kaybolan, Şirket, Takım lideri, Fener tutan, Gemide kalan
 `,
   },
   {

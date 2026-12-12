@@ -97,13 +97,13 @@ const game = {
     { key: 'voteTime', type: 'select', label: 'Oylama süresi', options: [[0, 'Sınırsız'], [20, '20 sn'], [30, '30 sn'], [45, '45 sn']] },
     { key: 'doubleLast', type: 'toggle', label: 'Son tur çift puan' },
   ],
-  defaults: { packs: ['doga', 'bilim', 'tarih', 'bizden'], rounds: 7, writeTime: 60, voteTime: 30, doubleLast: true },
+  defaults: { packs: ['doga', 'bilim', 'tarih', 'bizden', 'oyun'], rounds: 7, writeTime: 60, voteTime: 30, doubleLast: true },
   validate(s) {
     return poolFrom('fib', s.packs).length < 3 ? 'Seçili paketlerde yeterli soru yok.' : null;
   },
 
   setup(players, s, ctx) {
-    const st = { players: players.map((p) => p.id), names: names(players), s: { ...s }, pool: poolFrom('fib', s.packs), scores: zeros(players), round: 0 };
+    const st = { players: players.map((p) => p.id), names: names(players), s: { ...s }, pool: poolFrom('fib', s.packs), ctype: 'fib', scores: zeros(players), round: 0 };
     if (ctx && ctx.mode === 'local') st.s.writeTime = st.s.voteTime = 0;
     newRound(st);
     return st;

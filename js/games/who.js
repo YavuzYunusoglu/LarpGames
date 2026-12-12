@@ -112,12 +112,12 @@ const game = {
     { key: 'writeTime', type: 'select', label: 'Yazma süresi', options: [[0, 'Sınırsız'], [60, '60 sn'], [90, '90 sn'], [120, '120 sn']] },
     { key: 'guessTime', type: 'select', label: 'Tahmin süresi', options: [[0, 'Sınırsız'], [15, '15 sn'], [25, '25 sn'], [40, '40 sn']] },
   ],
-  defaults: { packs: ['grup', 'itiraf', 'yaratici'], rounds: 4, writeTime: 90, guessTime: 25 },
+  defaults: { packs: ['grup', 'itiraf', 'yaratici', 'oyuncu'], rounds: 4, writeTime: 90, guessTime: 25 },
   validate(s) {
     return poolFrom('who', s.packs).length < 2 ? 'Seçili paketlerde yeterli soru yok.' : null;
   },
   setup(players, s, ctx) {
-    const st = { players: players.map((p) => p.id), names: names(players), s: { ...s }, pool: poolFrom('who', s.packs), scores: zeros(players), round: 0 };
+    const st = { players: players.map((p) => p.id), names: names(players), s: { ...s }, pool: poolFrom('who', s.packs), ctype: 'who', scores: zeros(players), round: 0 };
     st.local = !!(ctx && ctx.mode === 'local');
     if (st.local) st.s.writeTime = st.s.guessTime = 0;
     newRound(st);

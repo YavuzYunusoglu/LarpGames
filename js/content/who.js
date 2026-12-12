@@ -108,6 +108,38 @@ Bir kaşık neden çataldan daha iyidir? İkna et.
 Dünyanın en kötü oyun adı?
 `,
   },
+  {
+    id: 'oyuncu', name: 'Oyuncu Muhabbeti', emoji: '🎮',
+    text: `
+Bu gruptan kim bir oyunda en çok "rage quit" yapar? Hangi oyunda?
+Bu gruptan kim gizlice mobil oyunlara en çok para harcamıştır? Neye?
+{isim} bir oyun karakteri olsaydı hangi oyunda olurdu, ne iş yapardı?
+Hayatın bir oyun olsaydı yükleme ekranında hangi ipucu yazardı?
+Hiç bitiremediğin ama "bitirdim" dediğin oyun hangisi?
+Bu gruptan kim en kötü takım arkadaşıdır? Neden?
+Bir oyunun dünyasında bir gün yaşayabilseydin hangisini seçerdin?
+En utanç verici oyun hatıran ne?
+Bu gruptan kim yayıncı (streamer) olsa kanalının adı ne olurdu?
+Gizlice sevdiğin ama itiraf edemediğin oyun hangisi?
+Bir oyun yapsaydın türü ve adı ne olurdu?
+Oyunlarda en çok kullandığın bahane ne?
+{isim} ile hangi oyunda asla takım olmak istemezsin? Neden?
+Bir oyun karakteriyle bir günlüğüne yer değiştirsen kim olurdun?
+"Son maç" deyip sabahladığın en uzun seri hangi oyundaydı?
+En abartılı (overrated) bulduğun oyun hangisi?
+Kimsenin bilmediği ama herkesin oynaması gereken oyun hangisi?
+Hayatın bir boss savaşı olsaydı boss kim (ya da ne) olurdu?
+Bu gruptan kimin oyun kullanıcı adı en utanç vericidir? Ne olabilir?
+En sinir olduğun oyun mekaniği ne?
+En çok saat harcayıp pişman olduğun oyun hangisi?
+Gerçek hayatta tek bir hile kodu kullanabilsen ne olurdu?
+Bu gruptan kim bir MMO'da lonca lideri olur? Loncanın adı ne?
+Çocukken oynadığın ve hâlâ özlediğin oyun hangisi?
+Bir oyunun sonunu sana spoiler'layan arkadaşına ne yapardın?
+Bu gruptan kim bir korku oyununda kapıyı ilk açan kişidir?
+Bir oyunun "Başarım" (achievement) listesine senin hayatından ne eklenirdi?
+`,
+  },
 ];
 
 export function parseLines(text) {

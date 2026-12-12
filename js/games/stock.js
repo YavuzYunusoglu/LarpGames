@@ -1,4 +1,4 @@
-// STEAM BORSASI — Ekrandaki oyunun çıkış yılını, fiyatını ya da inceleme puanını tahmin et; emin olduğun kadar yatır.
+// TAHMİN BORSASI — Ekrandaki oyunun/filmin çıkış yılını, fiyatını, Steam/Metacritic ya da IMDb puanını tahmin et; emin olduğun kadar yatır.
 import { html, useState } from '../lib.js';
 import { pick } from '../core/util.js';
 import { Timer, Banner } from '../ui.js';
@@ -10,7 +10,13 @@ const KINDS = {
   price: { q: 'Steam’deki normal FİYATI kaç dolar? (indirimsiz)', unit: '$', fmt: (v) => (v === 0 ? 'Ücretsiz' : `$${(+v).toFixed(2)}`), tiers: [0.5, 3, 8] },
   score: { q: 'Steam’deki OLUMLU İNCELEME oranı yüzde kaç?', unit: '%', fmt: (v) => `%${v}`, tiers: [1, 4, 10] },
   meta: { q: 'METACRITIC eleştirmen puanı kaç? (100 üzerinden)', unit: '', fmt: (v) => `${v}/100`, tiers: [1, 3, 8] },
+  imdb: { q: 'Bu filmin IMDb puanı kaç? (10 üzerinden)', unit: '', fmt: (v) => (+v).toFixed(1), tiers: [0.05, 0.3, 0.7] },
 };
+const GAME_KINDS = ['year', 'price', 'score', 'meta'];
+const FILM_KINDS = ['year', 'imdb'];
+// seçilen soru türüne uyan öğeler (film/oyun)
+const fitsKind = (kind) => (it) => (kind === 'imdb' ? it.film : ['price', 'score', 'meta'].includes(kind) ? !it.film && (kind !== 'meta' || it.meta) : true);
+const questionOf = (st) => (st.kind === 'year' && st.item.film ? 'Bu film hangi YIL vizyona girdi?' : KINDS[st.kind].q);
 const TIER = [
   { name: 'Tam isabet!', icon: '🎯', mult: 2 },
   { name: 'Çok yakın', icon: '📈', mult: 1 },
@@ -25,10 +31,11 @@ const tierOf = (kind, diff) => {
 function newRound(st) {
   st.round++;
   st.item = drawFrom(st);
-  const kinds = st.s.kind === 'mix' ? ['year', 'price', 'score', 'meta'] : [st.s.kind];
+  const base = st.item.film ? FILM_KINDS : GAME_KINDS;
+  const kinds = st.s.kind === 'mix' ? base : base.filter((k) => k === st.s.kind);
   // Metacritic puanı olmayan oyunda başka bir soru sorulur
   const ok = kinds.filter((k) => k !== 'meta' || st.item.meta);
-  st.kind = ok.length ? pick(ok) : pick(['year', 'price', 'score']);
+  st.kind = ok.length ? pick(ok) : st.item.film ? pick(FILM_KINDS) : pick(['year', 'price', 'score']);
   st.guesses = {};
   st.result = null;
   st.bailout = [];
@@ -67,40 +74,39 @@ function settle(st) {
 
 const game = {
   id: 'stock',
-  name: 'Steam Borsası',
+  name: 'Tahmin Borsası',
   emoji: '📈',
   color: '#66c0f4',
   min: 2,
   max: 16,
-  tagline: 'Oyunun yılını, fiyatını ya da puanını tahmin et — emin olduğun turda büyük oyna.',
+  tagline: 'Oyunun ya da filmin yılını, fiyatını, Steam/IMDb puanını tahmin et — emin olduğun turda büyük oyna.',
   rules: [
-    ['Tur', 'Ekranda bir Steam oyunu çıkar. Soru: çıkış yılı, normal fiyatı ya da olumlu inceleme yüzdesi.'],
+    ['Tur', 'Ekranda bir Steam oyunu ya da film çıkar. Oyunlarda soru: çıkış yılı, normal fiyatı, olumlu inceleme yüzdesi ya da Metacritic puanı. Filmlerde: vizyon yılı ya da IMDb puanı.'],
     ['Tahmin + yatırım', 'Herkes telefonundan tahminini girer ve ne kadar emin olduğuna göre jeton yatırır: 100, 250, 500 ya da hepsi.'],
     ['Ödeme', '🎯 Tam isabet: yatırdığının 2 katını kazanırsın. 📈 Çok yakın: 1 katı. ➖ Fena değil: paran geri. 📉 Uzak: yatırdığını kaybedersin. Tura en yakın tahmin yapan(lar) ek +100 alır.'],
-    ['Yakınlık', 'Yıl: tam / ±1 / ±3 · Fiyat: ±0,5$ / ±3$ / ±8$ · Steam %: ±1 / ±4 / ±10 · Metacritic: ±1 / ±3 / ±8'],
+    ['Yakınlık', 'Yıl: tam / ±1 / ±3 · Fiyat: ±0,5$ / ±3$ / ±8$ · Steam %: ±1 / ±4 / ±10 · Metacritic: ±1 / ±3 / ±8 · IMDb: tam / ±0,3 / ±0,7'],
     ['Metacritic', 'Eleştirmenlerin verdiği puan (100 üzerinden). Metacritic puanı olmayan oyunlarda bu soru sorulmaz.'],
     ['İflas', 'Jetonu 100’ün altına düşen oyuncuya tur başında 200 jetonluk “kurtarma paketi” verilir. Oyun sonunda en zengin yatırımcı kazanır.'],
-    ['Not', 'Fiyat ve inceleme oranları zamanla değişir; hazır listedeki değerler yaklaşıktır. Kendi listelerini “Oyun setlerim”den ekleyebilirsin.'],
+    ['Not', 'Fiyat, inceleme oranı ve IMDb puanları zamanla değişir; hazır listedeki değerler yaklaşıktır. Kendi listelerini “Oyun setlerim”den ekleyebilirsin.'],
   ],
   schema: [
-    { key: 'packs', type: 'packs', content: 'stock', label: 'Oyun listeleri' },
-    { key: 'kind', type: 'select', label: 'Soru türü', options: [['mix', 'Karışık'], ['year', 'Çıkış yılı'], ['price', 'Fiyat'], ['score', 'Steam inceleme %'], ['meta', 'Metacritic']] },
+    { key: 'packs', type: 'packs', content: 'stock', label: 'Oyun & film listeleri' },
+    { key: 'kind', type: 'select', label: 'Soru türü', options: [['mix', 'Karışık'], ['year', 'Çıkış yılı'], ['price', 'Fiyat'], ['score', 'Steam inceleme %'], ['meta', 'Metacritic'], ['imdb', 'IMDb puanı']] },
     { key: 'rounds', type: 'number', label: 'Tur sayısı', min: 3, max: 25 },
     { key: 'guessTime', type: 'select', label: 'Tahmin süresi', options: [[0, 'Sınırsız'], [30, '30 sn'], [45, '45 sn'], [60, '60 sn']] },
     { key: 'startCoins', type: 'select', label: 'Başlangıç jetonu', options: [[500, '500'], [1000, '1000'], [2000, '2000']] },
   ],
-  defaults: { packs: ['populer', 'indie', 'kum', 'parti'], kind: 'mix', rounds: 8, guessTime: 45, startCoins: 1000 },
+  defaults: { packs: ['populer', 'indie', 'kum', 'parti', 'f-efsane', 'f-gise'], kind: 'mix', rounds: 8, guessTime: 45, startCoins: 1000 },
   validate(s) {
-    const pool = poolFrom('stock', s.packs).filter((g) => s.kind !== 'meta' || g.meta);
-    return pool.length < 3 ? 'Seçili listelerde yeterli oyun yok.' : null;
+    const pool = poolFrom('stock', s.packs).filter(fitsKind(s.kind));
+    return pool.length < 3 ? (s.kind === 'imdb' ? 'IMDb sorusu için en az bir film listesi seç.' : 'Seçili listelerde bu soru türüne uygun yeterli oyun/film yok.') : null;
   },
   setup(players, s, ctx) {
     const st = {
       players: players.map((p) => p.id), names: names(players), s: { ...s },
-      pool: poolFrom('stock', s.packs), coins: Object.fromEntries(players.map((p) => [p.id, +s.startCoins])), round: 0,
+      pool: poolFrom('stock', s.packs).filter(fitsKind(s.kind)), ctype: 'stock', coins: Object.fromEntries(players.map((p) => [p.id, +s.startCoins])), round: 0,
     };
     if (ctx && ctx.mode === 'local') st.s.guessTime = 0;
-    if (s.kind === 'meta') st.pool = st.pool.filter((g) => g.meta);
     newRound(st);
     return st;
   },
@@ -115,9 +121,10 @@ const game = {
         if (st.phase !== 'guess' || !inGame) break;
         let val = +a.val;
         if (isNaN(val)) break;
-        if (st.kind === 'year') val = Math.round(Math.max(1980, Math.min(2030, val)));
+        if (st.kind === 'year') val = Math.round(Math.max(st.item.film ? 1900 : 1970, Math.min(2030, val)));
         if (st.kind === 'score' || st.kind === 'meta') val = Math.round(Math.max(0, Math.min(100, val)));
         if (st.kind === 'price') val = Math.round(Math.max(0, Math.min(200, val)) * 100) / 100;
+        if (st.kind === 'imdb') val = Math.round(Math.max(1, Math.min(10, val)) * 10) / 10;
         const stake = a.stake === 'all' ? st.coins[me] : Math.min(st.coins[me], Math.max(0, +a.stake || 0));
         st.guesses[me] = { val, stake, all: a.stake === 'all' };
         if (st.players.every((p) => st.guesses[p])) settle(st);
@@ -154,13 +161,13 @@ const game = {
     const K = KINDS[st.kind];
     return {
       phase: st.phase, round: st.round, rounds: st.s.rounds, timer: st.timer,
-      game: { name: st.item.name, img: stockImage(st.item.img) },
-      kind: st.kind, q: K.q,
+      game: { name: st.item.name, img: stockImage(st.item.img), film: !!st.item.film },
+      kind: st.kind, q: questionOf(st),
       players: st.players.map((id) => ({ id, name: st.names[id] })),
       done: Object.fromEntries(Object.keys(st.guesses).map((p) => [p, true])),
       result: st.result && {
         actual: K.fmt(st.result.actual),
-        avg: st.result.avg == null ? null : K.fmt(st.kind === 'price' ? Math.round(st.result.avg * 100) / 100 : Math.round(st.result.avg)),
+        avg: st.result.avg == null ? null : K.fmt(st.kind === 'price' ? Math.round(st.result.avg * 100) / 100 : st.kind === 'imdb' ? Math.round(st.result.avg * 10) / 10 : Math.round(st.result.avg)),
         rows: st.result.rows.map((r) => ({ ...r, valT: r.val == null ? '—' : K.fmt(r.val), tierT: r.tier == null ? 'tahmin yok' : `${TIER[r.tier].icon} ${TIER[r.tier].name}` })),
       },
       wallet: st.players.map((p) => ({ id: p, name: st.names[p], score: st.coins[p] })).sort((a, b) => b.score - a.score),
@@ -186,7 +193,7 @@ const game = {
 };
 export default game;
 
-const fmtVal = (kind, val) => (kind === 'price' ? (+val === 0 ? 'Ücretsiz' : `$${(+val).toFixed(2)}`) : kind === 'score' ? `%${val}` : kind === 'meta' ? `${val}/100` : val);
+const fmtVal = (kind, val) => (kind === 'price' ? (+val === 0 ? 'Ücretsiz' : `$${(+val).toFixed(2)}`) : kind === 'score' ? `%${val}` : kind === 'meta' ? `${val}/100` : kind === 'imdb' ? `⭐ ${(+val).toFixed(1)}` : val);
 
 function Session({ v }) {
   return html`<div class="card"><h3>📊 Seans sonucu</h3>
@@ -198,13 +205,13 @@ function Session({ v }) {
 function GameCard({ v, big }) {
   const [err, setErr] = useState(false);
   return html`<div class=${`card stock-card ${big ? 'big' : ''}`}>
-    ${!err && v.game.img ? html`<img src=${v.game.img} alt="" onError=${() => setErr(true)} />` : html`<div class="stock-noimg">🎮</div>`}
+    ${!err && v.game.img ? html`<img src=${v.game.img} alt="" onError=${() => setErr(true)} />` : html`<div class="stock-noimg">${v.game.film ? '🎬' : '🎮'}</div>`}
     <div class="stock-name">${v.game.name}</div>
   </div>`;
 }
 
 function GuessInput({ v, act }) {
-  const def = v.kind === 'year' ? 2015 : v.kind === 'score' ? 80 : v.kind === 'meta' ? 75 : 19.99;
+  const def = v.kind === 'year' ? (v.game.film ? 2005 : 2015) : v.kind === 'score' ? 80 : v.kind === 'meta' ? 75 : v.kind === 'imdb' ? 7 : 19.99;
   const [val, setVal] = useState(def);
   const [stake, setStake] = useState(Math.min(250, v.coins));
   const fmt = fmtVal(v.kind, val);
@@ -216,6 +223,8 @@ function GuessInput({ v, act }) {
       <button class="btn" onClick=${() => step(1)}>+1</button><button class="btn" onClick=${() => step(10)}>+10</button></div>`}
     ${(v.kind === 'score' || v.kind === 'meta') && html`<input type="range" min="0" max="100" value=${val} onInput=${(e) => setVal(+e.target.value)} />
       <div class="row gap center"><button class="btn" onClick=${() => step(-1)}>−1</button><button class="btn" onClick=${() => step(1)}>+1</button></div>`}
+    ${v.kind === 'imdb' && html`<input type="range" min="1" max="10" step="0.1" value=${val} onInput=${(e) => setVal(+e.target.value)} />
+      <div class="row gap center"><button class="btn" onClick=${() => step(-0.5)}>−0,5</button><button class="btn" onClick=${() => step(-0.1)}>−0,1</button><button class="btn" onClick=${() => step(0.1)}>+0,1</button><button class="btn" onClick=${() => step(0.5)}>+0,5</button></div>`}
     ${v.kind === 'price' && html`<input type="range" min="0" max="70" step="0.5" value=${val} onInput=${(e) => setVal(+e.target.value)} />
       <div class="row gap center wrap">${[0, 4.99, 9.99, 14.99, 19.99, 29.99, 39.99, 59.99, 69.99].map((p) => html`<button class=${`chip ${val == p ? 'on' : ''}`} onClick=${() => setVal(p)}>${p ? '$' + p : 'Ücretsiz'}</button>`)}</div>`}
     <label>Ne kadar eminsin? (Jetonun: ${v.coins})</label>

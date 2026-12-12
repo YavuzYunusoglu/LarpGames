@@ -237,8 +237,9 @@ input[type=range] { padding: 0; accent-color: var(--gc); height: 36px; }
 .hg-members { display: flex; flex-wrap: wrap; gap: 4px; }
 .mini-x { background: none; border: 0; color: var(--bad); cursor: pointer; padding: 0 2px; font-size: .8rem; }
 /* dalga boyu */
-.dial { width: 100%; max-width: 720px; margin: 0 auto; }
-.dial.small { max-width: 360px; }
+.dial { width: 100%; max-width: min(320px, 78vw); margin: 0 auto; }
+.tv .dial:not(.small) { max-width: 560px; }
+.dial.small { max-width: min(240px, 64vw); }
 .dial svg { width: 100%; display: block; }
 .dial-ends { display: flex; justify-content: space-between; font-weight: 800; font-size: 1.1rem; margin-top: 4px; }
 .tv .dial-ends { font-size: clamp(1.1rem, 2.2vw, 1.8rem); }
@@ -281,3 +282,10 @@ input[type=range] { padding: 0; accent-color: var(--gc); height: 36px; }
 .tabu-card.hid .tabu-word, .tabu-card.hid .tabu-ban { color: #c9b98a; }
 .tabu-btn { min-height: 110px; font-size: 2rem; font-weight: 900; letter-spacing: .05em; }
 .team-score.active { box-shadow: 0 0 0 3px var(--tc); transform: scale(1.02); }
+.tabu-flash { background: var(--bad, #e5484d); color: #fff; border-radius: 14px; padding: 10px 14px; text-align: center; font-weight: 900; font-size: 1.4rem; animation: tabuPop .25s ease-out; }
+.tabu-flash small { display: block; font-weight: 600; font-size: .85rem; opacity: .9; }
+.tabu-flash.big { font-size: clamp(1.6rem, 3vw, 2.6rem); }
+@keyframes tabuPop { from { transform: scale(.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.mime-word.hid .word { filter: blur(14px); user-select: none; }
+.mod-bar { display: flex; gap: 8px; align-items: center; justify-content: space-between; border: 1px dashed var(--gc, #888); border-radius: 12px; padding: 8px 12px; }
+.dawn-note { margin: 6px 0 0; font-weight: 700; }

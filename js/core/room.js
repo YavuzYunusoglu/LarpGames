@@ -4,6 +4,22 @@ import { hostTransport } from '../net/index.js';
 import { store, rid, makeCode, keepAwake } from './util.js';
 
 const NET_KEY = 'larrp.hostRoom';
+
+// Kayıtlı ayarlarda paket seçimi varsa, sonradan eklenen hazır paketleri bir kereliğine seçili hâle getir
+const NEW_PACKS = {
+  2: { clash: ['oyun'], quip: ['oyun'], herd: ['oyun'], who: ['oyuncu'], fib: ['oyun'], draw: ['oyun'], wave: ['oyun'], clue: ['oyun'], spy: ['oyunlar'], tabu: ['oyun', 'spor'], stock: ['f-efsane', 'f-gise'] },
+};
+function migrateSettings(s) {
+  const ver = (s && s._v) || 1;
+  if (ver >= 2) return s;
+  const out = { ...s, _v: 2 };
+  for (const [gid, ids] of Object.entries(NEW_PACKS[2])) {
+    const g = out[gid];
+    if (g && Array.isArray(g.packs)) out[gid] = { ...g, packs: [...new Set([...g.packs, ...ids])] };
+  }
+  store.set('larrp.settings', out);
+  return out;
+}
 const LOCAL_KEY = 'larrp.localRoom';
 
 export class Room {
@@ -15,8 +31,9 @@ export class Room {
     this.net = o.net || 'p2p';
     this.players = o.players || []; // {id, name, connected}
     this.hostPid = o.hostPid || null;
+    this.modPid = o.modPid || null; // ekranlı odada yönetim yetkisi verilen oyuncu (ayarlar, başlatma, tur geçme)
     this.gameId = o.gameId || 'spy';
-    this.settings = o.settings || store.get('larrp.settings', {});
+    this.settings = migrateSettings(o.settings || store.get('larrp.settings', {}));
     this.game = o.game || null; // {id, state}
     this.status = this.origin === 'local' ? 'offline' : 'connecting';
     this.statusDetail = '';
@@ -31,8 +48,8 @@ export class Room {
 
   // ---------- kalıcılık ----------
   toJSON() {
-    const { code, mode, origin, hostMode, net, players, hostPid, gameId, settings, game } = this;
-    return { code, mode, origin, hostMode, net, players, hostPid, gameId, settings, game };
+    const { code, mode, origin, hostMode, net, players, hostPid, modPid, gameId, settings, game } = this;
+    return { code, mode, origin, hostMode, net, players, hostPid, modPid, gameId, settings, game };
   }
   save() {
     store.set(this.origin === 'local' ? LOCAL_KEY : NET_KEY, this.toJSON());
@@ -107,14 +124,45 @@ export class Room {
       if (!this.players.find((p) => p.id === pid)) return;
       return this.act(pid, msg.a);
     }
+    if (msg.t === 'mod') return this.onMod(pid, msg);
     if (msg.t === 'leave') {
       // kendi isteğiyle çıkan oyuncu oyundan da tamamen silinir; artık beklenmez
       const p = this.players.find((p) => p.id === pid);
       if (!p) return;
       this.dropFromGame(pid);
       this.players = this.players.filter((x) => x.id !== pid);
+      if (this.modPid === pid) this.modPid = null;
       this.changed();
     }
+  }
+
+  // Moderatör oyuncunun komutları: moderatör cihazında yapılabilen her şey
+  onMod(pid, m) {
+    if (!pid || pid !== this.modPid || !this.players.find((p) => p.id === pid)) return;
+    const reply = (err) => err && this.transport && this.transport.send(pid, { t: 'err', msg: err });
+    switch (m.op) {
+      case 'settings':
+        if (!this.game && m.patch && typeof m.patch === 'object' && !Array.isArray(m.patch)) this.setSettings(m.patch);
+        break;
+      case 'select':
+        if (!this.game && getGame(m.id).id === m.id) this.selectGame(m.id);
+        break;
+      case 'start':
+        if (!this.game) reply(this.start());
+        break;
+      case 'act':
+        this.act('host', m.a);
+        break;
+      case 'end':
+        this.endGame();
+        break;
+    }
+  }
+  setMod(pid) {
+    if (pid === this.hostPid) return;
+    this.modPid = this.modPid === pid ? null : pid;
+    this.lastSent = {};
+    this.changed();
   }
 
   onJoin(pid, name) {
@@ -173,6 +221,7 @@ export class Room {
     this.transport && this.transport.send(pid, { t: 'kicked' });
     this.dropFromGame(pid);
     this.players = this.players.filter((p) => p.id !== pid);
+    if (this.modPid === pid) this.modPid = null;
     this.changed();
   }
   // Oyun sürerken atılan/çıkan oyuncu: oyun durumundan çıkarılır, oylamalarda/sırada beklenmez
@@ -287,21 +336,28 @@ export class Room {
       hostMode: this.hostMode,
       me: pid,
       isHost: pid === this.hostPid,
-      players: this.players.map(({ id, name, connected }) => ({ id, name, connected, host: id === this.hostPid })),
+      isMod: !!pid && pid === this.modPid,
+      players: this.players.map(({ id, name, connected }) => ({ id, name, connected, host: id === this.hostPid, mod: id === this.modPid })),
       gameId: this.game ? this.game.id : this.gameId,
       settings: this.settingsFor(this.game ? this.game.id : this.gameId),
     };
   }
   viewFor(pid) {
     const v = this.baseView(pid);
-    if (!this.game) return { ...v, stage: 'lobby' };
+    if (!this.game) {
+      if (v.isMod) return { ...v, stage: 'lobby', startErr: this.startError(), active: this.activePlayers().map(({ id, name }) => ({ id, name })), origin: this.origin };
+      return { ...v, stage: 'lobby' };
+    }
     const inGame = this.inGame(pid);
-    return {
+    const out = {
       ...v,
       stage: 'game',
       spectator: !inGame,
       g: inGame ? this.G.playerView(this.game.state, pid, this.ctx()) : this.G.tableView(this.game.state, this.ctx()),
     };
+    // moderatör oyuncu, moderatör ekranındaki kontrolleri (herkese açık masa görünümü) de alır
+    if (v.isMod) out.table = inGame ? this.G.tableView(this.game.state, this.ctx()) : out.g;
+    return out;
   }
   tableView() {
     if (!this.game) return null;

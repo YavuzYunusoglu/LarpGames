@@ -122,6 +122,41 @@ Nenenin en ağır nasihati
 Kurban bayramında yaşanabilecek en kaotik olay
 `,
   },
+  {
+    id: 'oyun', name: 'Oyuncu Lafları', emoji: '🎮',
+    text: `
+Bir oyun güncellemesinin yama notlarında görmek istemeyeceğin cümle
+Ölünce çıkan "GAME OVER" yerine yazsa daha çok koyacak şey
+Bir NPC'nin gizli günlüğündeki ilk cümle
+Kaybedince kumandayı fırlatan arkadaşın bahanesi
+Yükleme ekranında çıkan en işe yaramaz ipucu
+Takım arkadaşının sesli sohbette yemek yerken söylediği şey
+Bir oyun kutusunun arkasına eklenmesi gereken yeni uyarı
+Bir boss'un ikinci fazda söylediği en ezik cümle
+Oyun içi mağazada satılan en saçma ürün
+Annen "bir el daha" dediğinde aslında kastettiği süre
+Rank düşünce kendini teselli etmek için söylediğin söz
+Bir oyun yapımcısının gecikmeyi açıklarken kullandığı bahane
+Tüccar NPC'nin müşteriye asla söylememesi gereken şey
+Creeper'ın patlamadan önceki son sözleri
+Among Us'ta acil toplantıda yapılmış en kötü savunma
+Ping 999 iken söylenecek en iyi bahane
+"Zor" modun da üstüne eklenecek yeni zorluk seviyesinin adı
+Steam'de görebileceğin en dürüst olumsuz yorum
+Oyun kolunun gizli bir tuşu olsaydı ne işe yarardı?
+Battle pass'in 100. seviye ödülü olarak verilen hayal kırıklığı
+"Son maç, söz" diyen birinin 3 saat sonra kurduğu cümle
+Yeni bir ajanın/şampiyonun en işe yaramaz yeteneği
+Futbol oyununda maç kaybedince söylenen "hile var" cümlesinin uzun versiyonu
+Bir korku oyunu karakterinin yapabileceği en mantıklı şey
+Speedrunner'ların yeni keşfettiği en absürt kısayol
+Bir RPG karakterinin özgeçmişindeki "özel yetenekler" kısmı
+Kayıt noktası olmayan bir oyunun yapımcısına yazılan mektup
+Konsolunun açılışta fısıldadığı gizli mesaj
+Bir oyunun film uyarlamasının en kötü olabilecek sloganı
+Oyunda "AFK" kalan arkadaşın döndüğünde söylediği ilk şey
+`,
+  },
 ];
 
 // ---------- Sürü Psikolojisi: herkesin aynı cevabı vermeye çalıştığı sorular ----------
@@ -204,6 +239,37 @@ Bir halk oyunu söyle.
 Sokak lezzeti söyle.
 Bir Türk şarkıcı söyle.
 Misafire ilk ikram edilen şey?
+`,
+  },
+  {
+    id: 'oyun', name: 'Oyuncular', emoji: '🎮',
+    text: `
+Bir video oyunu karakteri söyle.
+Bir oyun konsolu söyle.
+Bir battle royale oyunu söyle.
+Bir oyun şirketi söyle.
+Minecraft'ta bir yaratık söyle.
+Bir Pokémon söyle.
+Bir FPS (nişancı) oyunu söyle.
+Telefonda oynanan bir oyun söyle.
+Bir Nintendo karakteri söyle.
+Oyunlarda en sinir bozucu şey ne?
+Bir korku oyunu söyle.
+Bir yarış oyunu söyle.
+Bir dövüş oyunu söyle.
+Bir açık dünya oyunu söyle.
+Bir oyun yayıncısı (streamer/YouTuber) söyle.
+Oyunlarda bir silah söyle.
+Bir oyun kötü karakteri söyle.
+Arkadaşlarla oynanan bir kooperatif oyun söyle.
+Bir oyun türü söyle.
+Bir Rockstar ya da Valve oyunu söyle.
+Çocukken oynadığın ilk oyunlardan birini söyle.
+Bir futbol ya da spor oyunu söyle.
+Steam'de herkesin kütüphanesinde olan bir oyun söyle.
+Bir oyun dünyasında yaşamak istediğin yeri söyle.
+Oyunlarda en sevilen evcil hayvan / yol arkadaşını söyle.
+Oyun kolunda bir tuş söyle.
 `,
   },
 ];
@@ -290,69 +356,106 @@ Kötü süper kahraman | En iyi süper kahraman
 Kendi başına | Kalabalıkla
 `,
   },
+  {
+    id: 'oyun', name: 'Oyun Skalaları', emoji: '🎮',
+    text: `
+Kolay oyun | Zor oyun
+Kötü grafik | Muhteşem grafik
+Az bilinen oyun | Herkesin bildiği oyun
+Sakinleştirici oyun | Sinir bozucu oyun
+Kısa oyun | Bitmeyen oyun
+Tek başına oynanır | Arkadaşla oynanır
+Çocuk oyunu | Yetişkin oyunu
+Eski oyun | Yeni oyun
+Kötü hikâye | Efsane hikâye
+Ucuz oyun | Pahalı oyun
+Unutulmuş | Kült
+Hiç korkutmaz | Çok korkutur
+Zayıf boss | Efsane boss
+Gerçekçi | Absürt
+Kötü oyun müziği | Efsane oyun müziği
+Gerçekten ücretsiz | Para tuzağı
+Az bağımlılık yapar | Çok bağımlılık yapar
+Toksik topluluk | Tatlı topluluk
+Rahat oyun | Rekabetçi oyun
+Unutulur NPC | Unutulmaz NPC
+Kötü film uyarlaması | İyi film uyarlaması
+Kötü oyun karakteri | İyi oyun karakteri
+Gereksiz silah | Efsane silah
+Yetenek oyunu | Şans oyunu
+Abartılmış | Hak ettiği değeri görmemiş
+`,
+  },
 ];
 
 // ---------- Sessiz Sinema: kategoriler ve zorluk ----------
+// Zor: çok kelimeli, soyut ya da az bilinen — gerçekten zorlasın diye.
 const MIME = [
   {
     id: 'film', name: 'Filmler', emoji: '🎬',
-    kolay: 'Titanik, Shrek, Batman, Örümcek Adam, Harry Potter, Aslan Kral, Karlar Ülkesi, Buz Devri, Arabalar, Kung Fu Panda, Madagaskar, King Kong, Rocky, Tarzan, Aladdin, Pinokyo, Süpermen, Joker, Kayıp Balık Nemo, Oyuncak Hikâyesi',
-    orta: 'Yüzüklerin Efendisi, Yıldız Savaşları, Jurassic Park, Karayip Korsanları, Hızlı ve Öfkeli, James Bond, Geleceğe Dönüş, Terminatör, Hayalet Avcıları, Indiana Jones, Açlık Oyunları, Transformers, Matrix, Avatar, Çizmeli Kedi, Mutlu Ayaklar, Zootropolis, Ters Yüz, Minyonlar, Godzilla',
-    zor: 'Esaretin Bedeli, Baba, Forrest Gump, Başlangıç, Yıldızlararası, Kuzuların Sessizliği, Gladyatör, Cesur Yürek, Truman Show, Yeşil Yol, Hayat Güzeldir, Leon, Prestij, Avatar 2, Dövüş Kulübü',
+    kolay: 'Titanik, Shrek, Batman, Örümcek Adam, Harry Potter, Aslan Kral, Karlar Ülkesi, Buz Devri, Arabalar, Kung Fu Panda, Madagaskar, King Kong, Rocky, Tarzan, Aladdin, Pinokyo, Süpermen, Joker, Kayıp Balık Nemo, Oyuncak Hikâyesi, Minyonlar, Evde Tek Başına, Jaws, Hulk, Barbie, Avatar, Godzilla, Rambo, Ratatuy, Yukarı Bak',
+    orta: 'Yüzüklerin Efendisi, Yıldız Savaşları, Jurassic Park, Karayip Korsanları, Hızlı ve Öfkeli, James Bond, Geleceğe Dönüş, Terminatör, Hayalet Avcıları, Indiana Jones, Açlık Oyunları, Transformers, Matrix, Çizmeli Kedi, Mutlu Ayaklar, Zootropolis, Ters Yüz, Ejderhanı Nasıl Eğitirsin, Görevimiz Tehlike, Yenilmezler, Deadpool, Dune, John Wick, Top Gun, Kara Panter, Canavarlar Şirketi, Coco, Hobbit, Venom, Maske',
+    zor: 'Esaretin Bedeli, Baba, Forrest Gump, Başlangıç, Yıldızlararası, Kuzuların Sessizliği, Gladyatör, Cesur Yürek, Truman Show, Yeşil Yol, Hayat Güzeldir, Leon, Prestij, Dövüş Kulübü, Akıl Defteri, Zindan Adası, Ucuz Roman, Guguk Kuşu, Parazit, Whiplash, Oppenheimer, Her Şey Her Yerde Aynı Anda, Kapan, Sıkı Dostlar, Er Ryan\'ı Kurtarmak, Benjamin Button\'ın Tuhaf Hikâyesi, Sil Baştan, Uçurtma Avcısı, Piyanist, Yağmur Adam',
   },
   {
     id: 'yerli', name: 'Türk Filmleri & Dizileri', emoji: '🇹🇷',
-    kolay: 'Hababam Sınıfı, Recep İvedik, G.O.R.A., Kurtlar Vadisi, Leyla ile Mecnun, Çocuklar Duymasın, Avrupa Yakası, Kardeş Payı, Ezel, Muhteşem Yüzyıl',
-    orta: 'Eşkıya, Babam ve Oğlum, Yahşi Batı, Arog, Organize İşler, Vizontele, Düğün Dernek, Ayla, Müslüm, Kolpaçino, Behzat Ç., Diriliş Ertuğrul, Arka Sokaklar, Kurtlar Vadisi Pusu, Bizim Ev',
-    zor: 'Selvi Boylum Al Yazmalım, Tosun Paşa, Süt Kardeşler, Kibar Feyzo, Neşeli Günler, Şaban Oğlu Şaban, Kış Uykusu, Bir Zamanlar Anadolu\'da, Gönül Yarası, Kahpe Bizans',
+    kolay: 'Hababam Sınıfı, Recep İvedik, G.O.R.A., Kurtlar Vadisi, Leyla ile Mecnun, Çocuklar Duymasın, Avrupa Yakası, Kardeş Payı, Ezel, Muhteşem Yüzyıl, Yalı Çapkını, Kuzey Güney, Aşk-ı Memnu, Yaprak Dökümü, Arka Sokaklar',
+    orta: 'Eşkıya, Babam ve Oğlum, Yahşi Batı, Arog, Organize İşler, Vizontele, Düğün Dernek, Ayla, Müslüm, Kolpaçino, Behzat Ç., Diriliş Ertuğrul, Kurtlar Vadisi Pusu, Bizim Ev, 7. Koğuştaki Mucize, Ekşi Elmalar, Kuruluş Osman, Sen Çal Kapımı, Erşan Kuneri, Prens, Gibi, Yahşi Cazibe, Tatlı Hayat, Kavak Yelleri, Ramo',
+    zor: 'Selvi Boylum Al Yazmalım, Tosun Paşa, Süt Kardeşler, Kibar Feyzo, Neşeli Günler, Şaban Oğlu Şaban, Kış Uykusu, Bir Zamanlar Anadolu\'da, Gönül Yarası, Kahpe Bizans, Kader, Ahlat Ağacı, Mustang, Uzak, Kelebeğin Rüyası, Masumiyet, Yol, Sürü, Züğürt Ağa, Çiçek Abbas, Hokkabaz, Bal, Dedemin İnsanları, Mucize, Sonbahar',
   },
   {
     id: 'dizi', name: 'Yabancı Diziler', emoji: '📺',
-    kolay: 'Simpsonlar, Sünger Bob, Friends, Squid Game, Stranger Things, Harry Potter, Tom ve Jerry, Pokémon, Peppa Pig, Kral Şakir',
-    orta: 'Game of Thrones, Breaking Bad, La Casa de Papel, The Walking Dead, Wednesday, Sherlock, The Office, Dark, Vikings, The Witcher',
-    zor: 'Lost, Prison Break, Peaky Blinders, Black Mirror, The Crown, Chernobyl, How I Met Your Mother, Dexter, Westworld, The Mandalorian',
+    kolay: 'Simpsonlar, Sünger Bob, Friends, Squid Game, Stranger Things, Tom ve Jerry, Pokémon, Peppa Pig, Kral Şakir, Game of Thrones, Wednesday, Mr. Bean, Rick and Morty, The Walking Dead, La Casa de Papel',
+    orta: 'Breaking Bad, Sherlock, The Office, Dark, Vikings, The Witcher, Lost, Prison Break, Peaky Blinders, Black Mirror, Dexter, How I Met Your Mother, The Boys, The Last of Us, Arcane, The Mandalorian, House of the Dragon, Lucifer, Narcos, Brooklyn Nine-Nine, The Big Bang Theory, Family Guy, Grey\'s Anatomy, The Crown',
+    zor: 'Chernobyl, Westworld, True Detective, Fargo, Better Call Saul, Severance, Succession, The Sopranos, Twin Peaks, Mindhunter, Ozark, The Bear, Shōgun, Mr. Robot, Band of Brothers, The Wire, Fleabag, BoJack Horseman, Hannibal, Love Death and Robots, Black Sails, Dark Matter, Fallout, The Expanse',
   },
   {
-    id: 'oyun', name: 'Oyunlar', emoji: '🎮',
-    kolay: 'Minecraft, Tetris, Super Mario, Pac-Man, Satranç, Tavla, Okey, Uno, Jenga, Saklambaç, Kızma Birader, Yakan top, Sek sek, Futbol oyunu, Among Us, Angry Birds, Subway Surfers, Fortnite, Körebe, İp atlama',
-    orta: 'Counter-Strike, GTA, The Sims, Pokémon, Sonic, Candy Crush, Roblox, Clash of Clans, Monopoly, Adam asmaca, Domino, Mortal Kombat, Street Fighter, Need for Speed, Plants vs Zombies, Fall Guys, Rocket League, Bowling, Bilardo, Dart',
-    zor: 'League of Legends, Valorant, Zelda, Elden Ring, The Witcher, Assassin\'s Creed, God of War, Overwatch, Euro Truck Simulator, Geometry Dash, Dead by Daylight, Call of Duty, Portal, Half-Life, Red Dead Redemption',
+    id: 'oyun', name: 'Dijital Oyunlar', emoji: '🎮',
+    kolay: 'Minecraft, Tetris, Super Mario, Pac-Man, Among Us, Angry Birds, Subway Surfers, Fortnite, Candy Crush, Roblox, GTA, FIFA, Pokémon, Sonic, Temple Run, Fruit Ninja, Flappy Bird, Counter-Strike, The Sims, PUBG',
+    orta: 'Call of Duty, Clash of Clans, Mortal Kombat, Street Fighter, Need for Speed, Plants vs Zombies, Fall Guys, Rocket League, League of Legends, Valorant, Zelda, The Witcher, Assassin\'s Creed, God of War, Overwatch, Euro Truck Simulator, Geometry Dash, Red Dead Redemption, Skyrim, Stardew Valley, Terraria, Tekken, Brawl Stars, Clash Royale, Hay Day, Mario Kart, Just Dance, Guitar Hero, Pou, Talking Tom',
+    zor: 'Elden Ring, Dark Souls, Hollow Knight, Cuphead, Celeste, Portal, Half-Life, Dead by Daylight, Undertale, Hades, Factorio, Outer Wilds, Death Stranding, Disco Elysium, Baldur\'s Gate, Metal Gear Solid, Resident Evil, BioShock, Detroit Become Human, It Takes Two, Untitled Goose Game, Goat Simulator, Getting Over It, Papers Please, Kerbal Space Program, Slay the Spire, Lethal Company, Phasmophobia, Human Fall Flat, Inside',
   },
   {
     id: 'hayvan', name: 'Hayvanlar', emoji: '🐒',
-    kolay: 'Maymun, Fil, Tavuk, Köpek, Kedi, Yılan, Tavşan, Kanguru, Penguen, Kurbağa, Ördek, Aslan, Balık, Kelebek, İnek, At, Ayı, Fare, Arı, Yengeç',
-    orta: 'Zürafa, Timsah, Ahtapot, Kirpi, Deve, Kaplumbağa, Baykuş, Flamingo, Yunus, Goril, Papağan, Örümcek, Sincap, Kartal, Su aygırı',
-    zor: 'Tembel hayvan, Bukalemun, Denizanası, Armadillo, Tavus kuşu, Fok, Lama, Akbaba, Kunduz, Ateş böceği',
+    kolay: 'Maymun, Fil, Tavuk, Köpek, Kedi, Yılan, Tavşan, Kanguru, Penguen, Kurbağa, Ördek, Aslan, Balık, Kelebek, İnek, At, Ayı, Fare, Arı, Yengeç, Horoz, Kuzu, Keçi, Domuz',
+    orta: 'Zürafa, Timsah, Ahtapot, Kirpi, Deve, Kaplumbağa, Baykuş, Flamingo, Yunus, Goril, Papağan, Örümcek, Sincap, Kartal, Su aygırı, Köpek balığı, Kurt, Kunduz, Gergedan, Tilki, Hindi, Salyangoz, Ağaçkakan, Yarasa, Panda',
+    zor: 'Tembel hayvan, Bukalemun, Denizanası, Armadillo, Tavus kuşu, Fok, Lama, Akbaba, Ateş böceği, Ornitorenk, Mürekkep balığı, Karınca yiyen, Deniz atı, Leylek, Kaz, Istakoz, Vatoz, Dağ keçisi, Mors, Saksağan, Kene, Sivrisinek, Çekirge, Solucan, Kalamar',
   },
   {
     id: 'meslek', name: 'Meslekler', emoji: '👷',
-    kolay: 'Doktor, Polis, İtfaiyeci, Aşçı, Garson, Öğretmen, Pilot, Futbolcu, Berber, Dişçi, Ressam, Şarkıcı, Fotoğrafçı, Postacı, Çiftçi',
-    orta: 'Cerrah, Dalgıç, Cankurtaran, Hakem, Sihirbaz, Marangoz, Terzi, Kasiyer, Astronot, Palyaço, Bahçıvan, Kuaför, Taksici, Orkestra şefi, Boksör',
-    zor: 'Arkeolog, Dublör, Heykeltıraş, Mim sanatçısı, Bomba imha uzmanı, Pandomimci, Vantrilok, Hayvan terbiyecisi, Barmen, Tamirci',
+    kolay: 'Doktor, Polis, İtfaiyeci, Aşçı, Garson, Öğretmen, Pilot, Futbolcu, Berber, Dişçi, Ressam, Şarkıcı, Fotoğrafçı, Postacı, Çiftçi, Şoför, Hemşire, Kasap',
+    orta: 'Cerrah, Dalgıç, Cankurtaran, Hakem, Sihirbaz, Marangoz, Terzi, Kasiyer, Astronot, Palyaço, Bahçıvan, Kuaför, Taksici, Orkestra şefi, Boksör, Kurye, Youtuber, DJ, Yoga hocası, Veteriner',
+    zor: 'Arkeolog, Dublör, Heykeltıraş, Mim sanatçısı, Bomba imha uzmanı, Vantrilok, Hayvan terbiyecisi, Barmen, Tamirci, Hava trafik kontrolörü, Borsacı, Dilbilimci, Simultane tercüman, Muhasebeci, Avukat, Psikolog, Diyetisyen, Saat tamircisi, Çilingir, Baca temizleyicisi, Arıcı, Kâhin, Koreograf, Kemancı, Jokey',
   },
   {
     id: 'eylem', name: 'Eylemler', emoji: '🏃',
-    kolay: 'Yüzmek, Dişlerini fırçalamak, Uyumak, Ağlamak, Gülmek, Dans etmek, Araba sürmek, Kitap okumak, Yemek yapmak, Duş almak, Futbol oynamak, Bisiklete binmek, Selfie çekmek, Hapşırmak, Esnemek',
-    orta: 'Paraşütle atlamak, Halay çekmek, Balık tutmak, Çadır kurmak, Bulaşık yıkamak, Ütü yapmak, Kar topu atmak, Asansörde sıkışmak, Yağmurda ıslanmak, Kaykay yapmak, Ata binmek, Dağa tırmanmak, Mum üflemek, Pizza açmak, Saç kestirmek',
-    zor: 'Muz kabuğuna basıp kaymak, Sinek kovalamak, Trafikte sıkışmak, Sınavda kopya çekmek, Bebek uyutmak, Bavula fazla eşya sığdırmak, Çorap kaybetmek, Uykuda yürümek, Kaçan otobüsün arkasından koşmak, Ateşi soğuk sanmak',
+    kolay: 'Yüzmek, Dişlerini fırçalamak, Uyumak, Ağlamak, Gülmek, Dans etmek, Araba sürmek, Kitap okumak, Yemek yapmak, Duş almak, Futbol oynamak, Bisiklete binmek, Selfie çekmek, Hapşırmak, Esnemek, Koşmak, Zıplamak, Telefonla konuşmak, Sakız çiğnemek, Alkışlamak',
+    orta: 'Paraşütle atlamak, Halay çekmek, Balık tutmak, Çadır kurmak, Bulaşık yıkamak, Ütü yapmak, Kar topu atmak, Asansörde sıkışmak, Yağmurda ıslanmak, Kaykay yapmak, Ata binmek, Dağa tırmanmak, Mum üflemek, Pizza açmak, Saç kestirmek, Hediye paketlemek, Kravat bağlamak, Kek yapmak, Makyaj yapmak, Bavul toplamak',
+    zor: 'Muz kabuğuna basıp kaymak, Sinek kovalamak, Trafikte sıkışmak, Sınavda kopya çekmek, Bebek uyutmak, Bavula fazla eşya sığdırmak, Çorap kaybetmek, Uykuda yürümek, Kaçan otobüsün arkasından koşmak, Sıcak çayı dökmek, Şifreyi unutmak, Mesajı yanlış kişiye göndermek, Alarmı erteleyip uyuyakalmak, Kapıda anahtarını aramak, Rüyada düştüğünü sanıp sıçramak, Asansörde yabancıyla göz göze gelmek, Ağır koltuğu merdivenden taşımak, Toplantıda uyuklamak, Sakızı saçına yapıştırmak, Telefon şarjının bitmesi, Kalabalıkta tanıdığa el sallayıp yanılmak, IKEA dolabı kurmak, Parmak ucunda gizlice eve girmek, Islak zeminde kaymamaya çalışmak, Wifi şifresi istemek',
   },
   {
     id: 'spor', name: 'Spor', emoji: '⚽',
-    kolay: 'Futbol, Basketbol, Voleybol, Tenis, Yüzme, Boks, Koşu, Kayak, Bisiklet, Güreş',
-    orta: 'Okçuluk, Eskrim, Halter, Golf, Bowling, Bilardo, Masa tenisi, Sörf, Kürek, Judo, Karate, Jimnastik, Dalış, Paten, Badminton',
-    zor: 'Curling, Sumo, Polo, Kriket, Su topu, Paraşüt, Buz hokeyi, Yamaç paraşütü, Atlı cirit, Triatlon',
+    kolay: 'Futbol, Basketbol, Voleybol, Tenis, Yüzme, Boks, Koşu, Kayak, Bisiklet, Güreş, Masa tenisi, Halter',
+    orta: 'Okçuluk, Eskrim, Golf, Bowling, Bilardo, Sörf, Kürek, Judo, Karate, Jimnastik, Dalış, Paten, Badminton, Dart, Formula 1, Beyzbol, Yelken, Kaykay',
+    zor: 'Curling, Sumo, Polo, Kriket, Su topu, Buz hokeyi, Yamaç paraşütü, Atlı cirit, Triatlon, Senkronize yüzme, Ritmik jimnastik, Sırıkla atlama, Gülle atma, Çekiç atma, Engelli koşu, Bobsled, Kano, Artistik patinaj, Rugby, Tekvando',
   },
   {
-    id: 'deyim', name: 'Deyimler', emoji: '📜',
-    kolay: 'Ağzı kulaklarına varmak, Etekleri zil çalmak, Kulak kabartmak, Göz kulak olmak, Eli kolu bağlı kalmak, Ayağını denk almak, Burnu havada olmak, Ağzı açık kalmak',
-    orta: 'Pireyi deve yapmak, Dut yemiş bülbül gibi, Kulağına kar suyu kaçmak, Damdan düşer gibi, Eli ayağı buz kesmek, Dereyi görmeden paçaları sıvamak, Kaş yapayım derken göz çıkarmak, Bir taşla iki kuş vurmak',
-    zor: 'Armut piş ağzıma düş, Kediye ciğer emanet etmek, İki ayağını bir pabuca sokmak, Atı alan Üsküdar\'ı geçti, Tavşan dağa küsmüş dağın haberi olmamış, Ayağını yorganına göre uzat',
+    id: 'deyim', name: 'Deyimler & Atasözleri', emoji: '📜',
+    kolay: 'Ağzı kulaklarına varmak, Etekleri zil çalmak, Kulak kabartmak, Göz kulak olmak, Eli kolu bağlı kalmak, Burnu havada olmak, Ağzı açık kalmak, Saçını başını yolmak, Gözü dönmek, Elini taşın altına koymak',
+    orta: 'Pireyi deve yapmak, Dut yemiş bülbül gibi, Kulağına kar suyu kaçmak, Damdan düşer gibi, Eli ayağı buz kesmek, Dereyi görmeden paçaları sıvamak, Kaş yapayım derken göz çıkarmak, Bir taşla iki kuş vurmak, Ayağını denk almak, Tereyağından kıl çeker gibi, Atı alan Üsküdar\'ı geçti, Ayağını yorganına göre uzat',
+    zor: 'Armut piş ağzıma düş, Kediye ciğer emanet etmek, İki ayağını bir pabuca sokmak, Tavşan dağa küsmüş dağın haberi olmamış, Su testisi su yolunda kırılır, Bin bilsen de bir bilene danış, Damlaya damlaya göl olur, Ak akçe kara gün içindir, Sakla samanı gelir zamanı, Üzüm üzüme baka baka kararır, Ateş düştüğü yeri yakar, Keskin sirke küpüne zarar, Dost acı söyler, Komşu komşunun külüne muhtaçtır, Balık baştan kokar, Yalancının mumu yatsıya kadar yanar, Sütten ağzı yanan yoğurdu üfleyerek yer, Atın ölümü arpadan olsun, Ağaç yaşken eğilir, Gülü seven dikenine katlanır',
   },
   {
     id: 'karakter', name: 'Çizgi Film & Masal Karakterleri', emoji: '🧚',
-    kolay: 'Sünger Bob, Mickey Mouse, Pikachu, Şirinler, Temel Reis, Pembe Panter, Keloğlan, Nasreddin Hoca, Kırmızı Başlıklı Kız, Pinokyo, Külkedisi, Pamuk Prenses',
-    orta: 'Tom ve Jerry, Garfield, Scooby-Doo, Heidi, Arı Maya, Tarzan, Peter Pan, Hulk, Örümcek Adam, Batman, Rapunzel, Shrek',
-    zor: 'Red Kit, Şeker Kız Candy, Kaptan Pilot, Heman, Daltonlar, Kral Şakir, Caillou, Ben 10',
+    kolay: 'Sünger Bob, Mickey Mouse, Pikachu, Şirinler, Temel Reis, Pembe Panter, Keloğlan, Nasreddin Hoca, Kırmızı Başlıklı Kız, Pinokyo, Külkedisi, Pamuk Prenses, Elsa, Shrek, Garfield',
+    orta: 'Tom ve Jerry, Scooby-Doo, Heidi, Arı Maya, Tarzan, Peter Pan, Hulk, Örümcek Adam, Batman, Rapunzel, Hayalet Casper, Bugs Bunny, Winnie the Pooh, Rafadan Tayfa, Pepee, Maşa ile Koca Ayı, Kral Şakir, Ben 10',
+    zor: 'Red Kit, Şeker Kız Candy, Kaptan Pilot, Heman, Daltonlar, Caillou, Şirin Baba, Gargamel, Dexter\'in Laboratuvarı, Johnny Bravo, Cesur Korkak Köpek, Kaptan Tsubasa, Sailor Moon, Dragon Ball, Avatar Aang, Gumball, Phineas ve Ferb, Kim Possible, Powerpuff Kızları, Hacivat ile Karagöz',
+  },
+  {
+    id: 'soyut', name: 'Soyut & Zor Kavramlar', emoji: '🧠',
+    kolay: 'Mutluluk, Korku, Aşk, Sinir, Utanç, Şaşkınlık, Uykusuzluk, Açlık',
+    orta: 'Kıskançlık, Nostalji, Pişmanlık, Özgürlük, Yalnızlık, Tembellik, Heyecan, Hayal kırıklığı, Gurur, Merak, Sabır, Panik',
+    zor: 'Demokrasi, Enflasyon, Yerçekimi, Evrim, Déjà vu, Karma, Bürokrasi, Kapitalizm, Fotosentez, Zaman yolculuğu, Paralel evren, Yapay zekâ, Küresel ısınma, İnternet bağımlılığı, Orta yaş krizi, Sosyal medya, Pazartesi sendromu, Sınav stresi, Ev hasreti, İlk görüşte aşk, Vicdan azabı, Ertelemek, Bilinçaltı, Kelebek etkisi, Murphy kanunu',
   },
 ];
 

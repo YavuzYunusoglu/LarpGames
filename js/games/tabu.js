@@ -1,12 +1,20 @@
 // TABU — Anlatıcı kelimeyi yasaklı kelimeleri kullanmadan anlatır. Rakip takım kartı görür ve “TABU!” diye basar.
 import { html, useState } from '../lib.js';
-import { shuffle, trUpper, vibrate } from '../core/util.js';
+import { trUpper, vibrate } from '../core/util.js';
 import { Timer, Banner } from '../ui.js';
-import { isAdmin, timerFor, expired, poolFrom, names, zeros, ranked, TEAMS, resolveTeams, teamField } from './common.js';
+import { isAdmin, timerFor, expired, poolFrom, drawFrom, names, zeros, ranked, TEAMS, resolveTeams, teamField, teamsForStart } from './common.js';
+
+const LEVELS = { kolay: ['kolay'], orta: ['orta'], zor: ['zor'], 'kolay+': ['kolay', 'orta'], 'orta+': ['orta', 'zor'], karisik: ['kolay', 'orta', 'zor'] };
+// zorluğu olmayan (kendi eklenen) kartlar her seviyede gelir
+const buildPool = (s) => {
+  const lv = LEVELS[s.level] || LEVELS.karisik;
+  return poolFrom('tabu', s.packs).filter((c) => !c.lv || lv.includes(c.lv));
+};
+// TABU basıldıktan hemen sonra gelen basışlar (aynı ihlale iki kişinin basması) yok sayılır
+const TABU_COOLDOWN = 2500;
 
 function nextCard(st) {
-  if (!st.deck.length) st.deck = shuffle(st.pool.map((_, i) => i));
-  st.card = st.pool[st.deck.pop()];
+  st.card = drawFrom(st, 'pool', 'tabu');
   st.cardId = (st.cardId || 0) + 1;
 }
 function nextTurn(st) {
@@ -37,7 +45,7 @@ function mark(st, kind, by) {
   st.teamScores[team] += d;
   if (kind === 'ok') st.scores[st.actor] += 1;
   st.turnLog.push({ w: st.card.w, kind, by: by ? st.names[by] : null, d });
-  vibrate(kind === 'tabu' ? [80, 40, 80] : 25);
+  if (kind === 'tabu') st.lastTabu = { at: Date.now(), by: by ? st.names[by] : st.names[st.actor], w: st.card.w };
   nextCard(st);
 }
 
@@ -54,24 +62,27 @@ const game = {
     ['Anlatıcı', 'Sırası gelen oyuncu telefonunda kelimeyi ve 5 yasaklı kelimeyi görür. Yasaklı kelimeleri (ve kelimenin kendisini) söylemeden takımına anlatır. Süre boyunca bilinen her kelimeden sonra yenisi gelir.'],
     ['Düğmeler', 'Anlatıcıda: ✅ Doğru (+1), ⏭ Pas (sınırlı), 🚫 Tabu (ceza). Rakip takımın telefonunda kart ve yasaklı kelimeler görünür; kural ihlali olursa 🚫 TABU! düğmesine basarlar.'],
     ['Gizleme', 'Rakipler isterse kartı kendi telefonlarında gizleyebilir (yanlarındaki tahminciler görmesin diye); TABU! düğmesi yine çalışır.'],
+    ['Aynı anda basma', 'İki rakip aynı ihlale aynı anda basarsa sadece ilki sayılır: bir TABU’dan sonraki 2,5 saniye içinde gelen basışlar yok sayılır.'],
+    ['Zorluk', 'Kolay: gündelik kelimeler. Orta: biraz daha düşündüren. Zor: soyut kavramlar, niş oyunlar, az bilinen şeyler.'],
     ['Yasaklar', 'Kelimenin ya da yasaklı kelimelerin bir parçasını söylemek, ses taklidi, harf söylemek, “benzer ses” ipucu vermek tabudur.'],
   ],
   schema: [
     teamField,
     { key: 'packs', type: 'packs', content: 'tabu', label: 'Kart paketleri' },
+    { key: 'level', type: 'select', label: 'Zorluk', options: [['kolay', 'Kolay'], ['kolay+', 'Kolay+Orta'], ['orta', 'Orta'], ['orta+', 'Orta+Zor'], ['zor', 'Zor'], ['karisik', 'Karışık']] },
     { key: 'turnTime', type: 'select', label: 'Tur süresi', options: [[60, '60 sn'], [90, '90 sn'], [120, '2 dk']] },
     { key: 'turns', type: 'number', label: 'Herkes kaç kez anlatsın', min: 1, max: 5 },
     { key: 'passLimit', type: 'select', label: 'Tur başına pas', options: [[0, 'Yok'], [3, '3'], [5, '5'], [99, 'Sınırsız']] },
     { key: 'penalty', type: 'select', label: 'Tabu cezası', options: [[0, '0 (kart gider)'], [1, '−1 puan'], [2, '−2 puan']] },
     { key: 'rivalsSee', type: 'toggle', label: 'Rakipler kartı telefonda görsün' },
   ],
-  defaults: { teamMap: {}, packs: ['esya', 'yemek', 'hayvan', 'meslek', 'yer', 'eglence', 'bizden'], turnTime: 60, turns: 1, passLimit: 3, penalty: 1, rivalsSee: true },
+  defaults: { teamMap: {}, randomTeams: false, packs: ['esya', 'yemek', 'hayvan', 'meslek', 'yer', 'eglence', 'oyun', 'spor', 'bizden'], level: 'kolay+', turnTime: 60, turns: 1, passLimit: 3, penalty: 1, rivalsSee: true },
   validate(s) {
-    return poolFrom('tabu', s.packs).length < 10 ? 'Seçili paketlerde yeterli kart yok.' : null;
+    return buildPool(s).length < 10 ? 'Seçili paket ve zorlukta yeterli kart yok.' : null;
   },
   setup(players, s) {
     const ids = players.map((p) => p.id);
-    const teamOf = resolveTeams(ids, s.teamMap);
+    const teamOf = teamsForStart(ids, s);
     const A = ids.filter((p) => teamOf[p] === 'A'), B = ids.filter((p) => teamOf[p] === 'B');
     if (A.length < 2 || B.length < 2) throw new Error('Tabu için her takımda en az 2 kişi olmalı. Ayarlardan takımları düzenle.');
     const order = [];
@@ -79,7 +90,7 @@ const game = {
     for (let t = 0; t < s.turns; t++) for (let i = 0; i < len; i++) order.push(A[i % A.length], B[i % B.length]);
     const st = {
       players: ids, names: names(players), s: { ...s, penalty: +s.penalty, passLimit: +s.passLimit }, teamOf, order, turnNo: -1,
-      pool: poolFrom('tabu', s.packs), deck: [], teamScores: { A: 0, B: 0 }, scores: zeros(players), history: [],
+      pool: buildPool(s), deck: [], teamScores: { A: 0, B: 0 }, scores: zeros(players), history: [],
     };
     nextTurn(st);
     return st;
@@ -104,8 +115,11 @@ const game = {
         }
         break;
       case 'tabu':
-        // anlatıcı kendisi ya da rakip takımdan biri basabilir; aynı karta iki kez ceza yazılmaz
-        if (st.phase === 'act' && (isActor || isRival(st, me)) && a.cardId === st.cardId) mark(st, 'tabu', isRival(st, me) ? me : null);
+        // anlatıcı kendisi ya da rakip takımdan biri basabilir; aynı karta iki kez ceza yazılmaz,
+        // bir TABU'nun hemen ardından gelen ikinci basış (aynı ihlal, yeni kart) da sayılmaz
+        if (st.phase !== 'act' || !(isActor || isRival(st, me)) || a.cardId !== st.cardId) break;
+        if (st.lastTabu && Date.now() - st.lastTabu.at < TABU_COOLDOWN) break;
+        mark(st, 'tabu', isRival(st, me) ? me : null);
         break;
       case 'next':
         if (isAdmin(actor) && st.phase === 'turnEnd') {
@@ -121,6 +135,11 @@ const game = {
   tick(st) {
     if (expired(st.timer) && st.phase === 'act') {
       endTurn(st);
+      return true;
+    }
+    // TABU bildirimi süresi dolunca görünümden kalksın
+    if (st.lastTabu && !st.lastTabu.cleared && Date.now() - st.lastTabu.at >= TABU_COOLDOWN) {
+      st.lastTabu.cleared = true;
       return true;
     }
     return false;
@@ -143,6 +162,8 @@ const game = {
       teams: TEAMS.map((t) => ({ ...t, score: st.teamScores[t.id], members: st.players.filter((p) => st.teamOf[p] === t.id).map((p) => N[p]) })),
       turnLog: tl, okCount: tl.filter((l) => l.kind === 'ok').length, tabuCount: tl.filter((l) => l.kind === 'tabu').length,
       passesLeft: st.s.passLimit >= 99 ? '∞' : st.s.passLimit - (st.passes || 0),
+      // son TABU'yu kimin bastığı kısa süre gösterilir (herkes görsün, tekrar basmasın)
+      flash: st.phase === 'act' && st.lastTabu && Date.now() - st.lastTabu.at < TABU_COOLDOWN ? st.lastTabu : null,
       nextUp: (() => { for (let i = st.turnNo + 1; i < st.order.length; i++) if (st.players.includes(st.order[i])) return N[st.order[i]]; return null; })(),
       ranking: ranked(st),
     };
@@ -193,18 +214,19 @@ function PlayerScreen({ v, act }) {
       : html`<div class="card center"><h2>Anlatıcı: ${v.actor}</h2><p style=${`color:${v.team.color}`}>${v.team.name}</p><p class="muted">${v.role === 'rival' ? 'Rakip takım: kural ihlallerini yakala!' : 'Takımın anlatacak — tahmine hazırlan!'}</p></div>`)}
     ${ph === 'act' && v.role === 'actor' && html`
       <${TabuCard} card=${v.card} />
-      <button class="btn good block big" onClick=${() => act({ type: 'ok', cardId: v.cardId })}>✅ Doğru</button>
+      <button class="btn good block big" onClick=${() => { vibrate(25); act({ type: 'ok', cardId: v.cardId }); }}>✅ Doğru</button>
       <div class="row gap">
         <button class="btn ghost grow" disabled=${v.passesLeft === 0} onClick=${() => act({ type: 'pass', cardId: v.cardId })}>⏭ Pas (${v.passesLeft})</button>
         <button class="btn danger grow" onClick=${() => act({ type: 'tabu', cardId: v.cardId })}>🚫 Tabu</button>
       </div>
       <small class="muted center">Bu tur ✅ ${v.okCount} · 🚫 ${v.tabuCount}</small>`}
+    ${ph === 'act' && v.flash && html`<div class="tabu-flash">🚫 TABU! <small>${v.flash.by} bastı · ${v.flash.w}</small></div>`}
     ${ph === 'act' && v.role === 'rival' && html`
       ${v.card
         ? html`<${TabuCard} card=${v.card} hidden=${hide} />
             <button class="btn ghost block" onClick=${() => setHide(!hide)}>${hide ? '👁️ Kartı göster' : '🙈 Kartı gizle (yanımdakiler görmesin)'}</button>`
         : html`<${Banner}>Anlatıcıyı dikkatle dinle!<//>`}
-      <button class="btn danger block tabu-btn" onClick=${() => act({ type: 'tabu', cardId: v.cardId })}>🚫 TABU!</button>
+      <button class="btn danger block tabu-btn" disabled=${!!v.flash} onClick=${() => { vibrate([80, 40, 80]); act({ type: 'tabu', cardId: v.cardId }); }}>🚫 TABU!</button>
       <small class="muted center">${v.actor} anlatıyor · ✅ ${v.okCount} · 🚫 ${v.tabuCount}</small>`}
     ${ph === 'act' && v.role === 'guesser' && html`<div class="card center"><div class="result-emoji">🗣️</div><h2>Tahmin et!</h2><p>${v.actor} anlatıyor</p><div class="big-txt">✅ ${v.okCount}</div></div>`}
     ${ph === 'turnEnd' && html`<${TurnLog} v=${v} /><${Scores} v=${v} />${v.nextUp && html`<p class="muted center">Sıradaki: ${v.nextUp}</p>`}`}
@@ -228,6 +250,7 @@ function TableScreen({ v, act, local }) {
     ${ph === 'ready' && html`<div class="card center"><h2>🚫 Anlatıcı: ${v.actor}</h2>
       <p class="muted">${local ? 'Telefonu anlatıcı alsın; rakip takım yanından yasaklı kelimelere baksın.' : 'Anlatıcı telefonundan “Başla”ya bassın.'}</p>
       <div class="row gap center"><button class="btn primary" onClick=${() => act({ type: 'go' })}>▶ Başlat</button><button class="btn ghost" onClick=${() => act({ type: 'skipActor' })}>Bu kişiyi atla</button></div></div>`}
+    ${ph === 'act' && v.flash && html`<div class="tabu-flash big">🚫 TABU! <small>${v.flash.by} bastı · ${v.flash.w}</small></div>`}
     ${ph === 'act' && html`<${Timer} t=${v.timer} big />
       <div class="center"><h2>${v.actor} anlatıyor — ✅ ${v.okCount} · 🚫 ${v.tabuCount}</h2></div>
       <${TurnLog} v=${v} />`}

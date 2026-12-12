@@ -2,6 +2,7 @@
 import { html, useState } from '../lib.js';
 import { shuffle, pick, rand } from '../core/util.js';
 import { packsFor } from '../content/index.js';
+import { freshOrder, markSeen } from '../content/fresh.js';
 import { Timer, Reveal, PlayerGrid, Scoreboard, Banner } from '../ui.js';
 
 const isAdmin = (a) => a === 'host';
@@ -250,7 +251,8 @@ function newGame(st) {
   st.converted = 0;
   st.logs = {};
   st.publicLog = [];
-  st.scenario = st.scenarios.length ? pick(st.scenarios) : { title: 'Operasyon', text: 'Aranızda Gölge ajanları var.' };
+  st.scenario = st.scenarios.length ? freshOrder('agents', st.scenarios)[0] : { title: 'Operasyon', text: 'Aranızda Gölge ajanları var.' };
+  markSeen('agents', st.scenario);
   st.chiefOrder = shuffle(st.players);
   st.round = 0;
   st.phase = 'reveal';

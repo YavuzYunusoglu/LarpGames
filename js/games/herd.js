@@ -83,12 +83,12 @@ const game = {
     { key: 'penalty', type: 'select', label: 'Yalnız kalana ceza', options: [['koyun', '🐑‍⬛ Kara koyun'], ['eksi', '−1 puan']] },
     { key: 'writeTime', type: 'select', label: 'Yazma süresi', options: [[0, 'Sınırsız'], [30, '30 sn'], [45, '45 sn'], [60, '60 sn']], help: 'Tek telefonda süre kullanılmaz' },
   ],
-  defaults: { packs: ['genel', 'bizden'], target: 8, penalty: 'koyun', writeTime: 45 },
+  defaults: { packs: ['genel', 'bizden', 'oyun'], target: 8, penalty: 'koyun', writeTime: 45 },
   validate(s) {
     return poolFrom('herd', s.packs).length < 3 ? 'Seçili paketlerde yeterli soru yok.' : null;
   },
   setup(players, s, ctx) {
-    const st = { players: players.map((p) => p.id), names: names(players), s: { ...s }, pool: poolFrom('herd', s.packs), scores: zeros(players), round: 0, sheep: null, winners: null };
+    const st = { players: players.map((p) => p.id), names: names(players), s: { ...s }, pool: poolFrom('herd', s.packs), ctype: 'herd', scores: zeros(players), round: 0, sheep: null, winners: null };
     if (ctx && ctx.mode === 'local') st.s.writeTime = 0;
     newRound(st);
     return st;

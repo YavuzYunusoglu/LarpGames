@@ -3,6 +3,7 @@ import { html, useState, useEffect } from '../lib.js';
 import { shuffle, pick, store, trLower } from '../core/util.js';
 import { packsFor } from '../content/index.js';
 import { KLASIK_SPY } from '../content/spy.js';
+import { freshOrder, markSeen } from '../content/fresh.js';
 import { Timer, Reveal, PlayerGrid, Scoreboard, Banner, timeLeft } from '../ui.js';
 
 const isAdmin = (actor) => actor === 'host';
@@ -34,7 +35,9 @@ function newRound(st) {
     st.used = [];
     avail = st.pool;
   }
-  const loc = pick(avail);
+  // önceki oyunlarda (aynı cihazda) çıkan mekânlar en sona kalır
+  const loc = freshOrder('spy', avail)[0];
+  markSeen('spy', loc);
   st.used.push(loc.name);
   const s = st.s;
   let list;
@@ -132,7 +135,7 @@ const game = {
     { key: 'spiesKnow', type: 'toggle', label: 'Casuslar birbirini tanısın', show: (s) => s.spies === 'auto' || +s.spies > 1 },
     { key: 'lastChance', type: 'toggle', label: 'Yakalanan casusa son tahmin hakkı' },
   ],
-  defaults: { mode: 'klasik', packs: ['sehir', 'yemek', 'tatil'], spies: 'auto', minutes: 8, rounds: 5, listScope: 'cats', showRoles: true, spyHint: false, spiesKnow: true, lastChance: true },
+  defaults: { mode: 'klasik', packs: ['sehir', 'yemek', 'tatil', 'oyunlar'], spies: 'auto', minutes: 8, rounds: 5, listScope: 'cats', showRoles: true, spyHint: false, spiesKnow: true, lastChance: true },
   validate(s) {
     const pool = buildPool(s.packs || [], s.mode);
     if (pool.length < 2) return 'En az bir kategori seç (en az 2 mekân gerekli).';

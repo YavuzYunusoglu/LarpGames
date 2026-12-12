@@ -4,6 +4,7 @@ import { html, useState, useEffect, useRef } from '../lib.js';
 import { shuffle, sameWord, fold, lockTouch, trUpper } from '../core/util.js';
 import { Timer, Reveal, PlayerGrid, Banner } from '../ui.js';
 import { packsFor } from '../content/index.js';
+import { freshOrder, markSeen } from '../content/fresh.js';
 import { isAdmin, timerFor, expired, names, zeros, ranked, AnswerForm, Podium } from './common.js';
 import { paint, StrokeView } from './draw.js';
 
@@ -17,13 +18,14 @@ function buildDeck(s) {
     if (!s.packs.includes(p.id)) continue;
     for (const l of lv) for (const w of p.words[l] || []) out.push({ w, cat: p.name, emoji: p.emoji });
   }
-  return shuffle(out);
+  return freshOrder('clue', out).reverse(); // pop() ile tüketilir
 }
 
 function newRound(st) {
   st.round++;
   if (!st.deck.length) st.deck = buildDeck(st.s);
   st.word = st.deck.pop();
+  markSeen('clue', st.word);
   const n = st.players.length;
   const fakeN = st.s.fakes === 'auto' ? (n >= 8 ? 2 : 1) : Math.min(+st.s.fakes, n - 2);
   st.fakes = shuffle(st.players).slice(0, fakeN);

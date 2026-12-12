@@ -2,6 +2,7 @@
 import { html, useState } from '../lib.js';
 import { shuffle } from '../core/util.js';
 import { packsFor } from '../content/index.js';
+import { freshDeckIdx, markSeen } from '../content/fresh.js';
 
 export const isAdmin = (a) => a === 'host';
 
@@ -15,10 +16,12 @@ export function poolFrom(type, ids) {
   for (const p of packsFor(type)) if ((ids || []).includes(p.id)) out.push(...p.items);
   return out;
 }
-// Tekrar etmeyen çekiliş
-export function drawFrom(st, key = 'pool') {
-  if (!st.deck || !st.deck.length) st.deck = shuffle(st[key].map((_, i) => i));
-  return st[key][st.deck.pop()];
+// Tekrar etmeyen çekiliş. type verilirse (ya da st.ctype) önceki oyunlarda çıkanlar en sona kalır.
+export function drawFrom(st, key = 'pool', type = st.ctype) {
+  if (!st.deck || !st.deck.length || typeof st.deck[0] !== 'number') st.deck = freshDeckIdx(type, st[key]);
+  const it = st[key][st.deck.pop()];
+  markSeen(type, it);
+  return it;
 }
 
 export const names = (players) => Object.fromEntries(players.map((p) => [p.id, p.name]));
@@ -89,8 +92,14 @@ export function resolveTeams(ids, map = {}) {
 }
 export function balancedTeams(ids) {
   const out = {};
-  shuffle(ids).forEach((p, i) => (out[p] = i % 2 ? 'B' : 'A'));
+  const first = Math.random() < 0.5 ? 'A' : 'B';
+  const second = first === 'A' ? 'B' : 'A';
+  shuffle(ids).forEach((p, i) => (out[p] = i % 2 ? second : first));
   return out;
+}
+// oyun başlarken kullanılacak takımlar: "her oyunda rastgele" açıksa yeniden karıştırılır
+export function teamsForStart(ids, s) {
+  return s.randomTeams ? balancedTeams(ids) : resolveTeams(ids, s.teamMap);
 }
 
 // Lobide takım kurma: oyuncuya dokun → diğer takıma geçsin
@@ -100,6 +109,17 @@ export function TeamBuilder({ settings, onChange, players }) {
   const save = (m) => onChange({ teamMap: { ...(settings.teamMap || {}), ...m } });
   const flip = (id) => save({ ...map, [id]: map[id] === 'A' ? 'B' : 'A' });
   const sizes = { A: ids.filter((p) => map[p] === 'A').length, B: ids.filter((p) => map[p] === 'B').length };
+  const rnd = !!settings.randomTeams;
+  const rndToggle = html`<div class="row gap-s">
+      <button class=${`toggle ${rnd ? 'on' : ''}`} onClick=${() => onChange({ randomTeams: !rnd })}><i></i></button>
+      <small>🎲 Her oyun başlarken takımları rastgele kur</small>
+    </div>`;
+  if (rnd) {
+    return html`<div class="team-builder">${rndToggle}
+      <small class="muted">Takımlar “Başlat”a basınca rastgele ve dengeli dağıtılır (${ids.length} kişi → ${Math.ceil(ids.length / 2)} / ${Math.floor(ids.length / 2)}). “Yeniden oyna”da yeniden karışır.</small>
+      ${ids.length < 4 && html`<small class="err">Her takımda en az 2 kişi olmalı.</small>`}
+    </div>`;
+  }
   return html`<div class="team-builder">
     <div class="tb-cols">
       ${TEAMS.map((t) => html`<div class="tb-col" style=${`--tc:${t.color}`}>
@@ -109,9 +129,10 @@ export function TeamBuilder({ settings, onChange, players }) {
       </div>`)}
     </div>
     <div class="row gap-s wrap">
-      <button class="btn xs ghost" onClick=${() => save(balancedTeams(ids))}>🔀 Karıştır</button>
+      <button class="btn xs primary" onClick=${() => save(balancedTeams(ids))}>🎲 Rastgele dağıt</button>
       <small class="muted">Bir oyuncuya dokunarak diğer takıma geçir. Takımlar “Yeniden oyna”da da korunur.</small>
     </div>
+    ${rndToggle}
     ${(sizes.A < 2 || sizes.B < 2) && html`<small class="err">Her takımda en az 2 kişi olmalı.</small>`}
   </div>`;
 }

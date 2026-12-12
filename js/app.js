@@ -289,14 +289,16 @@ function PlayersPanel({ r, local }) {
     <div class="plist">
       ${r.players.map((p, i) => html`<div class=${`prow ${p.connected || local ? '' : 'off'}`}>
         ${!local && html`<i class=${`dot ${p.connected ? 'on' : ''}`}></i>`}
-        <span class="pname">${p.name}${p.id === r.hostPid ? ' 👑' : ''}${r.game && !r.inGame(p.id) ? html` <small class="muted">(izleyici)</small>` : ''}</span>
+        <span class="pname">${p.name}${p.id === r.hostPid ? ' 👑' : ''}${p.id === r.modPid ? html` <small class="tag">⭐ moderatör</small>` : ''}${r.game && !r.inGame(p.id) ? html` <small class="muted">(izleyici)</small>` : ''}</span>
         <span class="pact">
+          ${!local && p.id !== r.hostPid && html`<button class="icon-btn" title=${r.modPid === p.id ? 'Moderatörlüğü al' : 'Moderatör yap: ayarları yapar, oyunu başlatır, turları geçer'} onClick=${() => r.setMod(p.id)}>${r.modPid === p.id ? '⭐' : '☆'}</button>`}
           <button class="icon-btn" title="Yukarı" disabled=${i === 0} onClick=${() => r.move(p.id, -1)}>↑</button>
           <button class="icon-btn" title="Yeniden adlandır" onClick=${() => { const n = prompt('Yeni ad', p.name); if (n) r.rename(p.id, n); }}>✎</button>
           ${p.id !== r.hostPid && html`<button class="icon-btn" title="Çıkar" onClick=${() => confirm(`${p.name} çıkarılsın mı?`) && (r.kick(p.id), local && store.set('larrp.localNames', r.players.map((x) => x.name)))}>✕</button>`}
         </span>
       </div>`)}
     </div>
+    ${!local && count > 0 && html`<small class="muted">☆ ile bir oyuncuyu moderatör yapabilirsin: kendi telefonundan ayarları değiştirir, oyunu başlatır ve turları geçer.</small>`}
     ${local && html`<form class="row gap-s mt" onSubmit=${add}><input placeholder="Oyuncu adı" maxlength="18" value=${name} onInput=${(e) => setName(e.target.value)} /><button class="btn primary" type="submit">Ekle</button></form>`}
     ${!local && r.status !== 'online' && r.status !== 'connecting' && html`<${Banner} kind="warn">Bağlantı sorunu varsa: aynı Wi-Fi'a bağlanın veya Ayarlar'dan Firebase'i kurun. Tek telefon modu her zaman çalışır.<//>`}
   </div>`;
@@ -304,16 +306,6 @@ function PlayersPanel({ r, local }) {
 
 function LobbyPanel({ r, local }) {
   const [err, setErr] = useState(null);
-  const [rules, setRules] = useState(false);
-  const G = getGame(r.gameId);
-  const s = r.settingsFor();
-  const n = r.activePlayers().length;
-  const screenOk = r.origin !== 'local' && r.hostMode === 'screen';
-  const pickBtn = (g, off) => html`<button class=${`gp ${r.gameId === g.id ? 'on' : ''} ${off ? 'locked' : ''}`} style=${`--gc:${g.color}`}
-    title=${off ? 'Bu oyun için odayı bilgisayar/TV moderatörle kur' : ''}
-    onClick=${() => { r.selectGame(g.id); setErr(null); }}>
-    <span>${g.emoji}</span><b>${g.name}</b><small>${off ? '🔒 ekran gerekir' : `${g.min}–${g.max} kişi`}</small>
-  </button>`;
   const start = () => {
     const off = !local ? r.players.filter((p) => !p.connected && p.id !== r.hostPid) : [];
     if (off.length && !confirm(`${off.map((p) => p.name).join(', ')} bağlı değil (düşmüş olabilir). Onlar olmadan başlatılsın mı?`)) return;
@@ -321,6 +313,23 @@ function LobbyPanel({ r, local }) {
     setErr(e);
     if (!e) window.scrollTo(0, 0);
   };
+  return html`<${LobbyCore}
+    gameId=${r.gameId} settings=${r.settingsFor()} players=${r.activePlayers().map(({ id, name }) => ({ id, name }))}
+    local=${local} screenOk=${r.origin !== 'local' && r.hostMode === 'screen'} err=${err}
+    onSelect=${(id) => { r.selectGame(id); setErr(null); }} onSettings=${(p) => r.setSettings(p)} onStart=${start}
+    offNote=${!local && r.players.some((p) => !p.connected && p.id !== r.hostPid)} />`;
+}
+
+// Lobi: oyun seçimi + ayarlar + başlat. Hem moderatör cihazında hem moderatör oyuncunun telefonunda kullanılır.
+function LobbyCore({ gameId, settings, players, local, screenOk, err, onSelect, onSettings, onStart, offNote }) {
+  const [rules, setRules] = useState(false);
+  const G = getGame(gameId);
+  const n = players.length;
+  const pickBtn = (g, off) => html`<button class=${`gp ${gameId === g.id ? 'on' : ''} ${off ? 'locked' : ''}`} style=${`--gc:${g.color}`}
+    title=${off ? 'Bu oyun için odayı bilgisayar/TV moderatörle kur' : ''}
+    onClick=${() => onSelect(g.id)}>
+    <span>${g.emoji}</span><b>${g.name}</b><small>${off ? '🔒 ekran gerekir' : `${g.min}–${g.max} kişi`}</small>
+  </button>`;
   return html`<div class="stack">
     <div class="card">
       <h3>Oyun seç</h3>
@@ -332,11 +341,11 @@ function LobbyPanel({ r, local }) {
     </div>
     <div class="card">
       <h3>${G.emoji} Ayarlar</h3>
-      <${SettingsForm} game=${G} settings=${s} nPlayers=${n} players=${r.activePlayers().map(({ id, name }) => ({ id, name }))} onChange=${(p) => r.setSettings(p)} />
+      <${SettingsForm} game=${G} settings=${settings} nPlayers=${n} players=${players} onChange=${onSettings} />
     </div>
     ${err && html`<${Banner} kind="bad">${err}<//>`}
-    <button class="btn primary block big" onClick=${start}>▶ ${G.name} başlat (${n} oyuncu)</button>
-    ${!local && r.players.some((p) => !p.connected && p.id !== r.hostPid) && html`<p class="muted center">Bağlı olmayan oyuncular bu oyuna dahil edilmez.</p>`}
+    <button class="btn primary block big" onClick=${onStart}>▶ ${G.name} başlat (${n} oyuncu)</button>
+    ${offNote && html`<p class="muted center">Bağlı olmayan oyuncular bu oyuna dahil edilmez.</p>`}
     ${rules && html`<${Modal} title=${`${G.emoji} ${G.name}`} onClose=${() => setRules(false)}><${Rules} game=${G} /><//>`}
   </div>`;
 }
@@ -486,11 +495,39 @@ function ClientPage() {
   return html`<div class="screen" style=${`--gc:${G.color}`}>
     <${TopBar} title=${`${G.emoji} ${me ? me.name : ''}`} right=${right} />
     ${c.status !== 'online' && html`<${Banner} kind="warn">Bağlantı koptu, yeniden bağlanılıyor… Ekrandaki bilgiler güncel olmayabilir.<//>`}
-    ${v.stage === 'lobby' && html`<${ClientLobby} v=${v} />`}
-    ${v.stage === 'game' && (v.spectator
+    ${v.stage === 'lobby' && (v.isMod ? html`<${ModLobby} v=${v} c=${c} />` : html`<${ClientLobby} v=${v} />`)}
+    ${v.stage === 'game' && v.isMod && html`<${ModGame} v=${v} c=${c} G=${G} />`}
+    ${v.stage === 'game' && !v.isMod && (v.spectator
       ? html`<${Banner}>Oyun sen katılmadan önce başladı — izleyicisin. Sonraki oyunda dahil olacaksın.<//>
           <${G.TableScreen} v=${v.g} act=${() => {}} local=${false} readonly />`
       : html`<${G.PlayerScreen} v=${{ ...v.g, me: v.me }} act=${(a) => c.act(a)} />`)}
+  </div>`;
+}
+
+// Moderatör yetkisi verilmiş oyuncu: lobide ayarları yönetir ve oyunu başlatır
+function ModLobby({ v, c }) {
+  return html`<div class="stack">
+    <${Banner} kind="info">⭐ Moderatörsün: oyunu seçebilir, ayarları değiştirebilir ve başlatabilirsin.<//>
+    <${LobbyCore}
+      gameId=${v.gameId} settings=${v.settings} players=${v.active || v.players.filter((p) => p.connected)}
+      local=${false} screenOk=${v.origin !== 'local' && v.hostMode === 'screen'}
+      err=${c.modErr || null}
+      onSelect=${(id) => c.mod('select', { id })} onSettings=${(patch) => c.mod('settings', { patch })} onStart=${() => c.mod('start')}
+      offNote=${v.players.some((p) => !p.connected && !p.host)} />
+  </div>`;
+}
+
+// Moderatör oyuncu oyunda: kendi kartı (Ben) + moderatör ekranındaki kontroller (Masa)
+function ModGame({ v, c, G }) {
+  const [tab, setTab] = useState(v.spectator ? 'table' : 'me');
+  const cur = v.spectator ? 'table' : tab;
+  const hostAct = (a) => c.mod('act', { a });
+  return html`<div class="stack">
+    ${!v.spectator && html`<div class="tabs"><button class=${cur === 'me' ? 'on' : ''} onClick=${() => setTab('me')}>🎴 Ben</button><button class=${cur === 'table' ? 'on' : ''} onClick=${() => setTab('table')}>🧭 Masa (moderatör)</button></div>`}
+    ${cur === 'me' && html`<${G.PlayerScreen} v=${{ ...v.g, me: v.me }} act=${(a) => c.act(a)} />
+      <button class="btn ghost block mt" onClick=${() => setTab('table')}>🧭 Moderatör kontrolleri (Masa)</button>`}
+    ${cur === 'table' && v.table && html`<${G.TableScreen} v=${v.table} act=${hostAct} local=${false} />
+      <div class="card"><button class="btn danger block" onClick=${() => confirm('Oyun bitirilip lobiye dönülsün mü?') && c.mod('end')}>⏹ Oyunu bitir, lobiye dön</button></div>`}
   </div>`;
 }
 
@@ -509,7 +546,7 @@ function ClientLobby({ v }) {
       <button class="btn xs ghost" onClick=${() => setRules(true)}>Kurallar</button>
     </div>
     <div class="card"><h3>Oyuncular (${v.players.length})</h3>
-      <div class="chips">${v.players.map((p) => html`<span class=${`chip static ${p.id === v.me ? 'on' : ''} ${p.connected ? '' : 'off'}`}>${p.name}${p.host ? ' 👑' : ''}</span>`)}</div>
+      <div class="chips">${v.players.map((p) => html`<span class=${`chip static ${p.id === v.me ? 'on' : ''} ${p.connected ? '' : 'off'}`}>${p.name}${p.host ? ' 👑' : ''}${p.mod ? ' ⭐' : ''}</span>`)}</div>
     </div>
     ${rules && html`<${Modal} title=${`${G.emoji} ${G.name}`} onClose=${() => setRules(false)}><${Rules} game=${G} /><//>`}
   </div>`;

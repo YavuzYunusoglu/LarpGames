@@ -1,5 +1,6 @@
-// Steam Borsası — Steam oyunları.
-// Satır: "Oyun adı | Steam uygulama no (ya da görsel URL'si) | çıkış yılı | fiyat (USD, indirimsiz; ücretsizse 0) | olumlu inceleme % | Metacritic (yoksa -)"
+// Tahmin Borsası — Steam oyunları ve filmler.
+// Oyun satırı: "Oyun adı | Steam uygulama no (ya da görsel URL'si) | çıkış yılı | fiyat (USD, indirimsiz; ücretsizse 0) | olumlu inceleme % | Metacritic (yoksa -)"
+// Film satırı (3 alan): "Film adı | vizyon yılı | IMDb puanı" — IMDb puanları yaklaşıktır, zamanla 0,1 oynayabilir.
 // Yıl ve fiyatlar Aralık 2026'da Steam mağazasından doğrulandı; inceleme yüzdeleri yaklaşıktır. Oyun, yakın tahmine de puan verir.
 const RAW = [
   {
@@ -120,14 +121,201 @@ Goat Simulator | 265930 | 2014 | 9.99 | 90 | 62
   },
 ];
 
+const FILMS = [
+  {
+    id: 'f-efsane', name: 'Filmler: IMDb Efsaneleri', emoji: '🎬',
+    text: `
+Esaretin Bedeli (The Shawshank Redemption) | 1994 | 9.3
+Baba (The Godfather) | 1972 | 9.2
+Kara Şövalye (The Dark Knight) | 2008 | 9.0
+Baba 2 (The Godfather Part II) | 1974 | 9.0
+12 Öfkeli Adam (12 Angry Men) | 1957 | 9.0
+Schindler'in Listesi | 1993 | 9.0
+Yüzüklerin Efendisi: Kralın Dönüşü | 2003 | 9.0
+Ucuz Roman (Pulp Fiction) | 1994 | 8.9
+Yüzüklerin Efendisi: Yüzük Kardeşliği | 2001 | 8.9
+İyi, Kötü ve Çirkin | 1966 | 8.8
+Forrest Gump | 1994 | 8.8
+Dövüş Kulübü (Fight Club) | 1999 | 8.8
+Başlangıç (Inception) | 2010 | 8.8
+Yüzüklerin Efendisi: İki Kule | 2002 | 8.8
+Matrix | 1999 | 8.7
+Sıkı Dostlar (Goodfellas) | 1990 | 8.7
+Yıldızlararası (Interstellar) | 2014 | 8.7
+Guguk Kuşu | 1975 | 8.7
+Yedi (Se7en) | 1995 | 8.6
+Kuzuların Sessizliği | 1991 | 8.6
+Er Ryan'ı Kurtarmak | 1998 | 8.6
+Hayat Güzeldir (La vita è bella) | 1997 | 8.6
+Yeşil Yol (The Green Mile) | 1999 | 8.6
+Ruhların Kaçışı (Spirited Away) | 2001 | 8.6
+Terminatör 2 | 1991 | 8.6
+Geleceğe Dönüş | 1985 | 8.5
+Parazit (Parasite) | 2019 | 8.5
+Gladyatör | 2000 | 8.5
+Aslan Kral | 1994 | 8.5
+Leon | 1994 | 8.5
+Köstebek (The Departed) | 2006 | 8.5
+Whiplash | 2014 | 8.5
+Prestij (The Prestige) | 2006 | 8.5
+Olağan Şüpheliler | 1995 | 8.5
+Can Dostum (Intouchables) | 2011 | 8.5
+Zincirsiz (Django Unchained) | 2012 | 8.5
+Piyanist | 2002 | 8.5
+Psycho | 1960 | 8.5
+Casablanca | 1942 | 8.5
+Cinnet (The Shining) | 1980 | 8.4
+Akıl Defteri (Memento) | 2000 | 8.4
+Adsız Kahramanlar (Inglourious Basterds) | 2009 | 8.4
+Senin Adın (Your Name) | 2016 | 8.4
+Oldboy | 2003 | 8.3
+Amelie | 2001 | 8.3
+Cesur Yürek | 1995 | 8.3
+Can Dostum (Good Will Hunting) | 1997 | 8.3
+Oppenheimer | 2023 | 8.3
+`,
+  },
+  {
+    id: 'f-gise', name: 'Filmler: Gişe Rekortmenleri', emoji: '🍿',
+    text: `
+Titanik | 1997 | 7.9
+Avatar | 2009 | 7.9
+Avatar: Suyun Yolu | 2022 | 7.5
+Yenilmezler: Son Oyun (Endgame) | 2019 | 8.4
+Yenilmezler: Sonsuzluk Savaşı | 2018 | 8.4
+Yenilmezler (The Avengers) | 2012 | 8.0
+Örümcek Adam: Eve Dönüş Yok | 2021 | 8.2
+Demir Adam (Iron Man) | 2008 | 7.9
+Kara Panter | 2018 | 7.3
+Kaptan Marvel | 2019 | 6.8
+Thor: Aşk ve Gök Gürültüsü | 2022 | 6.2
+Deadpool | 2016 | 8.0
+Deadpool & Wolverine | 2024 | 7.6
+Logan | 2017 | 8.1
+Joker | 2019 | 8.4
+Joker: İkili Delilik | 2024 | 5.2
+Batman (The Batman) | 2022 | 7.8
+Batman v Süpermen | 2016 | 6.5
+Çelik Adam (Man of Steel) | 2013 | 7.1
+Intihar Timi (Suicide Squad) | 2016 | 5.9
+Venom | 2018 | 6.6
+Jurassic Park | 1993 | 8.2
+Karayip Korsanları: Siyah İncinin Laneti | 2003 | 8.1
+Harry Potter ve Felsefe Taşı | 2001 | 7.6
+Harry Potter ve Ölüm Yadigârları: Bölüm 2 | 2011 | 8.1
+Yıldız Savaşları: Güç Uyanıyor | 2015 | 7.8
+Yıldız Savaşları: Skywalker'ın Yükselişi | 2019 | 6.4
+Yıldız Savaşları (1977) | 1977 | 8.6
+İmparator Geri Dönüyor | 1980 | 8.7
+Hızlı ve Öfkeli (2001) | 2001 | 6.8
+Hızlı ve Öfkeli 10 (Fast X) | 2023 | 5.8
+Transformers | 2007 | 7.0
+Top Gun: Maverick | 2022 | 8.2
+Çılgın Max: Fury Road | 2015 | 8.1
+Dune: Çöl Gezegeni | 2021 | 8.0
+Dune: Çöl Gezegeni Bölüm İki | 2024 | 8.5
+Barbie | 2023 | 6.8
+John Wick | 2014 | 7.4
+Kill Bill: Vol. 1 | 2003 | 8.2
+Para Avcısı (The Wolf of Wall Street) | 2013 | 8.2
+Zindan Adası (Shutter Island) | 2010 | 8.2
+Kayıp Kız (Gone Girl) | 2014 | 8.1
+Marslı (The Martian) | 2015 | 8.0
+Yerçekimi (Gravity) | 2013 | 7.7
+Matrix Resurrections | 2021 | 5.7
+Jaws | 1975 | 8.1
+E.T. | 1982 | 7.9
+Evde Tek Başına | 1990 | 7.7
+Felekten Bir Gece (The Hangover) | 2009 | 7.7
+La La Land | 2016 | 8.0
+Kapan (Get Out) | 2017 | 7.8
+Her Şey Her Yerde Aynı Anda | 2022 | 7.8
+Sosyal Ağ | 2010 | 7.8
+Truman Show | 1998 | 8.2
+`,
+  },
+  {
+    id: 'f-anim', name: 'Filmler: Animasyon', emoji: '🧸',
+    text: `
+Oyuncak Hikâyesi | 1995 | 8.3
+Yukarı Bak (Up) | 2009 | 8.3
+WALL·E | 2008 | 8.4
+Coco | 2017 | 8.4
+Örümcek-Adam: Örümcek Evreninde | 2018 | 8.4
+Kayıp Balık Nemo | 2003 | 8.2
+Ters Yüz | 2015 | 8.1
+Ters Yüz 2 | 2024 | 7.6
+Ratatuy (Ratatouille) | 2007 | 8.1
+İnanılmaz Aile | 2004 | 8.0
+Shrek | 2001 | 7.9
+Kung Fu Panda | 2008 | 7.6
+Buz Devri | 2002 | 7.5
+Karlar Ülkesi (Frozen) | 2013 | 7.4
+Madagaskar | 2005 | 6.9
+Minyonlar | 2015 | 6.4
+Süper Mario Kardeşler Filmi | 2023 | 7.0
+Ejderhanı Nasıl Eğitirsin | 2010 | 8.1
+Zootropolis | 2016 | 8.0
+Canavarlar Şirketi | 2001 | 8.1
+Arabalar | 2006 | 7.3
+Prenses Mononoke | 1997 | 8.3
+Komşum Totoro | 1988 | 8.1
+`,
+  },
+  {
+    id: 'f-yerli', name: 'Filmler: Yerli Klasikler', emoji: '🇹🇷',
+    text: `
+Hababam Sınıfı | 1975 | 9.2
+Tosun Paşa | 1976 | 8.9
+Süt Kardeşler | 1976 | 8.8
+Neşeli Günler | 1978 | 8.9
+Selvi Boylum Al Yazmalım | 1977 | 8.3
+Babam ve Oğlum | 2005 | 8.2
+Eşkıya | 1996 | 8.1
+7. Koğuştaki Mucize | 2019 | 8.2
+Ayla | 2017 | 8.3
+Kış Uykusu | 2014 | 8.0
+Bir Zamanlar Anadolu'da | 2011 | 7.8
+G.O.R.A. | 2004 | 8.0
+Vizontele | 2001 | 8.0
+Organize İşler | 2005 | 7.6
+Yahşi Batı | 2009 | 7.4
+Recep İvedik | 2008 | 4.6
+`,
+  },
+  {
+    id: 'f-fiyasko', name: 'Filmler: Meşhur Fiyaskolar', emoji: '🍅',
+    text: `
+Cats | 2019 | 2.8
+Dragonball Evolution | 2009 | 2.5
+The Room | 2003 | 3.6
+Batman ve Robin | 1997 | 3.8
+Kedi Kadın (Catwoman) | 2004 | 3.4
+Son Hava Bükücü (The Last Airbender) | 2010 | 4.0
+Grinin Elli Tonu | 2015 | 4.2
+Alacakaranlık (Twilight) | 2008 | 5.3
+Morbius | 2022 | 5.2
+Freddy'nin Pizza Dükkânında Beş Gece | 2023 | 5.4
+Pixels | 2015 | 5.6
+Büyük Çocuklar (Grown Ups) | 2010 | 6.0
+`,
+  },
+];
+
 export function parseStock(text) {
   return String(text || '').split('\n').map((l) => l.trim()).filter((l) => l && l.includes('|')).map((l) => {
-    const [name, img, year, price, score, meta] = l.split('|').map((x) => (x || '').trim());
+    const parts = l.split('|').map((x) => (x || '').trim());
+    if (parts.length === 3) {
+      // film: ad | yıl | IMDb
+      const imdb = Math.round(parseFloat(parts[2].replace(',', '.')) * 10) / 10;
+      return { name: parts[0], img: '', year: +parts[1], imdb, film: true };
+    }
+    const [name, img, year, price, score, meta] = parts;
     const mc = parseInt(meta, 10);
     return { name, img, year: +year, price: +String(price).replace(',', '.'), score: +score, meta: mc >= 1 && mc <= 100 ? mc : null };
-  }).filter((g) => g.name && g.year > 1970 && !isNaN(g.price) && g.score >= 0 && g.score <= 100);
+  }).filter((g) => g.name && (g.film ? g.year > 1880 && g.imdb >= 1 && g.imdb <= 10 : g.year > 1970 && !isNaN(g.price) && g.score >= 0 && g.score <= 100));
 }
-export const stockToText = (items) => items.map((g) => `${g.name} | ${g.img} | ${g.year} | ${g.price} | ${g.score} | ${g.meta || '-'}`).join('\n');
+export const stockToText = (items) => items.map((g) => (g.film ? `${g.name} | ${g.year} | ${g.imdb}` : `${g.name} | ${g.img} | ${g.year} | ${g.price} | ${g.score} | ${g.meta || '-'}`)).join('\n');
 export const stockImage = (img) => (/^\d+$/.test(String(img)) ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${img}/header.jpg` : img || '');
 
-export const STOCK_PACKS = RAW.map((p) => ({ id: p.id, name: p.name, emoji: p.emoji, builtin: true, type: 'stock', items: parseStock(p.text) }));
+export const STOCK_PACKS = [...RAW, ...FILMS].map((p) => ({ id: p.id, name: p.name, emoji: p.emoji, builtin: true, type: 'stock', items: parseStock(p.text) }));

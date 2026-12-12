@@ -112,6 +112,36 @@ Kurt kocayınca köpeklerin maskarası olur
 Yalancının mumu yatsıya kadar yanar
 `,
   },
+  {
+    id: 'oyun', name: 'Oyun Sahneleri', emoji: '🎮',
+    text: `
+Creeper'dan kaçan şövalye
+Uzay gemisinde sahtekâr arayan astronotlar
+Tetris bloğu taşıyan karınca
+Pac-Man'i kovalayan hayalet polis
+Kumandayı ekrana fırlatan oyuncu
+Kılıcı taştan çeken kahraman
+Ejderhaya ok atan elf
+Paraşütle adaya inen tavuk
+Şeker patlatan büyükanne
+Sanal gerçeklik gözlüğüyle duvara çarpan adam
+Boss savaşından kaçan şövalye
+Zombiden dolaba saklanan köylü
+Muz kabuğuna basan yarış arabası
+Ping yüzünden donup kalan savaşçı
+Seviye atlayınca dans eden ork
+Hazine sandığı açan korsan
+Gece yarısı oyun oynayan baykuş
+Piksel piksel dağılan kahraman
+Online maçı kaybedip ağlayan dev
+Kaleyi savunan kedi ordusu
+Yükleme ekranında uyuyakalan oyuncu
+Ejderha yumurtasından çıkan ördek
+Kart destesiyle büyü yapan kurbağa
+Tır sürerken kahve döken şoför
+Bir yüzük için kavga eden iki goblin
+`,
+  },
 ];
 
 export const DRAW_PACKS = RAW.map((p) => ({ id: p.id, name: p.name, emoji: p.emoji, builtin: true, type: 'draw', items: parseLines(p.text) }));

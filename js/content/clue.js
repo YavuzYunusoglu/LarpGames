@@ -38,9 +38,9 @@ const RAW = [
   },
   {
     id: 'spor', name: 'Spor & Hobiler', emoji: '⚽',
-    kolay: 'futbol, basketbol, voleybol, tenis, yüzme, koşu, bisiklet, kayak, boks, güreş, satranç, resim, müzik, dans, gitar, piyano, davul, kamp, balık tutma, kitap okumak, yemek yapmak, örgü, oyun, bulmaca, fotoğraf, bahçe, yoga, kaykay, paten, sörf',
+    kolay: 'futbol, basketbol, voleybol, tenis, yüzme, koşu, bisiklet, kayak, boks, güreş, e-spor, resim, müzik, dans, gitar, piyano, davul, kamp, balık tutma, kitap okumak, yemek yapmak, örgü, oyun, bulmaca, fotoğraf, bahçe, yoga, kaykay, paten, sörf',
     orta: 'okçuluk, eskrim, judo, karate, tekvando, jimnastik, halter, golf, bowling, bilardo, dart, masa tenisi, badminton, hentbol, su topu, kürek, yelken, dalış, tırmanış, paraşüt, maraton, triatlon, olimpiyat, madalya, kupa, hakem, penaltı, ofsayt, smaç, gol',
-    zor: 'kriket, rugby, polo, curling, buz hokeyi, beyzbol, sumo, parkur, origami, seramik, kaligrafi, heykel, koleksiyon, filateli, numismatik, sudoku, rubik küpü, briç, poker, tavla, okey, domino, mangala, kaya tırmanışı, yamaç paraşütü',
+    zor: 'kriket, rugby, polo, curling, buz hokeyi, beyzbol, sumo, parkur, origami, seramik, kaligrafi, heykel, koleksiyon, filateli, numismatik, sudoku, rubik küpü, speedrun, cosplay, modlama, LAN partisi, retro oyun, oyun yayını, kaya tırmanışı, yamaç paraşütü',
   },
   {
     id: 'tekno', name: 'Teknoloji & İnternet', emoji: '💻',
@@ -62,7 +62,7 @@ const RAW = [
   },
   {
     id: 'bizden', name: 'Bizden', emoji: '🧿',
-    kolay: 'simit, çay, nazar boncuğu, bayram, düğün, halay, dolmuş, lokum, baklava, ayran, kebap, hamam, çarşı, pazar, misafir, kolonya, sucuk, döner, kahve, tavla, okey, mangal, piknik, yayla, karpuz, plaj, minibüs, bakkal, muhtar, kına',
+    kolay: 'simit, çay, nazar boncuğu, bayram, düğün, halay, dolmuş, lokum, baklava, ayran, kebap, hamam, çarşı, pazar, misafir, kolonya, sucuk, döner, kahve, çay ocağı, lahmacun, mangal, piknik, yayla, karpuz, plaj, minibüs, bakkal, muhtar, kına',
     orta: 'çay bardağı, semaver, cezve, fal, kahve falı, el öpmek, harçlık, şeker bayramı, sünnet, nişan, söz, kız isteme, mahalle, kapıcı, apartman, balkon, çamaşır ipi, terlik, battaniye, kombi, köfteci, kokoreç, midye dolma, çiğ köfte, boza, salep, poğaça, ezan, iftar, sahur',
     zor: 'karagöz, hacivat, nasreddin hoca, keloğlan, ortaoyunu, meddah, ebru, çini, hat sanatı, kilim, saz, bağlama, zurna, davul zurna, mehter, köçek, zeybek, horon, imece, hıdrellez, nevruz, yaren, aşure, kervansaray, han',
   },
@@ -85,10 +85,10 @@ const RAW = [
     zor: 'Esaretin Bedeli, Baba, Forrest Gump, Başlangıç, Yıldızlararası, Kuzuların Sessizliği, Dövüş Kulübü, Gladyatör, Cesur Yürek, Truman Show, Yeşil Yol, Hayat Güzeldir, Ucuz Roman, Leon, Amelie, Prestij, Vizontele, Ayla, Müslüm, Kış Uykusu, Selvi Boylum Al Yazmalım, Tosun Paşa, Süt Kardeşler, Kibar Feyzo, Neşeli Günler',
   },
   {
-    id: 'oyun', name: 'Oyunlar', emoji: '🎮',
-    kolay: 'Minecraft, Tetris, Super Mario, Pac-Man, Satranç, Tavla, Okey, Monopoly, Uno, Jenga, Among Us, Fortnite, Roblox, Angry Birds, Candy Crush, Subway Surfers, Pokémon, Sonic, FIFA, Counter-Strike, GTA, The Sims, Clash of Clans, Kızma Birader, Saklambaç, Yakan top, Sek sek, İsim şehir, Adam asmaca, Domino',
-    orta: 'League of Legends, Valorant, Call of Duty, PUBG, Zelda, Witcher, Skyrim, Red Dead Redemption, Elden Ring, Assassin\'s Creed, God of War, Overwatch, Rocket League, Terraria, Stardew Valley, Hollow Knight, Portal, Half-Life, Doom, Street Fighter, Mortal Kombat, Tekken, Need for Speed, Euro Truck Simulator, Plants vs Zombies, Geometry Dash, Fall Guys, Rust, Valheim, Mount and Blade',
-    zor: 'Baldur\'s Gate, Dark Souls, Sekiro, Bloodborne, Cuphead, Celeste, Undertale, Hades, Factorio, RimWorld, Civilization, Age of Empires, Warcraft, StarCraft, Diablo, Metal Gear Solid, Silent Hill, Resident Evil, BioShock, Mass Effect, Halo, Cyberpunk 2077, Death Stranding, Disco Elysium, Hitman',
+    id: 'oyun', name: 'Dijital Oyunlar', emoji: '🎮',
+    kolay: 'Minecraft, Tetris, Super Mario, Pac-Man, Among Us, Fortnite, Roblox, Angry Birds, Candy Crush, Subway Surfers, Pokémon, Sonic, FIFA, Counter-Strike, GTA, The Sims, Clash of Clans, PUBG, Call of Duty, Temple Run, Fruit Ninja, Flappy Bird, Mario Kart, Brawl Stars, Clash Royale, Zelda, Pou, Talking Tom, Hay Day, Just Dance',
+    orta: 'League of Legends, Valorant, Witcher, Skyrim, Red Dead Redemption, Elden Ring, Assassin\'s Creed, God of War, Overwatch, Rocket League, Terraria, Stardew Valley, Hollow Knight, Portal, Half-Life, Doom, Street Fighter, Mortal Kombat, Tekken, Need for Speed, Euro Truck Simulator, Plants vs Zombies, Geometry Dash, Fall Guys, Rust, Valheim, Mount and Blade, Dota, Apex Legends, Dead by Daylight',
+    zor: 'Baldur\'s Gate, Dark Souls, Sekiro, Bloodborne, Cuphead, Celeste, Undertale, Hades, Factorio, RimWorld, Civilization, Age of Empires, Warcraft, StarCraft, Diablo, Metal Gear Solid, Silent Hill, Resident Evil, BioShock, Mass Effect, Halo, Cyberpunk 2077, Death Stranding, Disco Elysium, Hitman, Outer Wilds, Slay the Spire, Papers Please, Inscryption, Balatro, Lethal Company, Phasmophobia, Kerbal Space Program, Subnautica, Vampire Survivors',
   },
 ];
 

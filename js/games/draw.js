@@ -3,6 +3,7 @@ import { html, useState, useEffect, useRef } from '../lib.js';
 import { shuffle, pick, lockTouch } from '../core/util.js';
 import { Timer, Banner } from '../ui.js';
 import { isAdmin, timerFor, expired, poolFrom, names, AnswerForm, LookUp, DoneList } from './common.js';
+import { freshOrder, markSeen } from '../content/fresh.js';
 
 const W = 1000, H = 750;
 export const COLORS = ['#111111', '#e5484d', '#f97316', '#f5c518', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899', '#8b5a2b', '#ffffff'];
@@ -20,11 +21,13 @@ function startGame(st) {
   st.likes = {};
   st.step = 0;
   if (st.random) {
-    const prompts = shuffle(st.pool);
+    const prompts = freshOrder('draw', st.pool);
     st.chains.forEach((c, j) => (c.items[0] = { t: 'text', by: null, v: prompts[j % prompts.length] || 'Bir kedi' }));
+    prompts.slice(0, st.chains.length).forEach((x) => markSeen('draw', x));
     st.step = 1;
   } else {
-    st.suggest = Object.fromEntries(st.players.map((p) => [p, pick(st.pool) || '']));
+    const sug = freshOrder('draw', st.pool);
+    st.suggest = Object.fromEntries(st.players.map((p, i) => [p, sug[i % (sug.length || 1)] || '']));
   }
   beginStep(st);
 }
@@ -116,7 +119,7 @@ const game = {
     { key: 'guessTime', type: 'select', label: 'Tahmin süresi', options: [[0, 'Sınırsız'], [30, '30 sn'], [45, '45 sn']] },
     { key: 'auto', type: 'toggle', label: 'Gösteri kendiliğinden ilerlesin' },
   ],
-  defaults: { start: 'own', packs: ['komik', 'kelime', 'deyim'], length: 'all', drawTime: 90, guessTime: 45, auto: true },
+  defaults: { start: 'own', packs: ['komik', 'kelime', 'deyim', 'oyun'], length: 'all', drawTime: 90, guessTime: 45, auto: true },
   validate(s) {
     return s.start === 'random' && poolFrom('draw', s.packs).length < 3 ? 'Rastgele başlangıç için en az bir cümle paketi seç.' : null;
   },

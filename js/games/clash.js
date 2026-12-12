@@ -81,7 +81,6 @@ const game = {
   name: 'Kapışma Arenası',
   emoji: '🥊',
   color: '#f97316',
-  screen: true,
   noLocal: true,
   min: 3,
   max: 12,
@@ -97,13 +96,13 @@ const game = {
     { key: 'writeTime', type: 'select', label: 'Yazma süresi', options: [[0, 'Sınırsız'], [45, '45 sn'], [60, '60 sn'], [90, '90 sn']] },
     { key: 'voteTime', type: 'select', label: 'Oylama süresi', options: [[0, 'Sınırsız'], [15, '15 sn'], [20, '20 sn'], [30, '30 sn']] },
   ],
-  defaults: { packs: ['absurt', 'bizden'], writeTime: 60, voteTime: 20 },
+  defaults: { packs: ['absurt', 'bizden', 'oyun'], writeTime: 60, voteTime: 20 },
   validate(s) {
     return poolFrom('quip', s.packs).length < 12 ? 'Seçili paketlerde yeterli soru yok.' : null;
   },
   setup(players, s) {
     const st = {
-      players: players.map((p) => p.id), names: names(players), s: { ...s }, pool: poolFrom('quip', s.packs),
+      players: players.map((p) => p.id), names: names(players), s: { ...s }, pool: poolFrom('quip', s.packs), ctype: 'quip',
       scores: zeros(players), alive: shuffle(players.map((p) => p.id)), stage: 0, history: [], champion: null,
     };
     newStage(st);

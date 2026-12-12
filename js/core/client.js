@@ -56,6 +56,9 @@ export class Client {
       this.view = m.v;
       this.status = 'online';
       this.emit();
+    } else if (m.t === 'err') {
+      this.modErr = m.msg;
+      this.emit();
     } else if (m.t === 'kicked' || m.t === 'closed' || m.t === 'full') {
       this.ended = m.t;
       Client.forget();
@@ -65,6 +68,11 @@ export class Client {
   }
   act(a) {
     this.t && this.t.send({ t: 'act', a });
+  }
+  // moderatör yetkisi verilmiş oyuncunun komutları (ayar, oyun seçimi, başlatma, masa kontrolleri)
+  mod(op, data = {}) {
+    if (op === 'start') this.modErr = null;
+    this.t && this.t.send({ t: 'mod', op, ...data });
   }
   leave() {
     this.t && this.t.send({ t: 'leave' });

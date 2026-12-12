@@ -3,7 +3,7 @@
 import { html, useState, useRef, useEffect } from '../lib.js';
 import { shuffle, pick, rand } from '../core/util.js';
 import { Timer, Banner } from '../ui.js';
-import { isAdmin, timerFor, expired, poolFrom, names, zeros, ranked, Podium, resolveTeams, teamField } from './common.js';
+import { isAdmin, timerFor, expired, poolFrom, drawFrom, names, zeros, ranked, Podium, teamsForStart, teamField } from './common.js';
 
 const COLORS = ['#ff4d5a', '#3b82f6', '#22c55e', '#f59e0b', '#a855f7', '#ec4899', '#14b8a6', '#eab308', '#f97316', '#06b6d4', '#84cc16', '#e11d48'];
 const TEAMS = [
@@ -19,8 +19,23 @@ const ZONES = [
 const ptsFor = (d) => (ZONES.find(([r]) => d <= r) || [0, 0])[1];
 
 function drawScale(st) {
-  if (!st.deck.length) st.deck = shuffle(st.pool);
-  return st.deck.pop();
+  // aynı turda iki kez aynı skala gelmesin
+  const a = drawFrom(st, 'pool', 'scale');
+  return a;
+}
+// Hedef: skala 7 dilime bölünür, dilimler karışık sırayla sırayla kullanılır. Böylece uçlar (0–14, 86–100)
+// diğer bölgeler kadar sık gelir ve art arda aynı bölge tekrar etmez.
+const BINS = 7;
+function drawTarget(st) {
+  if (!st.tbins || !st.tbins.length) {
+    let b = shuffle([...Array(BINS).keys()]);
+    if (st.lastBin != null && b[b.length - 1] === st.lastBin) b = [b[b.length - 1], ...b.slice(0, -1)];
+    st.tbins = b;
+  }
+  const bin = st.tbins.pop();
+  st.lastBin = bin;
+  const w = 100 / BINS;
+  return Math.max(0, Math.min(100, Math.round(bin * w + Math.random() * w)));
 }
 
 function newTurn(st) {
@@ -32,8 +47,9 @@ function newTurn(st) {
   }
   st.giver = st.givers[st.turnNo];
   st.cards = [drawScale(st), drawScale(st)];
+  if (st.cards[0] === st.cards[1] && st.pool.length > 1) st.cards[1] = drawScale(st);
   st.scale = null;
-  st.target = 5 + rand(91);
+  st.target = drawTarget(st);
   st.clue = null;
   st.needles = {};
   st.locked = {};
@@ -102,15 +118,15 @@ const game = {
   name: 'Dalga Boyu',
   emoji: '📡',
   color: '#22d3ee',
-  screen: true,
   noLocal: true,
   min: 3,
   max: 12,
   tagline: '“Soğuk ↔ Sıcak” gibi bir skala, gizli bir hedef ve tek bir ipucu. Tartıştırması çok yüksek!',
   rules: [
-    ['Skala', 'Ekranda iki zıt uçlu bir skala çıkar (Soğuk ↔ Sıcak). Üzerinde dar, gizli bir hedef bölge vardır; onu sadece o turun İpucu Vereni görür.'],
+    ['Skala', 'Ekranda (ya da telefonlarda) iki zıt uçlu bir skala çıkar (Soğuk ↔ Sıcak). Üzerinde dar, gizli bir hedef bölge vardır; onu sadece o turun İpucu Vereni görür. Hedef skalanın her yerine eşit sıklıkla düşer — uçlar dahil.'],
     ['İpucu', 'İpucu Veren iki skala kartından birini seçer ve hedefin konumuna uyan TEK bir şey söyler. Hedef sıcağa yakın ama uçta değilse “çay” diyebilir.'],
     ['Tahmin', 'Diğerleri telefonlarından kendi iğnelerini kaydırır; ekranda herkesin renkli iğnesi canlı hareket eder. Tartışın! Hazır olunca “Kilitle”.'],
+    ['Sadece telefonla', 'Bilgisayar/TV şart değil: moderatör telefon olarak oda kurarsa skala ve sonuçlar herkesin telefonunda görünür; turu moderatör “Masa” sekmesinden ilerletir.'],
     ['Puan', 'Hedefin tam ortası 4, yakını 3, biraz uzağı 2 puan. İpucu Veren, tahmin edenlerin ortalama puanını alır.'],
     ['Takım modu', 'İpucu Verenin takımındaki herkes kendi iğnesini ayarlar; takımın tahmini bu iğnelerin ORTALAMASIDIR ve ekranda beyaz kesikli “takım iğnesi” olarak anlık görünür. Takım puanı sadece bu ortalamaya göre verilir. Rakip takım, hedefin takım iğnesinin SOLUNDA mı SAĞINDA mı kaldığını tahmin eder; bilirse +1 (takım tam isabet yaptıysa bu hak yanar).'],
     ['Kişisel puan', 'Kim daha iyi okuduğunu görsün diye her iğne ayrıca kişisel olarak da puanlanır; bu sadece oyuncu sıralamasına yazılır, takım skorunu etkilemez.'],
@@ -123,14 +139,14 @@ const game = {
     { key: 'perPlayer', type: 'number', label: 'Herkes kaç kez ipucu versin', min: 1, max: 3 },
     { key: 'guessTime', type: 'select', label: 'Tahmin süresi', options: [[0, 'Sınırsız'], [60, '60 sn'], [90, '90 sn'], [120, '2 dk']] },
   ],
-  defaults: { packs: ['genel'], mode: 'coop', clueMode: 'sozlu', perPlayer: 1, guessTime: 90 },
+  defaults: { packs: ['genel', 'oyun'], randomTeams: false, mode: 'coop', clueMode: 'sozlu', perPlayer: 1, guessTime: 90 },
   validate(s, n) {
     if (s.mode === 'takim' && n < 4) return 'Takım modu için en az 4 oyuncu gerekli.';
     return poolFrom('scale', s.packs).length < 4 ? 'Seçili paketlerde yeterli skala yok.' : null;
   },
   setup(players, s) {
     const ids = shuffle(players.map((p) => p.id));
-    const teamOf = s.mode === 'takim' ? resolveTeams(players.map((p) => p.id), s.teamMap) : Object.fromEntries(ids.map((p) => [p, null]));
+    const teamOf = s.mode === 'takim' ? teamsForStart(players.map((p) => p.id), s) : Object.fromEntries(ids.map((p) => [p, null]));
     if (s.mode === 'takim') {
       const a = ids.filter((p) => teamOf[p] === 'A').length, b = ids.length - a;
       if (a < 2 || b < 2) throw new Error('Takım modunda her takımda en az 2 kişi olmalı. Ayarlardan takımları düzenle.');

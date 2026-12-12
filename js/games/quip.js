@@ -76,7 +76,6 @@ const game = {
   name: 'Lafı Yapıştır',
   emoji: '💬',
   color: '#38bdf8',
-  screen: true,
   noLocal: true,
   min: 4,
   max: 12,
@@ -94,12 +93,12 @@ const game = {
     { key: 'writeTime', type: 'select', label: 'Yazma süresi', options: [[0, 'Sınırsız'], [60, '60 sn'], [90, '90 sn'], [120, '120 sn']] },
     { key: 'voteTime', type: 'select', label: 'Oylama süresi', options: [[0, 'Sınırsız'], [15, '15 sn'], [20, '20 sn'], [30, '30 sn']] },
   ],
-  defaults: { packs: ['absurt', 'bizden'], rounds: 2, final: true, writeTime: 90, voteTime: 20 },
+  defaults: { packs: ['absurt', 'bizden', 'oyun'], rounds: 2, final: true, writeTime: 90, voteTime: 20 },
   validate(s, n) {
     return poolFrom('quip', s.packs).length < (n || 4) * 2 + 1 ? 'Seçili paketlerde yeterli soru yok.' : null;
   },
   setup(players, s) {
-    const st = { players: players.map((p) => p.id), names: names(players), s: { ...s }, pool: poolFrom('quip', s.packs), scores: zeros(players), round: 0 };
+    const st = { players: players.map((p) => p.id), names: names(players), s: { ...s }, pool: poolFrom('quip', s.packs), ctype: 'quip', scores: zeros(players), round: 0 };
     newRound(st);
     return st;
   },

@@ -8,34 +8,38 @@ Herkes kendi telefonundan oynar. Moderatör bilgisayar/TV ise her şey ekranda d
 | Oyun | Tür | Oyuncu | Tek telefon |
 |---|---|---|---|
 | 🕵️ **Casus Kim?** | Herkes aynı mekânı görür, casus hariç. **Klasik mod** (107 gündelik mekân) ya da kategori seçerek. | 3–20 | ✅ |
-| 🐺 **Kurt Adam** | Gece/gündüz döngüsü, 15 rol (Kâhin, Cadı, Avcı, Çöpçatan, Alfa Kurt, Seri Katil, Soytarı…). Her rolün adedi ayarlanabilir, denge puanı ve oyuncu sayısına göre Klasik/Dengeli/Kaos set önerileri. | 5–24 | ✅ |
+| 🐺 **Kurt Adam** | Gece/gündüz döngüsü, 33 rol (Kâhin, Cadı, Avcı, Dedektif, Gözcü, Fedai, Papaz, Medyum, Mason Kardeşler, Yabani Çocuk, Taklitçi, Kurt Yavrusu, Hain, Seri Katil, Kundakçı, Soytarı…). Her rolün adedi ayarlanabilir, denge puanı ve oyuncu sayısına göre Klasik/Dengeli/Kaos/Yeni roller set önerileri. | 5–24 | ✅ |
 | 💡 **Tek İpucu** | Herkes tek kelimelik ipucu yazar, aynı olanlar silinir. Birlikte oynanır. İstersen tamamen sözlü mod (uygulama sadece kelimeyi verir). | 3–16 | ✅ |
-| 🚫 **Tabu** | İki takım, 110 kart (5 yasaklı kelime). Anlatıcıda Doğru/Pas/Tabu; rakip takım kartı görür (isterse gizler) ve TABU! diye basar. Takımlar lobide kurulur. | 4–20 | ✅ |
+| 🚫 **Tabu** | İki takım, 392 kart (5 yasaklı kelime), kolay/orta/zor. Anlatıcıda Doğru/Pas/Tabu; rakip takım kartı görür (isterse gizler) ve TABU! diye basar — aynı ihlale iki kişi basarsa tek sayılır. Takımlar lobide kurulur (ya da her oyunda rastgele). | 4–20 | ✅ |
 | 🕶️ **Gölge Ajanlar** | Gizli takımlar, operasyon şefinin dağıttığı kartlar, devşirme ve final tutuklaması. | 5–16 | ✅ |
-| 🎭 **Sessiz Sinema** | 10 kategori (filmler, Türk filmleri & diziler, yabancı diziler, oyunlar, hayvanlar, meslekler, eylemler, spor, deyimler, çizgi film karakterleri). Takımlı ya da bireysel; klasik tek kelime ya da süre boyunca çoklu. | 3–20 | ✅ |
+| 🎭 **Sessiz Sinema** | 11 kategori, 690 kelime (filmler, Türk filmleri & diziler, yabancı diziler, dijital oyunlar, hayvanlar, meslekler, eylemler, spor, deyimler, karakterler, soyut kavramlar). Takımlı ya da bireysel; klasik tek kelime ya da süre boyunca çoklu. Telefon masadayken kelimeyi gizle/göster. | 3–20 | ✅ |
 | 🖼️ **Sahte Ressam** | Herkes ortak resme sırayla tek çizgi ekler; biri kelimeyi bilmez. Yakalanırsa kelimeyi tahmin etme şansı var. | 4–10 | ✅ |
 | 🐑 **Sürü Psikolojisi** | Ucu açık soruya çoğunluğun yazacağını yaz. Aynı cevaplar otomatik gruplanır; yalnız kalan kara koyunu alır. | 4–20 | ✅ |
 | 📚 **Yalancı Ansiklopedi** | Tuhaf ama gerçek bir bilginin boşluğuna inandırıcı yalan yaz; doğruyu bul, başkalarını kandır. | 3–12 | ✅ |
 | ✍️ **Kim Yazdı?** | Soruya isimsiz cevap ver; her cevabın kime ait olduğunu tahmin edin. | 3–12 | ✅ |
-| 📈 **Steam Borsası** | Oyunun çıkış yılını / fiyatını / Steam inceleme oranını / Metacritic puanını tahmin et, eminliğine göre jeton yatır. | 2–16 | ✅ |
+| 📈 **Tahmin Borsası** | Oyunun çıkış yılını / fiyatını / Steam inceleme oranını / Metacritic puanını ya da filmin vizyon yılını / IMDb puanını tahmin et, eminliğine göre jeton yatır. | 2–16 | ✅ |
 | 🖍️ **Çizgi Zinciri** | Yaz → çiz → tahmin et → çiz… Sonunda zincir animasyonla oynatılır, beğeniler toplanır. | 3–12 | ✅ |
+| 💬 **Lafı Yapıştır** | İkili eşleşmeler aynı soruya cevap yazar, cevaplar isimsiz karşılaştırılır, diğerleri oylar. Eşleşmeler her tur değişir; finalde herkes aynı soruya (Son Söz). | 4–12 | ❌ |
+| 🥊 **Kapışma Arenası** | Eleme turnuvası: bire bir laf düellosu, kaybeden elenip seyirci olarak oy verir, sonunda tek şampiyon. | 3–12 | ❌ |
+| 📡 **Dalga Boyu** | İki uçlu skala, gizli hedef, tek ipucu; herkes iğnesini telefondan ayarlar, iğneler canlı oynar. Kooperatif ya da iki takım. | 3–12 | ❌ |
 
 ### 📺 Ekran oyunları
 Moderatörün odayı **bilgisayar/TV** olarak açması gerekir.
 
 | Oyun | Tür | Oyuncu |
 |---|---|---|
-| 💬 **Lafı Yapıştır** | İkili eşleşmeler aynı soruya cevap yazar, cevaplar isimsiz karşılaştırılır, diğerleri oylar. Eşleşmeler her tur değişir; finalde herkes aynı soruya (Son Söz). | 4–12 |
-| 🥊 **Kapışma Arenası** | Eleme turnuvası: bire bir laf düellosu, kaybeden elenip seyirci olarak oy verir, sonunda tek şampiyon. | 3–12 |
-| 📡 **Dalga Boyu** | İki uçlu skala, gizli hedef, tek ipucu; herkes iğnesini telefondan ayarlar, ekranda iğneler canlı oynar. Kooperatif ya da iki takım. | 3–12 |
 | 💣 **Bomba Masası** | Bomba ekranda; kılavuz sayfaları, kontroller ve bomba bilgisi farklı telefonlarda. Kurallar her bombada yeniden üretilir. | 2–8 |
 | 🏇 **Sallama Derbisi** | Telefonlar kumanda: salla (ya da dokun), atın ekranda koşsun. | 2–12 |
 
-**Takımlı oyunlar** (Tabu, Sessiz Sinema, Dalga Boyu): takımlar oyun başlamadan lobide kurulur; “Yeniden oyna” lobiye önceki takımlarla döner.
+**Takımlı oyunlar** (Tabu, Sessiz Sinema, Dalga Boyu): takımlar oyun başlamadan lobide kurulur (🎲 Rastgele dağıt ya da “her oyunda rastgele kur”); “Yeniden oyna” lobiye döner.
+
+**Tekrar önleme:** Odayı kuran cihaz daha önce çıkan kelime, mekân, kart ve soruları hatırlar; yeni oyunda önce hiç çıkmamışlar gelir, hepsi bitince en eskiden çıkanlar döner.
+
+**Moderatör oyuncu:** Oda bilgisayar/TV ile kurulduysa, oyuncu listesinde ☆'a basarak bir oyuncuyu moderatör yapabilirsin. O oyuncu kendi telefonundan oyunu seçer, ayarları değiştirir, başlatır ve “Masa” sekmesinden turları geçer.
 
 **Oyuncu düşerse:** Başlatırken bağlı olmayan biri varsa uyarı çıkar. Oyun sırasında atılan ya da “Çık” diyen oyuncu oyundan tamamen silinir; oylamalarda ve sırada artık beklenmez (görevleri/sırası otomatik devredilir).
 
-**İçerik:** 110 Tabu kartı, 14 kategoride 211 mekân, 15 pakette 1275 kelime, 36 operasyon senaryosu, 87 tuhaf-ama-gerçek bilgi, 93 “Kim Yazdı?” sorusu, 108 laf sorusu, 70 sürü sorusu, 75 skala, 389 sessiz sinema kelimesi, 95 çizim cümlesi, 96 Steam oyunu (yıl, fiyat ve Metacritic Steam'den; inceleme oranları yaklaşık). Hepsi için kendi setlerini site içinden ekleyebilirsin.
+**İçerik:** 392 Tabu kartı, 14 kategoride ~220 mekân, 15 pakette ~1285 kelime, 36 operasyon senaryosu, 113 tuhaf-ama-gerçek bilgi, 120 “Kim Yazdı?” sorusu, 138 laf sorusu, 96 sürü sorusu, 100 skala, 690 sessiz sinema kelimesi, 120 çizim cümlesi, 96 Steam oyunu (yıl, fiyat ve Metacritic Steam'den; inceleme oranları yaklaşık), 153 film (IMDb puanları yaklaşık). Çoğu oyunda “Dijital oyunlar” paketi var. Hepsi için kendi setlerini site içinden ekleyebilirsin.
 
 **Sallama Derbisi notu:** Telefon hareket sensörü yalnızca HTTPS'te çalışır (GitHub Pages HTTPS'tir). iPhone'da "Hazırım"a basınca hareket izni sorulur. Sensör yoksa oyun otomatik olarak dokunma moduna geçer.
 
