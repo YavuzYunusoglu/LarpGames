@@ -32,7 +32,7 @@ body {
 }
 body:has(.home) { background:var(--bg); }
 a { color:var(--accent); text-underline-offset:3px; }
-a, button, summary, [role="button"] { touch-action:manipulation; }
+html, body, a, button, summary, input, [role="button"] { touch-action:manipulation; }
 button, input, select, textarea { font:inherit; color:inherit; }
 button { cursor:pointer; }
 :disabled { cursor:not-allowed; }

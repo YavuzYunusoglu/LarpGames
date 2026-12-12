@@ -297,7 +297,7 @@ function JoinPanel({ r, small }) {
         ${navigator.share && html`<button class="btn xs ghost" onClick=${() => navigator.share({ title: 'Larp Games', text: `Odaya katıl: ${r.code}`, url }).catch(() => {})}>Paylaş</button>`}
       </div>
     </div>
-    ${big && html`<${Modal} title=${"Oda " + r.code} onClose=${() => setBig(false)}><div class="qr-full"><${QR} text=${url} size=${Math.min(innerWidth, innerHeight) - 60} /><div class="room-code">${r.code}</div></div><//>`}
+    ${big && html`<${Modal} title=${"Oda " + r.code} onClose=${() => setBig(false)}><div class="qr-full"><${QR} text=${url} size=${Math.max(160, Math.min(innerWidth - 80, innerHeight * 0.9 - 200))} /><div class="room-code">${r.code}</div></div><//>`}
   </div>`;
 }
 
@@ -581,6 +581,10 @@ function ClientLobby({ v }) {
 }
 
 render(html`<${App} />`, document.getElementById('app'));
+
+// iOS: iki parmakla sayfa yakınlaştırmayı kapat (oyunlarda yanlışlıkla tetikleniyor)
+document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
