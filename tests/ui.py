@@ -130,6 +130,27 @@ with sync_playwright() as pw:
         page.get_by_text('Oyunu bitir').click()
         games.first.wait_for()
         print('OK', title)
+    def tabu_card(start):
+        if start:
+            page.locator('.gp').filter(has_text='Tabu').click()
+            page.locator('button.primary.big').filter(has_text='başlat').click()
+        page.locator('.next-up button').click()
+        page.locator('.handoff .primary').click()
+        if start:
+            page.locator('.private button.primary').filter(has_text='Başla').click()
+        return page.locator('.tabu-word').inner_text()
+
+    first = tabu_card(True)
+    page.locator('.topbar a').click()
+    page.locator('.resume').wait_for()
+    fits('resume')
+    page.reload()
+    page.locator('.resume a').click()
+    assert tabu_card(False) == first
+    page.locator('.topbar a').click()
+    page.locator('.resume button').filter(has_text='Yeni oyun').click()
+    assert tabu_card(True) != first
+    print('Tabu resume / new game OK')
     assert not errors, errors
     browser.close()
 server.shutdown()

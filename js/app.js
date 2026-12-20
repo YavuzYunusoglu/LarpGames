@@ -58,7 +58,14 @@ function Home() {
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
   const savedHost = Room.saved('net');
-  const savedLocal = Room.saved('local');
+  // Ana sayfaya hızlı dönüşte diske yazılmayı bekleyen oda daha güncel.
+  const savedLocal = localRoom || Room.saved('local');
+  const newLocalGame = () => {
+    if (!confirm('Yarım kalan oyun bitsin mi? Oyuncular, ayarlar ve kart geçmişi korunacak.')) return;
+    localRoom ||= Room.restore('local');
+    localRoom?.endGame();
+    go('#/local');
+  };
   const savedClient = Client.saved();
   const games = filter === 'screen' ? SCREEN_GAMES : filter === 'phone' ? PHONE_GAMES : GAMES;
   const fold = text => text.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('ı', 'i');
@@ -92,7 +99,7 @@ function Home() {
           <div class="actions">
             <a class="btn primary" href="#/host"><${Icon} name="plus" /> Oda kur</a>
             <button class="btn" onClick=${() => setJoining(true)}><${Icon} name="join" /> Odaya katıl</button>
-            <a class="btn" href="#/local"><${Icon} name="phone" /> Tek telefon</a>
+            <a class="btn" href="#/local"><${Icon} name="phone" /> ${savedLocal?.game ? 'Tek telefonda devam' : 'Tek telefon'}</a>
           </div>
         </div>
       </section>
@@ -102,7 +109,11 @@ function Home() {
         <div class="row gap-s"><a class="btn xs primary" href="#/room">Devam</a><button class="btn xs ghost" onClick=${() => { Room.clearSaved('net'); go('#/'); location.reload(); }}>Kapat</button></div></div>`}
       ${savedClient && html`<div class="resume"><span><b>${savedClient.code}</b> odasına geri dön (${savedClient.name})</span>
         <div class="row gap-s"><a class="btn xs primary" href=${`#/j/${savedClient.code}?n=${savedClient.net}`}>Bağlan</a><button class="btn xs ghost" onClick=${() => { Client.forget(); location.reload(); }}>Unut</button></div></div>`}
-      ${savedLocal && savedLocal.game && html`<div class="resume"><span>Tek telefon oyunu yarıda kaldı</span><a class="btn xs primary" href="#/local">Devam</a></div>`}
+      ${savedLocal?.game && html`<div class="resume">
+        <span>Tek telefonda yarım kalan oyun · <b>${getGame(savedLocal.game.id).name}</b></span>
+        <div class="row gap-s"><a class="btn xs primary" href="#/local">Devam</a>
+          <button class="btn xs ghost" onClick=${newLocalGame}>Yeni oyun</button></div>
+      </div>`}
     </div>`}
       <section id="catalog" tabindex="-1" aria-label="Oyun kataloğu">
         <div class="catalog-head">

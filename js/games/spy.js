@@ -3,7 +3,7 @@ import { html, useState, useEffect } from '../lib.js';
 import { shuffle, pick, store, trLower } from '../core/util.js';
 import { packsFor } from '../content/index.js';
 import { KLASIK_SPY } from '../content/spy.js';
-import { drawCards } from '../content/fresh.js';
+import { drawCards, uniqueCards } from '../content/fresh.js';
 import { Timer, Reveal, PlayerGrid, Scoreboard, Banner, timeLeft } from '../ui.js';
 
 const isAdmin = (actor) => actor === 'host';
@@ -25,7 +25,7 @@ function buildPool(packIds, mode) {
     if (!packIds.includes(p.id)) continue;
     for (const it of p.items) pool.push({ name: it.name, roles: it.roles, cat: p.id, catName: p.name });
   }
-  return pool;
+  return uniqueCards('spy', pool);
 }
 
 function newRound(st) {

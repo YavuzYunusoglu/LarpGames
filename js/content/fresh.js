@@ -28,7 +28,7 @@ if (typeof window !== 'undefined') window.addEventListener('storage', (e) => {
 });
 
 function keyOf(type, item) {
-  const raw = typeof item === 'string' ? item : item.w || item.name || item.q || item.title ||
+  const raw = typeof item === 'string' ? item : item.w || item.name || item.q || item.title || item.t ||
     (item.a && item.b ? item.a + '|' + item.b : JSON.stringify(item));
   const text = trLower(raw.normalize('NFC')).trim().replace(/\s+/g, ' ');
   if (type === 'scale') return text.split('|').map(s => s.trim()).sort().join('|');
