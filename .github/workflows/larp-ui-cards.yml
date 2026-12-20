@@ -22,3 +22,7 @@ jobs:
           python -m pip install -q playwright==1.55.0
           python -m playwright install chromium --only-shell
           python -u tests/ui.py
+      - run: |
+          source "$RUNNER_TEMP/larp/bin/activate"
+          python -m playwright install --with-deps webkit
+          LARP_BROWSER=webkit python -u tests/ui.py

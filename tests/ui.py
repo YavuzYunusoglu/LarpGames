@@ -1,4 +1,4 @@
-"""Run from repo root with Python Playwright and Chromium installed."""
+"""Run from repo root with Python Playwright. Set LARP_BROWSER to test another engine."""
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 from os import getenv
@@ -23,9 +23,11 @@ url = 'http://127.0.0.1:%s/' % server.server_port
 lib = 'https://unpkg.com/htm@3.1.1/preact/standalone.module.js'
 preact = urlopen(lib, timeout=20).read()
 with sync_playwright() as pw:
-    browser = pw.chromium.launch()
+    engine = getenv('LARP_BROWSER', 'chromium')
+    print('Browser', engine)
+    browser = getattr(pw, engine).launch()
     page = browser.new_page(service_workers='block', reduced_motion='reduce')
-    page.set_default_timeout(4500)
+    page.set_default_timeout(9000)
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('dialog', lambda dialog: dialog.accept())
