@@ -244,7 +244,33 @@ export async function waveTest(mode) {
   check(!game.playerView(st,st.players.find(p=>p!==st.giver)).cards,'cards leaked');
 }
 
-// Recreate the game state each time, including after a full page reload.
+export async function stockTest() {
+  const g = GAMES.find(g=>g.id==='stock');
+  const root = document.querySelector('#app');
+  const players = ['Ada','Efe'].map(id=>({id,name:id}));
+  for (const [kind, min, max] of [['imdb',1,10],['score',0,100],['meta',0,100]]) {
+    const st = g.setup(players,{...g.defaults,kind});
+    const v = g.playerView(st,'Ada');
+    const act = a => g.act(st,'Ada',a);
+    render(null,root);
+    render(html`<div class="screen"><${g.PlayerScreen} v=${v} act=${act} /></div>`,root);
+    if (root.scrollWidth > innerWidth+1) throw Error(kind+' overflow');
+    const slider = root.querySelector('input[type=range]');
+    const buttons = slider.nextElementSibling.querySelectorAll('button');
+    for (const [edge,button] of [[min,buttons[0]],[max,buttons[buttons.length-1]]]) {
+      slider.value = edge;
+      slider.dispatchEvent(new Event('input',{bubbles:true}));
+      button.click();
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      if (+slider.value !== edge || !root.querySelector('.guess-val').textContent.includes(String(edge)))
+        throw Error(kind+' limit '+edge);
+    }
+    root.querySelector('button.primary.big').click();
+    if (st.guesses.Ada?.val !== max) throw Error(kind+' saved value');
+  }
+}
+
+// Lobiye dönüp farklı oyunları başlat. Sonra sayfayı tümüyle yenile.
 export function deals() {
   const players = Array.from({length:6},(_,i)=>({id:'p'+i,name:'Oyuncu '+i}));
   const take = {
