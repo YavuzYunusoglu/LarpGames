@@ -1,6 +1,7 @@
 // SALLAMA DERBİSİ — Telefonlar kumanda olur; salladıkça (ya da dokundukça) ekrandaki yarışçın koşar.
 import { html, useState, useEffect, useRef } from '../lib.js';
-import { shuffle, pick, vibrate } from '../core/util.js';
+import { drawCards } from '../content/fresh.js';
+import { shuffle, vibrate } from '../core/util.js';
 import { Banner, useMotion } from '../ui.js';
 import { isAdmin, names, zeros, ranked, Podium, DoneList } from './common.js';
 
@@ -139,7 +140,7 @@ const game = {
         return true;
       }
       if (st.s.events && now >= st.nextEvent) {
-        const e = pick(EVENTS);
+        const [e] = drawCards('derby', EVENTS);
         e.f(st);
         st.players.forEach((p) => {
           if (!st.finish.includes(p) && st.pos[p] >= 100) st.pos[p] = 99.5;

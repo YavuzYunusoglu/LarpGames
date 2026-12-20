@@ -39,8 +39,29 @@ export function uniqueCards(type, items) {
   return [...new Map(items.map(item => [keyOf(type, item), item])).values()];
 }
 
+// Kalıcı depolama dolu veya kapalıysa yenilemede aynı sekmeden devam et.
+function readHistory() {
+  const saved = store.get(KEY);
+  try {
+    const backup = JSON.parse(sessionStorage.getItem(KEY));
+    if (backup && (!saved || backup._n > saved._n)) return backup;
+  } catch {}
+  return saved || {};
+}
+
+function saveHistory() {
+  const data = JSON.stringify(mem);
+  try {
+    localStorage.setItem(KEY, data);
+  } catch {
+    try { sessionStorage.setItem(KEY, data); } catch {}
+    return;
+  }
+  try { sessionStorage.removeItem(KEY); } catch {}
+}
+
 function history(type) {
-  mem ||= store.get(KEY, {}) || {};
+  mem ||= readHistory();
   sessionStart ??= startSession();
   if (!mem._normalized?.[type]) {
     const old = Object.entries(mem[type] || {}).sort((a, b) => a[1] - b[1]);
@@ -58,23 +79,23 @@ export function drawCards(type, items, count = 1) {
   const result = [];
   while (result.length < count) {
     let first, last;
-    let available = keys.filter(k => !Object.hasOwn(seen, k) || seen[k] < 0);
+    // Önce bu oturumda hiç gösterilmeyen TÜM kartları değerlendir.
+    // Alt paketin yenilenmiş kartları, geniş paketin eski oturumdan
+    // kalan pozitif kayıtlarının önüne geçmemeli.
+    const unseen = keys.filter(k => !Object.hasOwn(seen, k) || Math.abs(seen[k]) <= sessionStart);
+    const active = unseen.length ? unseen : keys;
+    let available = active.filter(k => !Object.hasOwn(seen, k) || seen[k] < 0);
     if (!available.length) {
       // Yalnız seçili havuzu yenile. Diğer paketlerin geçmişi korunur.
-      first = last = keys[0];
-      for (const k of keys) {
-        if (seen[k] < seen[first]) first = k;
-        if (seen[k] > seen[last]) last = k;
-      }
-      for (const k of keys) seen[k] *= -1;
-      available = keys;
+      first = active.reduce((a, b) => seen[a] < seen[b] ? a : b);
+      last = keys.reduce((a, b) => Math.abs(seen[a]) > Math.abs(seen[b]) ? a : b);
+      for (const k of active) seen[k] *= -1;
+      available = active;
     }
     // Önce elde olmayanları seç. Yeni desteyi son kartla veya eski
     // sırayla başlatma (iki kartta art arda tekrarı önlemek öncelikli).
     const unused = available.filter(k => !result.includes(k));
     let choices = unused.length ? unused : available;
-    const newThisSession = choices.filter(k => !Object.hasOwn(seen, k) || Math.abs(seen[k]) <= sessionStart);
-    if (newThisSession.length) choices = newThisSession;
     if (last !== undefined) {
       if (choices.length > 1) choices = choices.filter(k => k !== last);
       if (choices.length > 1) choices = choices.filter(k => k !== first);
@@ -90,13 +111,13 @@ export function drawCards(type, items, count = 1) {
     }
   }
   // Çıkış ya da yenileme sırasında son kart kaybolmasın.
-  store.set(KEY, mem);
+  saveHistory();
   return result.map(k => pool.get(k));
 }
 
 export function clearSeen() {
   mem = {};
   sessionStart = 0;
-  try { sessionStorage.removeItem(SESSION); } catch {}
+  try { sessionStorage.removeItem(SESSION); sessionStorage.removeItem(KEY); } catch {}
   store.del(KEY);
 }

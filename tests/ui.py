@@ -37,11 +37,14 @@ with sync_playwright() as pw:
                 assert card and card not in seen.setdefault(game, set()), (game, card)
                 seen[game].add(card)
     print('Reload OK', len(seen), 'games')
-    for width in (320, 390, 1366):
+    assert len(seen) == 16
+    for width in (320, 390, 768, 1366):
         page.set_viewport_size({'width': width, 'height': 810})
         result = page.evaluate("async () => (await import('./tests/views.js')).check()")
         print(width, result, flush=True)
         errors.extend(result['errors'])
+        if result['completed'] != 17:
+            errors.append(f"{width} px, tamamlanan oyun {result['completed']}/17")
     page.set_viewport_size({'width': 360, 'height': 760})
     for mode in ('coop', 'takim'):
         page.goto(url+'?test='+mode)

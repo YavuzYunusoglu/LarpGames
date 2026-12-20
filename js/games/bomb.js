@@ -2,6 +2,7 @@
 // Kimse tek başına çözemez: konuşun, bağırın, kablo kesin!
 import { html, useState, useEffect } from '../lib.js';
 import { shuffle, pick, rand, fmtTime, vibrate, clock } from '../core/util.js';
+import { drawCards } from '../content/fresh.js';
 import { Banner, useTick } from '../ui.js';
 import { isAdmin, names } from './common.js';
 
@@ -125,8 +126,8 @@ function symbolInstance(cols) {
 // ---------- ŞİFRE ÇARKI ----------
 function passwordInstance() {
   const L = 'ABCDEFGHIKLMNOPRSTUVYZ';
+  const [target] = drawCards('bomb', WORDS);
   for (let tries = 0; tries < 100; tries++) {
-    const target = pick(WORDS);
     const cols = [...target].map((ch) => shuffle([ch, ...shuffle([...L].filter((x) => x !== ch)).slice(0, 4)]));
     const fits = WORDS.filter((w) => [...w].every((ch, i) => cols[i].includes(ch)));
     if (fits.length === 1) return { target, cols, idx: cols.map(() => rand(5)) };

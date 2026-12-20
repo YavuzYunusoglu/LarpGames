@@ -2,13 +2,117 @@ import { html, render } from '../js/lib.js';
 import { GAMES } from '../js/games/index.js';
 import { SettingsForm, Rules } from '../js/ui.js';
 
+// Gerçek oyun komutlarıyla sonuca kadar ilerle. Tekrarlanan evreleri
+// yalnız bir kez çiz, final ve yerel masa görünümlerini ayrıca kontrol et.
+function playThrough(g, st, inspect) {
+  const seen = new Set();
+  function show() {
+    const key = st.phase + (st.final === true ? '-final' : '');
+    if (!seen.has(key)) {
+      seen.add(key);
+      inspect();
+    }
+  }
+  const send = (type, data = {}, actor = 'host') => {
+    g.act(st, actor, {type, ...data});
+    show();
+  };
+  const expire = () => {
+    st.timer.deadline = 0;
+    g.tick(st);
+    show();
+  };
+  const sequence = (...types) => types.forEach(t => send(t));
+  const ids = st.players;
+  const steps = {
+    spy() {
+      send('start');
+      send('accuse', {target:ids[1]}, ids[0]);
+      sequence('cancelAccuse','localSpyGuess','cancelGuess','endTime','decide','next');
+    },
+    wolf() {
+      send('start');
+      const wolf = ids.find(p => st.roles[p] === 'kurt');
+      for (const p of ids) send('night', {t1:ids.find(q => q !== p && q !== wolf)}, p);
+      sequence('toDay','closeMayor');
+      send('closeVote', {decide:wolf});
+    },
+    agents() {
+      if (st.phase === 'reveal') send('start');
+      sequence('autoAssign','skipResolve','nextRound');
+      if (st.phase === 'vote') send('decide');
+    },
+    clue() {
+      send('clue', {text:'Portakal'}, ids.find(p => p !== st.guesser));
+      sequence('forceReview','confirmReview','pass','next');
+    },
+    tabu() {
+      send('go');
+      send('pass', {cardId:st.cardId});
+      send('ok', {cardId:st.cardId});
+      expire();
+      send('next');
+    },
+    mime() { sequence('go','pass','got','next'); },
+    fake() {
+      send('start');
+      for (let i=0; i<st.s.laps * ids.length; i++) send('stroke', {p:[8,12,40,60]});
+      send('closeVote', {decide:st.fakes[0]});
+      send('fakeGuess', {text:st.word.w});
+      send('next');
+    },
+    herd() {
+      for (const p of ids) send('answer', {text:'Portakal'}, p);
+      sequence('confirm','next');
+    },
+    fib() {
+      for (const p of ids) send('lie', {text:'Deneme'+p}, p);
+      sequence('skip','skip','skip','next');
+    },
+    who() {
+      for (const p of ids) send('answer', {text:'Deneme'+p}, p);
+      for (const p of ids) send('skip');
+      sequence('skip','next');
+    },
+    stock() {
+      for (const p of ids) send('guess', {val:2000,stake:100}, p);
+      send('next');
+    },
+    draw() { send(st.phase === 'replay' ? 'rp' : 'skip'); },
+    quip() {
+      if (st.phase === 'write') {
+        for (const m of st.matches) for (const p of m.players)
+          send('answer', {match:m.id, text:'Deneme '+p}, p);
+      } else send(['scores','bracket'].includes(st.phase) ? 'next' : 'skip');
+    },
+    wave() { send('pick',{i:0}); sequence('clue','skip','next'); },
+    bomb() { send('start'); expire(); },
+    derby() {
+      send('start');
+      st.startAt = 0;
+      g.tick(st);
+      show();
+      st.nextEvent = 0;
+      g.tick(st);
+      inspect();
+      sequence('stop','next');
+    }
+  };
+  steps.clash = steps.quip;
+  show();
+  const finish = {spy:'over', agents:'result', bomb:'boom'}[g.id] || 'end';
+  for (let i=0; i<100 && st.phase !== finish; i++) steps[g.id]();
+  if (st.phase !== finish) throw Error(g.id+' '+st.phase+' aşamasında takıldı');
+  return [...seen];
+}
+
 export function check() {
   const root = document.createElement('div');
   document.body.append(root);
   document.querySelector('#app').hidden = true;
   const players = ['Ada', 'Efe', 'MuhammedAbdullah12', 'Deniz', 'Naz', 'İpek'].map((name,i) => ({id:'p'+i, name}));
   const errors = [];
-  let views = 0;
+  let views = 0, completed = 0;
   for (const g of GAMES) {
     const id = g.id;
     const s = structuredClone(g.defaults);
@@ -29,41 +133,20 @@ export function check() {
       const st = g.setup(players,s);
       function inspect() {
         show(st.phase+' table', html`<${g.TableScreen} v=${g.tableView(st)} act=${act} />`);
+        if (!g.noLocal) show(st.phase+' local', html`<${g.TableScreen} v=${g.tableView(st)} act=${act} local />`);
         for (const {id:me} of players) {
           const v = {...g.playerView(st,me),me};
           show(st.phase+' '+me, html`<${g.PlayerScreen} v=${v} act=${act} />`);
         }
       }
-      inspect();
-      const steps = {
-        spy:['start','finalVote'],wolf:['start'],agents:['start','autoAssign'],tabu:['go'],mime:['go'],
-        fake:['start'],clue:['forceReview','confirmReview'],herd:['skip','confirm'],fib:['skip','skip'],
-        draw:['skip','skip'],who:['skip'],stock:['skip'],quip:['skip'],clash:['skip'],derby:['start'],bomb:['start'],
-        wave:['pick','clue','skip']
-      };
-      if (id === 'quip' || id === 'clash') {
-        for (const m of st.matches) for (const p of m.players)
-          g.act(st, p, {type:'answer', match:m.id, text:'Deneme '+p});
-        inspect();
-      }
-      for (const type of steps[id] || []) {
-        const prev = st.phase;
-        g.act(st,'host',{type,i:0});
-        if (prev !== st.phase) inspect();
-      }
-      if (id === 'derby') {
-        st.startAt = 0;
-        g.tick(st);
-        inspect();
-        g.act(st,'host',{type:'stop'});
-        inspect();
-      }
+      playThrough(g,st,inspect);
+      completed++;
     } catch (e) { errors.push(id+' '+e.stack.slice(0,300)); }
     render(null,root);
   }
   root.remove();
   document.querySelector('#app').hidden = false;
-  return {views,errors:[...new Set(errors)]};
+  return {views,completed,errors:[...new Set(errors)]};
 }
 
 export async function waveTest(mode) {
@@ -131,7 +214,16 @@ export function deals() {
     mime:s=>[s.word.w], tabu:s=>[s.card.w], herd:s=>[s.prompt], who:s=>[s.prompt],
     stock:s=>[s.item.name], fib:s=>[s.q.q], wave:s=>s.cards.map(c=>c.a+'|'+c.b),
     quip:s=>s.matches.map(m=>m.prompt), clash:s=>s.matches.map(m=>m.prompt),
-    draw:s=>Object.values(s.suggest)
+    draw:s=>Object.values(s.suggest), bomb:s=>[s.mods.find(m=>m.kind==='password').target],
+    derby:s=>{
+      const g=GAMES.find(g=>g.id==='derby');
+      g.act(s,'host',{type:'start'});
+      s.startAt=0;
+      g.tick(s);
+      s.nextEvent=0;
+      g.tick(s);
+      return [s.event.t];
+    }
   };
   const cards = {};
   for (const g of GAMES.filter(g=>take[g.id])) {

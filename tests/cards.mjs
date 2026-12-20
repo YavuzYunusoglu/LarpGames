@@ -69,3 +69,49 @@ test('önceki oturumun yarım destesi bittiğinde oturum içindeki kartlar ertel
   const end = pool.slice(0,3).map(()=>after('test',pool)[0]);
   assert.deepEqual([...start,...end].sort(),pool);
 });
+
+test('daraltılan paket yeniden genişleyince önce oturumda görülmeyen kartlar gelir', async () => {
+  clearSeen();
+  saved.set('larrp.seen', JSON.stringify({_n:6, test:{a:1,b:2,c:3,d:4,e:5,f:6}}));
+  const pool = [...'abcdefgh'];
+  const first = await import('../js/content/fresh.js?small');
+  const a = first.drawCards('test',pool,2);
+  const b = first.drawCards('test',[...a,'a','b'],2);
+  const wide = await import('../js/content/fresh.js?wide');
+  const c = wide.drawCards('test',pool,4);
+  assert.deepEqual([...a,...b,...c].sort(),pool);
+});
+
+test('yerel kota doluysa yenileme ve depolamanın geri gelmesi desteyi sıfırlamaz', async () => {
+  clearSeen();
+  const pool = [...'abcdefgh'];
+  const sequence = drawCards('test',pool,2);
+  const write = localStorage.setItem;
+  localStorage.setItem = () => { throw Error('quota'); };
+  try {
+    for (let i=0; i<4; i++) {
+      const reload = await import('../js/content/fresh.js?quota='+i);
+      sequence.push(...reload.drawCards('test',pool));
+    }
+  } finally { localStorage.setItem = write; }
+  const back = await import('../js/content/fresh.js?back');
+  sequence.push(...back.drawCards('test',pool,2));
+  assert.deepEqual(sequence.sort(),pool);
+  assert.equal(tabs.has('larrp.seen'),false);
+});
+
+test('yarım desteden başlayan oturumda her tam deste kendi içinde benzersizdir', async () => {
+  clearSeen();
+  saved.set('larrp.seen', JSON.stringify({_n:2, test:{a:1,b:2}}));
+  const {drawCards: draw} = await import('../js/content/fresh.js?partial');
+  const pool = [...'abcdefg'];
+  const sequence = Array.from({length:14},()=>draw('test',pool,3)).flat();
+  for (let i=0; i<sequence.length; i+=pool.length) {
+    const deck = sequence.slice(i,i+pool.length);
+    assert.deepEqual([...deck].sort(),pool);
+    if (i) {
+      assert.notEqual(sequence[i-1],deck[0]);
+      assert.notDeepEqual(sequence.slice(i-pool.length,i),deck);
+    }
+  }
+});
