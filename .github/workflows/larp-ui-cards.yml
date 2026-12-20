@@ -1,0 +1,24 @@
+name: Kart ve arayüz testleri
+on:
+  push:
+    branches: [codex/larp-ui-cards]
+permissions:
+  contents: read
+jobs:
+  games:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/cards.mjs
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/larp"
+          source "$RUNNER_TEMP/larp/bin/activate"
+          python -m pip install -q playwright==1.55.0
+          python -m playwright install chromium --only-shell
+          python -u tests/ui.py
