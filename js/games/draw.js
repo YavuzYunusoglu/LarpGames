@@ -3,7 +3,7 @@ import { html, useState, useEffect, useRef } from '../lib.js';
 import { shuffle, pick, lockTouch } from '../core/util.js';
 import { Timer, Banner, useMotion } from '../ui.js';
 import { isAdmin, timerFor, expired, poolFrom, names, AnswerForm, LookUp, DoneList } from './common.js';
-import { freshOrder, markSeen } from '../content/fresh.js';
+import { drawCards } from '../content/fresh.js';
 
 const W = 1000, H = 750;
 export const COLORS = ['#111111', '#e5484d', '#f97316', '#f5c518', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899', '#8b5a2b', '#ffffff'];
@@ -20,14 +20,12 @@ function startGame(st) {
   st.chains = st.players.map((p) => ({ owner: p, items: [] }));
   st.likes = {};
   st.step = 0;
+  const prompts = drawCards('draw', st.pool, n);
   if (st.random) {
-    const prompts = freshOrder('draw', st.pool);
-    st.chains.forEach((c, j) => (c.items[0] = { t: 'text', by: null, v: prompts[j % prompts.length] || 'Bir kedi' }));
-    prompts.slice(0, st.chains.length).forEach((x) => markSeen('draw', x));
+    st.chains.forEach((c, j) => (c.items[0] = { t: 'text', by: null, v: prompts[j] || 'Bir kedi' }));
     st.step = 1;
   } else {
-    const sug = freshOrder('draw', st.pool);
-    st.suggest = Object.fromEntries(st.players.map((p, i) => [p, sug[i % (sug.length || 1)] || '']));
+    st.suggest = Object.fromEntries(st.players.map((p, i) => [p, prompts[i] || '']));
   }
   beginStep(st);
 }

@@ -2,8 +2,9 @@
 // Her tur eşleşmeler değişir; son turda herkes aynı soruya cevap verir (Son Söz).
 import { html } from '../lib.js';
 import { shuffle } from '../core/util.js';
+import { drawCards } from '../content/fresh.js';
 import { Timer, Banner } from '../ui.js';
-import { isAdmin, timerFor, expired, poolFrom, drawFrom, names, zeros, ranked, Podium, DoneList } from './common.js';
+import { isAdmin, timerFor, expired, poolFrom, names, zeros, ranked, Podium, DoneList } from './common.js';
 
 const SHOW_MS = 6500;
 
@@ -13,11 +14,12 @@ function newRound(st) {
   const order = shuffle(st.players);
   const n = order.length;
   st.matches = [];
+  const prompts = drawCards(st.ctype, st.pool, st.final ? 1 : n);
   if (st.final) {
-    st.matches.push({ id: 'F', prompt: drawFrom(st), players: [...st.players], answers: {}, votes: {} });
+    st.matches.push({ id: 'F', prompt: prompts[0], players: [...st.players], answers: {}, votes: {} });
   } else {
     // herkes iki eşleşmede yer alır: (0,1) (1,2) ... (n-1,0) — eşleşmeler her tur karışır
-    for (let k = 0; k < n; k++) st.matches.push({ id: 'm' + k, prompt: drawFrom(st), players: [order[k], order[(k + 1) % n]], answers: {}, votes: {}, side: Math.random() < 0.5 });
+    for (let k = 0; k < n; k++) st.matches.push({ id: 'm' + k, prompt: prompts[k], players: [order[k], order[(k + 1) % n]], answers: {}, votes: {}, side: Math.random() < 0.5 });
   }
   st.idx = 0;
   st.delta = {};

@@ -2,7 +2,7 @@
 import { html, useState } from '../lib.js';
 import { shuffle } from '../core/util.js';
 import { packsFor } from '../content/index.js';
-import { freshDeckIdx, markSeen } from '../content/fresh.js';
+import { drawCards, uniqueCards } from '../content/fresh.js';
 
 export const isAdmin = (a) => a === 'host';
 
@@ -14,14 +14,10 @@ export const expired = (t) => !!(t && t.running && t.deadline <= Date.now());
 export function poolFrom(type, ids) {
   const out = [];
   for (const p of packsFor(type)) if ((ids || []).includes(p.id)) out.push(...p.items);
-  return out;
+  return uniqueCards(type, out);
 }
-// Tekrar etmeyen çekiliş. type verilirse (ya da st.ctype) önceki oyunlarda çıkanlar en sona kalır.
 export function drawFrom(st, key = 'pool', type = st.ctype) {
-  if (!st.deck || !st.deck.length || typeof st.deck[0] !== 'number') st.deck = freshDeckIdx(type, st[key]);
-  const it = st[key][st.deck.pop()];
-  markSeen(type, it);
-  return it;
+  return drawCards(type, st[key])[0];
 }
 
 export const names = (players) => Object.fromEntries(players.map((p) => [p.id, p.name]));

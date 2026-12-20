@@ -2,8 +2,9 @@
 // kaybeden elenir (ama seyirci olarak oy vermeye devam eder). Sonunda tek şampiyon kalır.
 import { html } from '../lib.js';
 import { shuffle } from '../core/util.js';
+import { drawCards } from '../content/fresh.js';
 import { Timer, Banner } from '../ui.js';
-import { isAdmin, timerFor, expired, poolFrom, drawFrom, names, zeros, ranked, Podium } from './common.js';
+import { isAdmin, timerFor, expired, poolFrom, names, zeros, ranked, Podium } from './common.js';
 import { Versus } from './quip.js';
 
 const SHOW_MS = 6500;
@@ -15,8 +16,9 @@ function newStage(st) {
   st.bye = null;
   const list = [...alive];
   if (list.length % 2 === 1) st.bye = list.pop(); // tek kalan bu turu boş geçer
+  const prompts = drawCards(st.ctype, st.pool, list.length / 2);
   for (let i = 0; i < list.length; i += 2) {
-    st.matches.push({ id: `s${st.stage}m${i / 2}`, prompt: drawFrom(st), players: [list[i], list[i + 1]], answers: {}, at: {}, votes: {}, side: Math.random() < 0.5 });
+    st.matches.push({ id: `s${st.stage}m${i / 2}`, prompt: prompts[i / 2], players: [list[i], list[i + 1]], answers: {}, at: {}, votes: {}, side: Math.random() < 0.5 });
   }
   st.idx = 0;
   st.phase = 'write';

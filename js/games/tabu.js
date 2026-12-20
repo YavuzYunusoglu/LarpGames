@@ -90,7 +90,7 @@ const game = {
     for (let t = 0; t < s.turns; t++) for (let i = 0; i < len; i++) order.push(A[i % A.length], B[i % B.length]);
     const st = {
       players: ids, names: names(players), s: { ...s, penalty: +s.penalty, passLimit: +s.passLimit }, teamOf, order, turnNo: -1,
-      pool: buildPool(s), deck: [], teamScores: { A: 0, B: 0 }, scores: zeros(players), history: [],
+      pool: buildPool(s), teamScores: { A: 0, B: 0 }, scores: zeros(players), history: [],
     };
     nextTurn(st);
     return st;

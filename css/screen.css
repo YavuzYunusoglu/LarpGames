@@ -241,6 +241,11 @@ input[type=range] { padding: 0; accent-color: var(--gc); height: 36px; }
 .dial { width: 100%; max-width: min(320px, 78vw); margin: 0 auto; }
 .tv .dial:not(.small) { max-width: 560px; }
 .dial.small { max-width: min(240px, 64vw); }
+.dial-target { color: #ff9786; }
+.dial-average, .dial-target { display: block; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dial-ends span, .scale-card span { min-width: 0; overflow-wrap: anywhere; }
+.dial-ends span:last-child, .scale-card span:last-child { text-align: right; }
+.scale-card { gap: 10px; }
 .dial svg { width: 100%; display: block; }
 .dial-ends { display: flex; justify-content: space-between; font-weight: 800; font-size: 1.1rem; margin-top: 4px; }
 .tv .dial-ends { font-size: clamp(1.1rem, 2.2vw, 1.8rem); }

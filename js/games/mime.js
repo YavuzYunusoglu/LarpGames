@@ -1,9 +1,9 @@
 // SESSİZ SİNEMA — Anlatıcı kelimeyi sadece kendi telefonunda görür, konuşmadan anlatır. Takımlı ya da herkes tek.
 import { html, useState } from '../lib.js';
-import { shuffle, fold, trUpper, vibrate } from '../core/util.js';
+import { shuffle, trUpper, vibrate } from '../core/util.js';
 import { Timer, Banner, PlayerGrid } from '../ui.js';
 import { packsFor } from '../content/index.js';
-import { freshOrder, markSeen } from '../content/fresh.js';
+import { drawCards, uniqueCards } from '../content/fresh.js';
 import { isAdmin, timerFor, expired, names, zeros, ranked, Podium, teamsForStart, teamField } from './common.js';
 
 const PTS = { kolay: 1, orta: 2, zor: 3 };
@@ -15,25 +15,19 @@ const TEAMS = [
 function buildDeck(s) {
   const lv = s.level === 'karisik' ? ['kolay', 'orta', 'zor'] : s.level === 'kolay+' ? ['kolay', 'orta'] : [s.level];
   const out = [];
-  const seen = new Set();
   for (const p of packsFor('mime')) {
     if (!s.packs.includes(p.id)) continue;
     for (const l of lv) for (const w of p.words[l] || []) {
-      const k = fold(w);
-      if (seen.has(k)) continue;
-      seen.add(k);
       out.push({ w, lv: l, cat: p.name, emoji: p.emoji || '🎭' });
     }
   }
-  // önceki oyunlarda çıkanlar en sona; pop() ile tüketildiği için ters çevrilir
-  return freshOrder('mime', out).reverse();
+  return uniqueCards('mime', out);
 }
 const wordCount = (w) => w.trim().split(/\s+/).length;
 
 function nextWord(st) {
-  if (!st.deck.length) st.deck = buildDeck(st.s);
-  st.word = st.deck.pop();
-  markSeen('mime', st.word);
+  st.pool ||= buildDeck(st.s);
+  st.word = drawCards('mime', st.pool)[0];
 }
 function nextTurn(st) {
   st.turnNo++;
@@ -119,7 +113,7 @@ const game = {
     } else for (let t = 0; t < s.turns; t++) order.push(...ids);
     const st = {
       players: ids, names: names(players), s: { ...s }, teamOf, order, turnNo: -1,
-      deck: buildDeck(s), scores: zeros(players), teamScores: { A: 0, B: 0 }, history: [],
+      pool: buildDeck(s), scores: zeros(players), teamScores: { A: 0, B: 0 }, history: [],
     };
     nextTurn(st);
     return st;

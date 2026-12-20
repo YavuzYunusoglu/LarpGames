@@ -3,7 +3,7 @@ import { html, useState, useEffect } from '../lib.js';
 import { shuffle, pick, store, trLower } from '../core/util.js';
 import { packsFor } from '../content/index.js';
 import { KLASIK_SPY } from '../content/spy.js';
-import { freshOrder, markSeen } from '../content/fresh.js';
+import { drawCards } from '../content/fresh.js';
 import { Timer, Reveal, PlayerGrid, Scoreboard, Banner, timeLeft } from '../ui.js';
 
 const isAdmin = (actor) => actor === 'host';
@@ -30,15 +30,7 @@ function buildPool(packIds, mode) {
 
 function newRound(st) {
   st.round++;
-  let avail = st.pool.filter((l) => !st.used.includes(l.name));
-  if (!avail.length) {
-    st.used = [];
-    avail = st.pool;
-  }
-  // önceki oyunlarda (aynı cihazda) çıkan mekânlar en sona kalır
-  const loc = freshOrder('spy', avail)[0];
-  markSeen('spy', loc);
-  st.used.push(loc.name);
+  const [loc] = drawCards('spy', st.pool);
   const s = st.s;
   let list;
   if (s.listScope === 'cats') list = st.pool.map((l) => l.name);
@@ -150,7 +142,6 @@ const game = {
       pool: buildPool(s.packs || [], s.mode),
       scores: Object.fromEntries(players.map((p) => [p.id, 0])),
       round: 0,
-      used: [],
     };
     newRound(st);
     return st;

@@ -33,7 +33,7 @@ Moderatörün odayı **bilgisayar/TV** olarak açması gerekir.
 
 **Takımlı oyunlar** (Tabu, Sessiz Sinema, Dalga Boyu): takımlar oyun başlamadan lobide kurulur (🎲 Rastgele dağıt ya da “her oyunda rastgele kur”); “Yeniden oyna” lobiye döner.
 
-**Tekrar önleme:** Odayı kuran cihaz daha önce çıkan kelime, mekân, kart ve soruları hatırlar; yeni oyunda önce hiç çıkmamışlar gelir, hepsi bitince en eskiden çıkanlar döner.
+**Tekrar önleme:** Odayı kuran cihaz daha önce çıkan kelime, mekân, kart ve soruları hatırlar; yeni oyunda önce hiç çıkmamışlar gelir, seçili havuz tükenince kartlar yeniden karıştırılır. Aynı tarayıcıda lobiden çıkıp dönsen veya sayfayı yenilesen de geçmiş korunur. İki kart varsa art arda tekrarı önlemek için sırayla gelirler.
 
 **Moderatör oyuncu:** Oda bilgisayar/TV ile kurulduysa, oyuncu listesinde ☆'a basarak bir oyuncuyu moderatör yapabilirsin. O oyuncu kendi telefonundan oyunu seçer, ayarları değiştirir, başlatır ve “Masa” sekmesinden turları geçer.
 

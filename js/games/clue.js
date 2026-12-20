@@ -2,26 +2,19 @@
 import { html, useState } from '../lib.js';
 import { shuffle, sameWord, similarWord, normWord, trUpper, fold, lev } from '../core/util.js';
 import { packsFor } from '../content/index.js';
-import { freshOrder, markSeen } from '../content/fresh.js';
+import { drawCards, uniqueCards } from '../content/fresh.js';
 import { Timer, Banner } from '../ui.js';
 
 const isAdmin = (a) => a === 'host';
 
-function buildDeck(s, n) {
+function buildDeck(s) {
   const levels = s.level === 'karisik' ? ['kolay', 'orta', 'zor'] : s.level === 'kolay+' ? ['kolay', 'orta'] : [s.level];
   const words = [];
   for (const p of packsFor('clue')) {
     if (!s.packs.includes(p.id)) continue;
     for (const lv of levels) for (const w of p.words[lv] || []) words.push({ w, lv, pack: p.name });
   }
-  const seen = new Set();
-  const uniq = freshOrder('clue', words).filter((x) => {
-    const k = fold(x.w);
-    if (seen.has(k)) return false;
-    seen.add(k);
-    return true;
-  });
-  return uniq.slice(0, n + 40); // yedek kelimeler (değiştirme için)
+  return uniqueCards('clue', words);
 }
 
 function clueValidity(clue, target) {
@@ -65,14 +58,13 @@ function autoReview(st) {
 
 function nextCard(st) {
   st.cardNo++;
-  if (st.deck.length === 0 || st.cardNo > st.total - st.lost) {
+  if (st.cardNo > st.total - st.lost) {
     st.phase = 'end';
     return;
   }
   st.turn = (st.turn + 1) % st.players.length;
   st.guesser = st.players[st.turn];
-  st.word = st.deck.shift();
-  markSeen('clue', st.word);
+  st.word = drawCards('clue', st.pool ||= buildDeck(st.s))[0];
   st.clues = {};
   st.guess = null;
   st.swaps = 0;
@@ -154,18 +146,19 @@ const game = {
   ],
   defaults: { mode: 'uygulama', packs: ['esya', 'hayvan', 'yemek', 'yer', 'meslek', 'oyun'], level: 'kolay+', cards: 13, clueTime: 0, guessTime: 0, strict: true, swaps: 1 },
   validate(s) {
-    const d = buildDeck(s, 0);
+    const d = buildDeck(s);
     if (d.length < 5) return 'Seçilen paketlerde yeterli kelime yok.';
     return null;
   },
 
   setup(players, s) {
+    const pool = buildDeck(s);
     const st = {
       players: shuffle(players.map((p) => p.id)),
       names: Object.fromEntries(players.map((p) => [p.id, p.name])),
       s: { ...s },
-      deck: buildDeck(s, s.cards),
-      total: Math.min(s.cards, buildDeck(s, 0).length),
+      pool,
+      total: Math.min(s.cards, pool.length),
       cardNo: 0,
       lost: 0,
       score: 0,
@@ -204,10 +197,9 @@ const game = {
         nextCard(st);
         break;
       case 'swap':
-        if ((st.phase === 'clues' || st.phase === 'oral') && (giver || isAdmin(actor)) && st.swaps < st.s.swaps && st.deck.length) {
+        if ((st.phase === 'clues' || st.phase === 'oral') && (giver || isAdmin(actor)) && st.swaps < st.s.swaps) {
           st.swaps++;
-          st.word = st.deck.shift();
-          markSeen('clue', st.word);
+          st.word = drawCards('clue', st.pool ||= buildDeck(st.s))[0];
           st.clues = {};
         }
         break;

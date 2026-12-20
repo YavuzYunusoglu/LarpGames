@@ -4,7 +4,7 @@ import { html, useState, useEffect, useRef } from '../lib.js';
 import { shuffle, sameWord, fold, lockTouch, trUpper } from '../core/util.js';
 import { Timer, Reveal, PlayerGrid, Banner } from '../ui.js';
 import { packsFor } from '../content/index.js';
-import { freshOrder, markSeen } from '../content/fresh.js';
+import { drawCards, uniqueCards } from '../content/fresh.js';
 import { isAdmin, timerFor, expired, names, zeros, ranked, AnswerForm, Podium } from './common.js';
 import { paint, StrokeView } from './draw.js';
 
@@ -18,14 +18,13 @@ function buildDeck(s) {
     if (!s.packs.includes(p.id)) continue;
     for (const l of lv) for (const w of p.words[l] || []) out.push({ w, cat: p.name, emoji: p.emoji });
   }
-  return freshOrder('clue', out).reverse(); // pop() ile tüketilir
+  return uniqueCards('clue', out);
 }
 
 function newRound(st) {
   st.round++;
-  if (!st.deck.length) st.deck = buildDeck(st.s);
-  st.word = st.deck.pop();
-  markSeen('clue', st.word);
+  st.pool ||= buildDeck(st.s);
+  st.word = drawCards('clue', st.pool)[0];
   const n = st.players.length;
   const fakeN = st.s.fakes === 'auto' ? (n >= 8 ? 2 : 1) : Math.min(+st.s.fakes, n - 2);
   st.fakes = shuffle(st.players).slice(0, fakeN);
@@ -108,7 +107,7 @@ const game = {
   },
   setup(players, s, ctx) {
     const st = {
-      players: players.map((p) => p.id), names: names(players), s: { ...s, laps: +s.laps }, deck: buildDeck(s),
+      players: players.map((p) => p.id), names: names(players), s: { ...s, laps: +s.laps }, pool: buildDeck(s),
       scores: zeros(players), round: 0,
       colors: Object.fromEntries(players.map((p, i) => [p.id, PCOLORS[i % PCOLORS.length]])),
     };

@@ -1,9 +1,10 @@
 // DALGA BOYU — İki uçlu bir skala, gizli bir hedef. İpucu Veren hedefe uyan bir şey söyler,
 // diğerleri iğnelerini telefondan ayarlar. Eğlence tartışmadan gelir.
 import { html, useState, useRef, useEffect } from '../lib.js';
-import { shuffle, pick, rand } from '../core/util.js';
+import { shuffle } from '../core/util.js';
+import { drawCards } from '../content/fresh.js';
 import { Timer, Banner } from '../ui.js';
-import { isAdmin, timerFor, expired, poolFrom, drawFrom, names, zeros, ranked, Podium, teamsForStart, teamField } from './common.js';
+import { isAdmin, timerFor, expired, poolFrom, names, zeros, ranked, Podium, teamsForStart, teamField } from './common.js';
 
 const COLORS = ['#ff4d5a', '#3b82f6', '#22c55e', '#f59e0b', '#a855f7', '#ec4899', '#14b8a6', '#eab308', '#f97316', '#06b6d4', '#84cc16', '#e11d48'];
 const TEAMS = [
@@ -18,11 +19,6 @@ const ZONES = [
 ];
 const ptsFor = (d) => (ZONES.find(([r]) => d <= r) || [0, 0])[1];
 
-function drawScale(st) {
-  // aynı turda iki kez aynı skala gelmesin
-  const a = drawFrom(st, 'pool', 'scale');
-  return a;
-}
 // Hedef: skala 7 dilime bölünür, dilimler karışık sırayla sırayla kullanılır. Böylece uçlar (0–14, 86–100)
 // diğer bölgeler kadar sık gelir ve art arda aynı bölge tekrar etmez.
 const BINS = 7;
@@ -46,8 +42,7 @@ function newTurn(st) {
     return;
   }
   st.giver = st.givers[st.turnNo];
-  st.cards = [drawScale(st), drawScale(st)];
-  if (st.cards[0] === st.cards[1] && st.pool.length > 1) st.cards[1] = drawScale(st);
+  st.cards = drawCards('scale', st.pool, 2);
   st.scale = null;
   st.target = drawTarget(st);
   st.clue = null;
@@ -61,6 +56,9 @@ function newTurn(st) {
 // tahmin edenler: kooperatifte herkes; takım modunda ipucu verenin takımı
 function guessers(st) {
   return st.players.filter((p) => p !== st.giver && (st.s.mode !== 'takim' || st.teamOf[p] === st.teamOf[st.giver]));
+}
+function average(st, ids) {
+  return ids.length ? ids.reduce((sum, id) => sum + (st.needles[id] ?? 50), 0) / ids.length : 50;
 }
 function rivals(st) {
   return st.s.mode === 'takim' ? st.players.filter((p) => st.teamOf[p] !== st.teamOf[st.giver]) : [];
@@ -80,16 +78,15 @@ function afterGuess(st) {
 }
 
 function reveal(st) {
-  const res = { per: {}, giver: 0 };
   const gs = guessers(st);
+  const res = { per: {}, giver: 0, avg: average(st, gs) };
   for (const p of gs) {
     const d = Math.abs((st.needles[p] ?? 50) - st.target);
     res.per[p] = { d: Math.round(d), pts: ptsFor(d) };
   }
   const avgPts = gs.length ? gs.reduce((a, p) => a + res.per[p].pts, 0) / gs.length : 0;
   if (st.s.mode === 'takim') {
-    const avg = gs.length ? gs.reduce((a, p) => a + (st.needles[p] ?? 50), 0) / gs.length : 50;
-    res.teamNeedle = Math.round(avg);
+    const avg = res.avg;
     res.teamPts = ptsFor(Math.abs(avg - st.target));
     const team = st.teamOf[st.giver];
     st.teamScores[team] += res.teamPts;
@@ -160,7 +157,7 @@ const game = {
     } else for (let k = 0; k < s.perPlayer; k++) givers.push(...ids);
     const st = {
       players: ids, names: names(players), s: { ...s }, teamOf, givers, turnNo: -1,
-      pool: poolFrom('scale', s.packs), deck: [], scores: zeros(players), teamScores: { A: 0, B: 0 }, coop: 0, coopMax: 0,
+      pool: poolFrom('scale', s.packs), scores: zeros(players), teamScores: { A: 0, B: 0 }, coop: 0, coopMax: 0,
       colors: Object.fromEntries(ids.map((p, i) => [p, COLORS[i % COLORS.length]])),
     };
     newTurn(st);
@@ -186,6 +183,7 @@ const game = {
         break;
       case 'lock':
         if (st.phase !== 'guess' || !guessers(st).includes(me)) break;
+        if (!st.locked[me] && Number.isFinite(a.v)) st.needles[me] = Math.max(0, Math.min(100, Math.round(a.v)));
         st.locked[me] = !st.locked[me];
         if (guessers(st).every((p) => st.locked[p])) afterGuess(st);
         break;
@@ -230,7 +228,7 @@ const game = {
       target: st.phase === 'reveal' ? st.target : null,
       // takım modunda takımın tahmini = iğnelerin ortalaması (anlık)
       teamAvg: st.s.mode === 'takim' && ['guess', 'lr', 'reveal'].includes(st.phase) && gs.length
-        ? Math.round(gs.reduce((a, p) => a + (st.needles[p] ?? 50), 0) / gs.length)
+        ? average(st, gs)
         : null,
       res: st.res && {
         ...st.res,
@@ -247,6 +245,7 @@ const game = {
     return {
       ...c,
       amGiver,
+      giverAvg: amGiver && c.needles.length ? c.teamAvg ?? average(st, guessers(st)) : null,
       cards: amGiver && st.phase === 'pick' ? st.cards : null,
       secret: amGiver && ['clue', 'guess', 'lr'].includes(st.phase) ? st.target : null,
       canGuess: st.phase === 'guess' && guessers(st).includes(pid),
@@ -289,20 +288,25 @@ function wedge(from, to, r = R) {
 }
 
 export function Dial({ scale, target, showTarget, needles = [], small, curtain, teamNeedle }) {
+  const tip = teamNeedle == null ? null : pos(teamNeedle, 105);
   const zone = target != null ? [[15, '#facc15'], [9, '#fb923c'], [4, '#ef4444']] : [];
   return html`<div class=${`dial ${small ? 'small' : ''}`}>
     <svg viewBox="0 0 220 125">
       <path d=${wedge(0, 100)} fill="#2a1a1e" stroke="rgba(255,255,255,.15)" />
       ${showTarget && zone.map(([w, c]) => html`<path d=${wedge(target - w, target + w)} fill=${c} />`)}
-      ${showTarget && html`<text x=${pos(target, 82)[0]} y=${pos(target, 82)[1]} fill="#111" font-size="9" font-weight="800" text-anchor="middle">4</text>`}
       ${curtain && html`<path class=${`curtain ${curtain}`} d=${wedge(0, 100)} fill="#3a2a30" />`}
-      ${teamNeedle != null && html`<line x1="110" y1="110" x2=${pos(teamNeedle, 104)[0]} y2=${pos(teamNeedle, 104)[1]} stroke="#fff" stroke-width="4" stroke-dasharray="4 3" />`}
       ${needles.map((n) => html`<g class="needle">
         <line x1="110" y1="110" x2=${pos(n.v, 98)[0]} y2=${pos(n.v, 98)[1]} stroke=${n.color} stroke-width=${n.locked ? 3.5 : 2.5} stroke-linecap="round" opacity=${n.faint ? 0.45 : n.locked ? 1 : 0.8} />
         <circle cx=${pos(n.v, 98)[0]} cy=${pos(n.v, 98)[1]} r="4" fill=${n.color} />
       </g>`)}
+      ${teamNeedle != null && html`<g class="average-needle" stroke-dasharray="5 3">
+        <line x1="110" y1="110" x2=${tip[0]} y2=${tip[1]} stroke="#160f16" stroke-width="4" />
+        <line x1="110" y1="110" x2=${tip[0]} y2=${tip[1]} stroke="white" stroke-width="2.2" />
+      </g>`}
       <circle cx="110" cy="110" r="7" fill="#fff" />
     </svg>
+    ${teamNeedle != null && html`<small class="dial-average">Ortalama tahmin · ${teamNeedle.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} / 100</small>`}
+    ${showTarget && target != null && html`<small class="dial-target">Hedef · ${target} / 100</small>`}
     ${scale && html`<div class="dial-ends"><span>⬅ ${scale.a}</span><span>${scale.b} ➡</span></div>`}
   </div>`;
 }
@@ -319,16 +323,18 @@ function NeedleControl({ v, act }) {
     }
   };
   useEffect(() => {
+    if (v.myLocked) return;
     // bırakınca son değeri kesin gönder
     const t = setTimeout(() => act({ type: 'needle', v: val }), 200);
     return () => clearTimeout(t);
-  }, [val]);
+  }, [val, v.myLocked]);
   return html`<div class="stack">
     <${Dial} scale=${v.scale} needles=${[...(v.mode === 'takim' ? v.needles.filter((n) => n.id !== v.me).map((n) => ({ ...n, locked: false, faint: true })) : []), { v: val, color: v.myColor, locked: v.myLocked }]} teamNeedle=${v.teamAvg} />
     ${v.mode === 'takim' && html`<small class="muted center">Beyaz kesikli çizgi = takımın ortalama tahmini (puan buna göre)</small>`}
-    <input aria-label="Tahmin ibresi" type="range" min="0" max="100" value=${val} disabled=${v.myLocked} onInput=${(e) => send(+e.target.value)} class="needle-range" style=${`accent-color:${v.myColor}`} />
-    <div class="row gap center"><button class="btn" disabled=${v.myLocked} onClick=${() => send(Math.max(0, val - 1))}>◀</button><button class="btn" disabled=${v.myLocked} onClick=${() => send(Math.min(100, val + 1))}>▶</button></div>
-    <button class=${`btn block big ${v.myLocked ? 'good' : 'primary'}`} onClick=${() => act({ type: 'lock' })}>${v.myLocked ? '🔒 Kilitli (açmak için dokun)' : '🔒 Kilitle'}</button>
+    <label class="center" for="wave-range">Tahminin · ${val} / 100</label>
+    <input id="wave-range" aria-label="Tahmin ibresi" type="range" min="0" max="100" value=${val} disabled=${v.myLocked} onInput=${(e) => send(+e.target.value)} class="needle-range" style=${`accent-color:${v.myColor}`} />
+    <div class="row gap center"><button class="btn" aria-label="Tahmini azalt" disabled=${v.myLocked || val === 0} onClick=${() => send(Math.max(0, val - 1))}>◀</button><button class="btn" aria-label="Tahmini artır" disabled=${v.myLocked || val === 100} onClick=${() => send(Math.min(100, val + 1))}>▶</button></div>
+    <button class=${`btn block big ${v.myLocked ? 'good' : 'primary'}`} onClick=${() => act({ type: 'lock', v: val })}>${v.myLocked ? '🔒 Kilitli (açmak için dokun)' : '🔒 Kilitle'}</button>
     <small class="muted center">Kilitleyen: ${v.lockedCount}/${v.guesserCount}</small>
   </div>`;
 }
@@ -343,7 +349,7 @@ function ClueForm({ act }) {
 function Reveal({ v }) {
   return html`<div class="stack">
     ${v.mode === 'takim'
-      ? html`<div class="card center"><h3>${v.team.name}: +${v.res.teamPts}</h3>${v.res.lrPick && html`<p>Rakip “${v.res.lrPick === 'sol' ? 'solda' : 'sağda'}” dedi — ${v.res.lrOk ? 'bildi, +1!' : 'bilemedi.'}</p>`}</div>`
+      ? html`<div class="card center"><h3>${v.team.name}: +${v.res.teamPts}</h3>${v.res.lrPick && html`<p>Rakip “${v.res.lrPick === 'sol' ? 'solda' : 'sağda'}” dedi — ${v.res.teamPts === 4 ? 'tam isabette rakibe puan yok.' : v.res.lrOk ? 'bildi, +1!' : 'bilemedi.'}</p>`}</div>`
       : html`<div class="card center"><p>İpucu veren ${v.giver}: <b>+${v.res.giver}</b></p></div>`}
     <div class="card">${v.res.per.map((r) => html`<div class="kv"><span><i class="swatch" style=${`--c:${r.color}`}></i>${r.name}</span><small class="muted">${r.d} uzak</small><b>+${r.pts}</b></div>`)}</div>
   </div>`;
@@ -370,7 +376,7 @@ function PlayerScreen({ v, act }) {
       : html`<div class="card center"><h3>İpucu bekleniyor…</h3><p class="muted">${v.giver} düşünüyor</p></div><${Dial} scale=${v.scale} small />`)}
     ${ph === 'guess' && html`${v.clue && html`<div class="card center clue-box">💬 “${v.clue}”</div>`}
       ${v.canGuess ? html`<${NeedleControl} v=${v} act=${act} key=${v.turn} />`
-        : v.amGiver ? html`<${Banner}>Sadece izle 🤐 (hedef sende)<//><${Dial} scale=${v.scale} target=${v.secret} showTarget needles=${v.needles} small />`
+        : v.amGiver ? html`<${Banner}>Hedefi yalnız sen görüyorsun. Kesikli çizgi tahminlerin ortalaması.<//><${Dial} scale=${v.scale} target=${v.secret} showTarget needles=${v.needles} teamNeedle=${v.giverAvg} />`
         : html`<${Banner}>${v.team ? `${v.team.name} tahmin ediyor — dinle, sonra sağ/sol seçeceksin.` : 'İzle'}<//>
           ${v.teamAvg != null && html`<${Dial} scale=${v.scale} needles=${v.needles} teamNeedle=${v.teamAvg} small />`}`}`}
     ${ph === 'lr' && (v.canLR
@@ -378,9 +384,9 @@ function PlayerScreen({ v, act }) {
           <div class="card center"><h3>Hedef, ${v.team.name} iğnesinin (beyaz kesikli çizgi) neresinde?</h3><div class="row gap">
           <button class=${`btn grow big ${v.myLR === 'sol' ? 'accent' : 'ghost'}`} onClick=${() => act({ type: 'lr', side: 'sol' })}>⬅ Solunda</button>
           <button class=${`btn grow big ${v.myLR === 'sag' ? 'accent' : 'ghost'}`} onClick=${() => act({ type: 'lr', side: 'sag' })}>Sağında ➡</button></div></div>`
-      : html`<${Banner}>Rakip takım sağ/sol tahmini yapıyor…<//>${v.teamAvg != null && html`<${Dial} scale=${v.scale} needles=${v.needles} teamNeedle=${v.teamAvg} small />`}`)}
-    ${ph === 'reveal' && html`<div class="card center"><small class="muted">Bu tur</small><div class="big-txt">+${v.myPts ?? 0}</div></div>
-      <${Dial} scale=${v.scale} target=${v.target} showTarget needles=${v.needles} teamNeedle=${v.res.teamNeedle} small /><${Reveal} v=${v} /><${Scores} v=${v} />`}
+      : html`<${Banner}>Rakip takım sağ/sol tahmini yapıyor…<//><${Dial} scale=${v.scale} target=${v.secret} showTarget=${v.amGiver} needles=${v.needles} teamNeedle=${v.teamAvg} />`)}
+    ${ph === 'reveal' && html`${v.myPts != null && html`<div class="card center"><small class="muted">Bu tur · Kişisel puanın</small><div class="big-txt">+${v.myPts}</div></div>`}
+      <${Dial} scale=${v.scale} target=${v.target} showTarget needles=${v.needles} teamNeedle=${v.res.avg ?? v.res.teamNeedle} small /><${Reveal} v=${v} /><${Scores} v=${v} />`}
   </div>`;
 }
 
@@ -399,7 +405,7 @@ function TableScreen({ v, act }) {
     ${ph !== 'pick' && html`
       ${v.clue && html`<div class="card center clue-box big">💬 “${v.clue}”</div>`}
       ${ph === 'clue' && html`<div class="center"><h2>${v.clueMode === 'yazili' ? 'İpucu yazılıyor…' : 'İpucunu dinleyin! 👂'}</h2></div>`}
-      <${Dial} scale=${v.scale} target=${v.target} showTarget=${ph === 'reveal'} needles=${v.needles} teamNeedle=${ph === 'reveal' ? v.res.teamNeedle : v.teamAvg} curtain=${ph === 'reveal' ? 'open' : 'closed'} />`}
+      <${Dial} scale=${v.scale} target=${v.target} showTarget=${ph === 'reveal'} needles=${v.needles} teamNeedle=${ph === 'reveal' ? v.res.avg ?? v.res.teamNeedle : v.teamAvg} curtain=${ph === 'reveal' ? 'open' : 'closed'} />`}
     ${ph === 'guess' && html`${v.timer && html`<${Timer} t=${v.timer} />`}
       <div class="chips center">${v.needles.map((n) => html`<span class=${`chip static ${n.locked ? 'on' : ''}`}><i class="swatch" style=${`--c:${n.color}`}></i>${n.name}${n.locked ? ' 🔒' : ''}</span>`)}</div>
       <button class="btn xs ghost" onClick=${() => act({ type: 'skip' })}>Kilitleri bekleme</button>`}
