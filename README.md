@@ -33,7 +33,7 @@ Moderatörün odayı **bilgisayar/TV** olarak açması gerekir.
 
 **Takımlı oyunlar** (Tabu, Sessiz Sinema, Dalga Boyu): takımlar oyun başlamadan lobide kurulur (🎲 Rastgele dağıt ya da “her oyunda rastgele kur”); “Yeniden oyna” lobiye döner.
 
-**Tekrar önleme:** Odayı kuran cihaz daha önce çıkan kelime, mekân, kart ve soruları hatırlar; yeni oyunda önce hiç çıkmamışlar gelir, seçili havuz tükenince kartlar yeniden karıştırılır. Aynı tarayıcıda lobiden çıkıp dönsen veya sayfayı yenilesen de geçmiş korunur. İki kart varsa art arda tekrarı önlemek için sırayla gelirler.
+**Tekrar önleme** — Odayı kuran tarayıcı, gördüğünüz kartları lobiye döndüğünüzde ve sayfayı yenilediğinizde hatırlar. Seçili paketlerde bu oturumda henüz çıkmamış kartlar önce gelir. Havuz tükenince kartlar yeniden karışır. En az üç kart varsa bir önceki dizilim aynen tekrarlanmaz. İki kartta art arda tekrar olmaması için kartlar sırayla gelir. Tek İpucu ve Sahte Ressam aynı kelime geçmişini, Lafı Yapıştır ve Kapışma Arenası aynı soru geçmişini kullanır. Bomba Masası'nın şifre kelimeleri ve Sallama Derbisi'nin sürpriz olayları da kendi havuzlarından çekilir. Kalıcı depolama kullanılamazsa aynı sekmenin oturum kaydı denenir.
 
 **Moderatör oyuncu:** Oda bilgisayar/TV ile kurulduysa, oyuncu listesinde ☆'a basarak bir oyuncuyu moderatör yapabilirsin. O oyuncu kendi telefonundan oyunu seçer, ayarları değiştirir, başlatır ve “Masa” sekmesinden turları geçer.
 
@@ -163,3 +163,8 @@ js/settings.js   Firebase ayarı
 ```
 
 Yerelde denemek için: `python .claude/devserver.py 8080` → `http://localhost:8080`. Telefonlar aynı ağdaysa `http://BILGISAYAR-IP:8080` adresinden girilebilir.
+
+## Otomatik testler
+
+- Node.js 22 ile `node --test tests/cards.mjs` çalıştırarak deste sınırlarını, paket geçişlerini ve kayıtların yenileme sonrasında okunmasını sınayabilirsin.
+- Python ortamında `python -m pip install playwright` ve `python -m playwright install chromium` komutlarından sonra proje kökünde `python tests/ui.py` çalıştır. Test geçici bir yerel sunucu açar. Preact için unpkg.com bağlantısı gerekir. Oyunlar altı örnek oyuncuyla sonuç ekranına kadar ilerler. Gerçek bir çok oyunculu ağ bağlantısı kurulmaz.

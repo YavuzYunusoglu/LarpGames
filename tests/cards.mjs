@@ -40,7 +40,7 @@ test('her deste eksiksiz, her el benzersiz, sınırda art arda tekrar yok', () =
       for (let i=0; i<8*size; i+=size) {
         assert.equal(new Set(cards.slice(i,i+size)).size,size);
         if (i && size>1) assert.notEqual(cards[i],cards[i-1]);
-        if (i && size>2 && n===1) assert.notDeepEqual(cards.slice(i,i+size),cards.slice(i-size,i));
+        if (i && size>2) assert.notDeepEqual(cards.slice(i,i+size),cards.slice(i-size,i));
       }
     }
   }
@@ -114,4 +114,18 @@ test('yarım desteden başlayan oturumda her tam deste kendi içinde benzersizdi
       assert.notDeepEqual(sequence.slice(i-pool.length,i),deck);
     }
   }
+});
+
+test('değişen el boyu ilk kartı zorlasa da aynı sıra geri gelmez', async () => {
+  clearSeen();
+  const pool = ['a','b','c'];
+  const rand = Math.random;
+  try {
+    // Sabit karıştırmada ilk el A, sonraki el B C A olmak zorunda.
+    Math.random = () => 0.99;
+    assert.deepEqual(drawCards('test',pool), ['a']);
+    assert.deepEqual(drawCards('test',pool,3), ['b','c','a']);
+    const reload = await import('../js/content/fresh.js?forced');
+    assert.deepEqual(reload.drawCards('test',pool,2), ['c','b']);
+  } finally { Math.random = rand; }
 });

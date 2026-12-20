@@ -43,7 +43,9 @@ with sync_playwright() as pw:
         page.set_viewport_size({'width': 320, 'height': 640})
         cards = page.locator('.game-card')
         assert cards.count() == 17
-        fits('home')
+        for width in (1366, 920, 768, 611, 390, 360, 320):
+            page.set_viewport_size({'width': width, 'height': 640})
+            fits('home')
         for i in range(cards.count()):
             title = cards.nth(i).locator('b').inner_text()
             cards.nth(i).click()

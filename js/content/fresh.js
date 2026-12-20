@@ -102,7 +102,21 @@ export function drawCards(type, items, count = 1) {
     }
     const fresh = choices.filter(k => !Object.hasOwn(seen, k));
     const order = shuffle(fresh.length ? fresh : choices);
-    if (last !== undefined) order.length = 1;
+    // Bir el destenin sonundan yeni desteye taşarsa, elde olmayan tek
+    // kart önceki destenin ilk kartı olabilir. Bu durumda ikinci kartı
+    // mutlaka değiştir. Sonraki çekiliş sayfa yenilendikten sonra da olabilir.
+    const avoid = mem._avoid?.[type];
+    if (avoid !== undefined) {
+      delete mem._avoid[type];
+      if (order.length > 1 && order[0] === avoid) [order[0], order[1]] = [order[1], order[0]];
+    }
+    if (last !== undefined) {
+      order.length = 1;
+      if (first === order[0] && active.length > 2) {
+        const rest = active.filter(k => k !== first);
+        (mem._avoid ||= {})[type] = rest.reduce((a, b) => seen[a] > seen[b] ? a : b);
+      }
+    }
     for (const k of order) {
       mem._n = (mem._n || 0) + 1;
       Object.defineProperty(seen, k, { value: mem._n, writable: true, enumerable: true, configurable: true });
