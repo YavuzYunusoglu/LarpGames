@@ -30,6 +30,17 @@ const tierOf = (kind, diff) => {
   return diff <= t[0] ? 0 : diff <= t[1] ? 1 : diff <= t[2] ? 2 : 3;
 };
 
+// Telefondaki gösterge ve kaydedilen tahmin aynı sınırları kullanır.
+function guessValue(kind, film, value) {
+  switch (kind) {
+    case 'year': return Math.round(Math.max(film ? 1900 : 1970, Math.min(2030, value)));
+    case 'score':
+    case 'meta': return Math.round(Math.max(0, Math.min(100, value)));
+    case 'price': return Math.round(Math.max(0, Math.min(200, value)) * 100) / 100;
+    case 'imdb': return Math.round(Math.max(1, Math.min(10, value)) * 10) / 10;
+  }
+}
+
 function newRound(st) {
   st.round++;
   st.item = drawFrom(st);
@@ -123,10 +134,7 @@ const game = {
         if (st.phase !== 'guess' || !inGame) break;
         let val = +a.val;
         if (isNaN(val)) break;
-        if (st.kind === 'year') val = Math.round(Math.max(st.item.film ? 1900 : 1970, Math.min(2030, val)));
-        if (st.kind === 'score' || st.kind === 'meta') val = Math.round(Math.max(0, Math.min(100, val)));
-        if (st.kind === 'price') val = Math.round(Math.max(0, Math.min(200, val)) * 100) / 100;
-        if (st.kind === 'imdb') val = Math.round(Math.max(1, Math.min(10, val)) * 10) / 10;
+        val = guessValue(st.kind, st.item.film, val);
         const stake = a.stake === 'all' ? st.coins[me] : Math.min(st.coins[me], Math.max(0, +a.stake || 0));
         st.guesses[me] = { val, stake, all: a.stake === 'all' };
         if (st.players.every((p) => st.guesses[p])) settle(st);
@@ -222,7 +230,7 @@ function GuessInput({ v, act }) {
   const [val, setVal] = useState(def);
   const [stake, setStake] = useState(Math.min(250, v.coins));
   const fmt = fmtVal(v.kind, val);
-  const step = (d) => setVal((x) => Math.round((+x + d) * 100) / 100);
+  const step = (d) => setVal(x => guessValue(v.kind, v.game.film, x + d));
   return html`<div class="card stack">
     <div class="guess-val">${fmt}</div>
     ${v.kind === 'year' && html`<div class="row gap center">

@@ -287,11 +287,16 @@ function wedge(from, to, r = R) {
   return `M110,110 L${a[0]},${a[1]} A${r},${r} 0 0,1 ${b[0]},${b[1]} Z`;
 }
 
+// Anlık sürükleme ve önceki sürümdeki oda verileri için çizilen ibreleri kullan.
+function needleAverage(needles) {
+  return needles.length ? needles.reduce((sum, n) => sum + n.v, 0) / needles.length : null;
+}
+
 export function Dial({ scale, target, showTarget, needles = [], small, curtain, teamNeedle }) {
-  const tip = teamNeedle == null ? null : pos(teamNeedle, 105);
+  const tip = teamNeedle == null ? null : pos(teamNeedle, 104);
   const zone = target != null ? [[15, '#facc15'], [9, '#fb923c'], [4, '#ef4444']] : [];
   return html`<div class=${`dial ${small ? 'small' : ''}`}>
-    <svg viewBox="0 0 220 125">
+    <svg viewBox="0 0 220 125" aria-hidden="true">
       <path d=${wedge(0, 100)} fill="#2a1a1e" stroke="rgba(255,255,255,.15)" />
       ${showTarget && zone.map(([w, c]) => html`<path d=${wedge(target - w, target + w)} fill=${c} />`)}
       ${curtain && html`<path class=${`curtain ${curtain}`} d=${wedge(0, 100)} fill="#3a2a30" />`}
@@ -299,21 +304,25 @@ export function Dial({ scale, target, showTarget, needles = [], small, curtain, 
         <line x1="110" y1="110" x2=${pos(n.v, 98)[0]} y2=${pos(n.v, 98)[1]} stroke=${n.color} stroke-width=${n.locked ? 3.5 : 2.5} stroke-linecap="round" opacity=${n.faint ? 0.45 : n.locked ? 1 : 0.8} />
         <circle cx=${pos(n.v, 98)[0]} cy=${pos(n.v, 98)[1]} r="4" fill=${n.color} />
       </g>`)}
-      ${teamNeedle != null && html`<g class="average-needle" stroke-dasharray="5 3">
-        <line x1="110" y1="110" x2=${tip[0]} y2=${tip[1]} stroke="#160f16" stroke-width="4" />
-        <line x1="110" y1="110" x2=${tip[0]} y2=${tip[1]} stroke="white" stroke-width="2.2" />
+      ${teamNeedle != null && html`<g class="average-needle">
+        <line x1="110" y1="110" x2=${tip[0]} y2=${tip[1]} stroke="#160f16" stroke-width="4.5" />
+        <line x1="110" y1="110" x2=${tip[0]} y2=${tip[1]} stroke="white" stroke-width="2.5" stroke-dasharray="5 3" />
+        <path transform=${`translate(${tip[0]} ${tip[1]})`} d="M0,-4 L4,0 0,4 -4,0Z" fill="white" stroke="#160f16" stroke-width="1.4" />
       </g>`}
       <circle cx="110" cy="110" r="7" fill="#fff" />
     </svg>
+    ${scale && html`<div class="dial-ends"><span>⬅ ${scale.a}</span><span>${scale.b} ➡</span></div>`}
     ${teamNeedle != null && html`<small class="dial-average">Ortalama tahmin · ${teamNeedle.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} / 100</small>`}
     ${showTarget && target != null && html`<small class="dial-target">Hedef · ${target} / 100</small>`}
-    ${scale && html`<div class="dial-ends"><span>⬅ ${scale.a}</span><span>${scale.b} ➡</span></div>`}
   </div>`;
 }
 
 function NeedleControl({ v, act }) {
   const [val, setVal] = useState(v.myNeedle);
   const last = useRef(0);
+  const team = v.mode === 'takim';
+  const others = team ? v.needles.filter(n => n.id !== v.me).map(n => ({ ...n, locked:false, faint:true })) : [];
+  const needles = [...others, { v:val, color:v.myColor, locked:v.myLocked }];
   const send = (x) => {
     setVal(x);
     const now = Date.now();
@@ -329,7 +338,7 @@ function NeedleControl({ v, act }) {
     return () => clearTimeout(t);
   }, [val, v.myLocked]);
   return html`<div class="stack">
-    <${Dial} scale=${v.scale} needles=${[...(v.mode === 'takim' ? v.needles.filter((n) => n.id !== v.me).map((n) => ({ ...n, locked: false, faint: true })) : []), { v: val, color: v.myColor, locked: v.myLocked }]} teamNeedle=${v.teamAvg} />
+    <${Dial} scale=${v.scale} needles=${needles} teamNeedle=${team ? needleAverage(needles) : null} />
     ${v.mode === 'takim' && html`<small class="muted center">Beyaz kesikli çizgi = takımın ortalama tahmini (puan buna göre)</small>`}
     <label class="center" for="wave-range">Tahminin · ${val} / 100</label>
     <input id="wave-range" aria-label="Tahmin ibresi" type="range" min="0" max="100" value=${val} disabled=${v.myLocked} onInput=${(e) => send(+e.target.value)} class="needle-range" style=${`accent-color:${v.myColor}`} />
@@ -364,7 +373,7 @@ function PlayerScreen({ v, act }) {
   const ph = v.phase;
   if (ph === 'end') return html`<div class="stack"><${Scores} v=${v} /><${Podium} list=${v.ranking} /></div>`;
   return html`<div class="stack">
-    <div class="row between"><span class="tag">Tur ${v.turn}/${v.turns}</span>${v.team && html`<span class="tag" style=${`background:${v.team.color}`}>Sıra: ${v.team.name}</span>`}${v.timer && html`<${Timer} t=${v.timer} />`}</div>
+    <div class="row between gap-s wrap"><span class="tag">Tur ${v.turn}/${v.turns}</span>${v.team && html`<span class="tag" style=${`background:${v.team.color}`}>Sıra: ${v.team.name}</span>`}${v.timer && html`<${Timer} t=${v.timer} />`}</div>
     ${ph === 'pick' && (v.amGiver
       ? html`<${Banner}>📡 İpucu Veren sensin! Bir skala seç.<//>${v.cards.map((c, i) => html`<button class="scale-card" onClick=${() => act({ type: 'pick', i })}><span>⬅ ${c.a}</span><b>↔</b><span>${c.b} ➡</span></button>`)}`
       : html`<div class="card center"><h3>${v.giver} kart seçiyor…</h3></div>`)}
@@ -376,7 +385,7 @@ function PlayerScreen({ v, act }) {
       : html`<div class="card center"><h3>İpucu bekleniyor…</h3><p class="muted">${v.giver} düşünüyor</p></div><${Dial} scale=${v.scale} small />`)}
     ${ph === 'guess' && html`${v.clue && html`<div class="card center clue-box">💬 “${v.clue}”</div>`}
       ${v.canGuess ? html`<${NeedleControl} v=${v} act=${act} key=${v.turn} />`
-        : v.amGiver ? html`<${Banner}>Hedefi yalnız sen görüyorsun. Kesikli çizgi tahminlerin ortalaması.<//><${Dial} scale=${v.scale} target=${v.secret} showTarget needles=${v.needles} teamNeedle=${v.giverAvg} />`
+        : v.amGiver ? html`<${Banner}>Hedefi yalnız sen görüyorsun. Beyaz kesikli çizgi tahminlerin ortalamasını gösterir.<//><${Dial} scale=${v.scale} target=${v.secret} showTarget needles=${v.needles} teamNeedle=${v.giverAvg ?? v.teamAvg ?? needleAverage(v.needles)} />`
         : html`<${Banner}>${v.team ? `${v.team.name} tahmin ediyor — dinle, sonra sağ/sol seçeceksin.` : 'İzle'}<//>
           ${v.teamAvg != null && html`<${Dial} scale=${v.scale} needles=${v.needles} teamNeedle=${v.teamAvg} small />`}`}`}
     ${ph === 'lr' && (v.canLR
@@ -400,16 +409,16 @@ function TableScreen({ v, act }) {
       <${Podium} list=${v.ranking} /><button class="btn primary block" onClick=${() => act({ type: v.mode === 'takim' ? '__lobby' : 'again' })}>${v.mode === 'takim' ? 'Yeniden oyna (takımları düzenle)' : 'Yeniden oyna'}</button></div>`;
   }
   return html`<div class="stack tv">
-    <div class="row between"><span class="tag">Tur ${v.turn}/${v.turns}</span><span class="tag" style=${`background:${v.giverColor}`}>📡 İpucu Veren: ${v.giver}</span></div>
+    <div class="row between gap-s wrap"><span class="tag">Tur ${v.turn}/${v.turns}</span><span class="tag" style=${`background:${v.giverColor}`}>📡 İpucu Veren: ${v.giver}</span></div>
     ${ph === 'pick' && html`<div class="card center question big"><div class="qtext">${v.giver} kart seçiyor…</div></div>`}
     ${ph !== 'pick' && html`
       ${v.clue && html`<div class="card center clue-box big">💬 “${v.clue}”</div>`}
       ${ph === 'clue' && html`<div class="center"><h2>${v.clueMode === 'yazili' ? 'İpucu yazılıyor…' : 'İpucunu dinleyin! 👂'}</h2></div>`}
-      <${Dial} scale=${v.scale} target=${v.target} showTarget=${ph === 'reveal'} needles=${v.needles} teamNeedle=${ph === 'reveal' ? v.res.avg ?? v.res.teamNeedle : v.teamAvg} curtain=${ph === 'reveal' ? 'open' : 'closed'} />`}
+      <${Dial} scale=${v.scale} target=${v.target} showTarget=${ph === 'reveal'} needles=${v.needles} teamNeedle=${v.res?.avg ?? v.res?.teamNeedle ?? v.teamAvg ?? needleAverage(v.needles)} curtain=${ph === 'reveal' ? 'open' : 'closed'} />`}
     ${ph === 'guess' && html`${v.timer && html`<${Timer} t=${v.timer} />`}
       <div class="chips center">${v.needles.map((n) => html`<span class=${`chip static ${n.locked ? 'on' : ''}`}><i class="swatch" style=${`--c:${n.color}`}></i>${n.name}${n.locked ? ' 🔒' : ''}</span>`)}</div>
       <button class="btn xs ghost" onClick=${() => act({ type: 'skip' })}>Kilitleri bekleme</button>`}
-    ${v.teamAvg != null && (ph === 'guess' || ph === 'lr') && html`<div class="center muted">⚪ Beyaz kesikli çizgi: ${v.team.name}’ın ortalama tahmini — takım puanı buna göre</div>`}
+    ${v.teamAvg != null && (ph === 'guess' || ph === 'lr') && html`<div class="center muted">Takım puanını beyaz kesikli çizgiyle gösterilen ortalama belirler.</div>`}
     ${ph === 'lr' && html`<${Banner}>${v.rivalsNames.join(', ')}: hedef takım iğnesinin solunda mı sağında mı? (${v.lrCount}/${v.rivalsNames.length})<//>`}
     ${ph === 'reveal' && html`<${Reveal} v=${v} /><${Scores} v=${v} />
       <button class="btn primary big block" onClick=${() => act({ type: 'next' })}>${v.turn >= v.turns ? 'Sonuçlar 🏁' : 'Sonraki tur →'}</button>`}

@@ -19,11 +19,18 @@
 .tv-opt { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; font-size: clamp(1.1rem, 2vw, 1.6rem); font-weight: 700; display: flex; gap: 12px; align-items: center; }
 .tv-opt span { background: var(--gc); color: #1a1300; border-radius: 10px; min-width: 36px; height: 36px; display: grid; place-items: center; font-size: 1rem; }
 
-.reveal-card { text-align: center; border-radius: 22px; padding: 30px 20px; border: 2px solid var(--line); background: var(--panel); animation: pop .35s ease-out; }
+.reveal-card { overflow-wrap: anywhere; text-align: center; border-radius: 22px; padding: 30px 20px; border: 2px solid var(--line); background: var(--panel); animation: pop .35s ease-out; }
 @keyframes pop { from { transform: scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
 .reveal-card.kind-truth { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--panel)); }
 .reveal-card.kind-lie { border-color: #ff7eb6; }
 .rv-text { font-size: clamp(1.8rem, 4.5vw, 3.6rem); font-weight: 800; margin: 8px 0; }
+/* Kim Yazdı? Uzun cevaplar ve isimler açılışta da tahtaya sığmalı. */
+.who-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px,100%),1fr)); gap: 10px; }
+.who-item { overflow-wrap: anywhere; min-width: 0; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); }
+.who-item.cur { border-color: var(--gc); background: color-mix(in srgb, var(--gc) 10%, var(--panel)); }
+.wi-text { font-weight: 700; }
+.wi-author { margin-top: 6px; color: var(--muted); }
+.who-item.open .wi-author { color: var(--gc); }
 .rv-voters { color: var(--muted); font-size: 1.1rem; }
 .rv-verdict { font-size: 1.4rem; font-weight: 700; margin-top: 12px; }
 
@@ -203,9 +210,10 @@ input[type=range] { padding: 0; accent-color: var(--gc); height: 36px; }
 
 /* ---- v4: yeni oyunlar ---- */
 .kv .win { color: var(--good); font-weight: 700; }
-.team-scores { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.team-scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .team-score { background: color-mix(in srgb, var(--tc) 18%, var(--panel)); border: 2px solid var(--tc); border-radius: 16px; padding: 12px; text-align: center; display: flex; flex-direction: column; }
 .team-score b { font-size: 2.4rem; line-height: 1; }
+.team-score { overflow-wrap: anywhere; }
 .team-score small { color: var(--muted); }
 /* sessiz sinema */
 .mime-hint .mime-cat { font-size: 1.4rem; font-weight: 800; }
@@ -242,6 +250,8 @@ input[type=range] { padding: 0; accent-color: var(--gc); height: 36px; }
 .tv .dial:not(.small) { max-width: 560px; }
 .dial.small { max-width: min(240px, 64vw); }
 .dial-target { color: #ff9786; }
+.dial-average { margin: 8px auto 0; width: fit-content; padding: 4px 10px; color: #fff; background: #160f16; border: 1px solid #ffffff40; border-radius: 12px; }
+.dial-average::before { content: ""; display: inline-block; width: 20px; margin-right: 6px; border-top: 2px dashed currentColor; vertical-align: middle; }
 .dial-average, .dial-target { display: block; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
 .dial-ends span, .scale-card span { min-width: 0; overflow-wrap: anywhere; }
 .dial-ends span:last-child, .scale-card span:last-child { text-align: right; }
@@ -256,7 +266,7 @@ input[type=range] { padding: 0; accent-color: var(--gc); height: 36px; }
 .scale-card:active { border-color: var(--gc); }
 .clue-box { font-size: 1.5rem; font-weight: 800; }
 .clue-box.big { font-size: clamp(1.8rem, 4vw, 3.2rem); }
-.needle-range { height: 44px; }
+input.needle-range { height: 44px; }
 /* kurt adam */
 .role-editor { display: flex; flex-direction: column; gap: 8px; }
 .role-sum { padding: 8px 10px; border-radius: 10px; font-size: .9rem; display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; }
@@ -323,7 +333,7 @@ input[type=range] { padding: 0; accent-color: var(--gc); height: 36px; }
 .pad.lit { outline:3px solid white; }
 .herd-group .hg-text { text-align:left; font-weight:800; font-size:1.3rem; }
 .drawpad .row { flex-wrap:wrap; gap:8px; }
-.guess-val + .row { flex-wrap:wrap; }
+.guess-val + .row, input[type=range] + .row { flex-wrap:wrap; }
 .mini-x { min-width:30px; min-height:32px; }
 @media(max-width:540px) {
   .role-row { gap:4px; }

@@ -1,4 +1,5 @@
 import { html, render } from '../js/lib.js';
+import { Room } from '../js/core/room.js';
 import { GAMES } from '../js/games/index.js';
 import { SettingsForm, Rules } from '../js/ui.js';
 
@@ -70,8 +71,14 @@ function playThrough(g, st, inspect) {
       sequence('skip','skip','skip','next');
     },
     who() {
-      for (const p of ids) send('answer', {text:'Deneme'+p}, p);
+      for (const p of ids) send('answer', {text:'A'.repeat(98)+p}, p);
       for (const p of ids) send('skip');
+      // Sıranın neresine düşerse düşsün uzun isimli yazarı da aç.
+      for (let i=1; i<ids.length; i++) {
+        st.rvAt = 0;
+        g.tick(st);
+        if (st.round === 1) inspect();
+      }
       sequence('skip','next');
     },
     stock() {
@@ -103,7 +110,6 @@ function playThrough(g, st, inspect) {
   const finish = {spy:'over', agents:'result', bomb:'boom'}[g.id] || 'end';
   for (let i=0; i<100 && st.phase !== finish; i++) steps[g.id]();
   if (st.phase !== finish) throw Error(g.id+' '+st.phase+' aşamasında takıldı');
-  return [...seen];
 }
 
 export function check() {
@@ -119,11 +125,13 @@ export function check() {
     const act = () => {};
     function show(label, content) {
       render(null,root);
-      render(html`<div class="screen" style=${'--gc:'+g.color}>${content}</div>`, root);
+      const host = label.endsWith(' table');
+      const layout = host ? html`<div class="host-grid"><main>${content}</main><aside /></div>` : content;
+      render(html`<div class=${host ? 'screen wide' : 'screen'} style=${'--gc:'+g.color}>${layout}</div>`, root);
       views++;
       if (!root.innerText.trim() && !root.querySelector('canvas')) errors.push(id+' empty '+label);
       if (root.scrollWidth > innerWidth+1) {
-        const wide = [...root.querySelectorAll('*')].filter(e=>e.getBoundingClientRect().right > innerWidth+1);
+        const wide = [...root.querySelectorAll('*')].filter(e=>e.getBoundingClientRect().right > innerWidth+1 || e.scrollWidth > e.clientWidth+1);
         errors.push(id+' '+label+' '+root.scrollWidth+' '+wide.slice(-2).map(e=>e.className+' '+e.textContent.slice(0,20)));
       }
     }
@@ -154,11 +162,14 @@ export async function waveTest(mode) {
   const players = ['Ada','Ege','Can','Naz','Ece','İlayda'].map((name,i)=>({id:'p'+i,name}));
   const st = game.setup(players,{...game.defaults,mode});
   const root = document.querySelector('#app');
+  let current;
   function show(me) {
-    const v = {...game.playerView(st,me), me};
-    const act = a => game.act(st,me,a);
-    render(null,root);
-    render(html`<div class="screen" style="--gc:#22d3ee"><${game.PlayerScreen} v=${v} act=${act} /></div>`,root);
+    const screen = me ? game.PlayerScreen : game.TableScreen;
+    const v = me ? {...game.playerView(st,me), me} : game.tableView(st);
+    const act = a => game.act(st,me || 'host',a);
+    if (current !== me) render(null,root);
+    current = me;
+    render(html`<div class="screen" style="--gc:#22d3ee"><${screen} v=${v} act=${act} /></div>`,root);
   }
   const giver = st.giver;
   show(giver);
@@ -172,6 +183,28 @@ export async function waveTest(mode) {
     check(game.playerView(st,p).secret == null,'target leaked');
   }
   check(game.tableView(st).target == null, 'table leak');
+  // Aynı DOM'a canlı güncelleme. Çakışan ibreler ve iki uç dahil.
+  function checkDial(expected, secret) {
+    const avg = root.querySelector('.average-needle');
+    const marker = avg?.querySelector('path')?.getBoundingClientRect();
+    const dial = root.querySelector('.dial svg').getBoundingClientRect();
+    check(marker?.width > 0 && marker.left >= dial.left && marker.right <= dial.right && marker.top >= dial.top,'marker');
+    const value = expected.toLocaleString('tr-TR',{maximumFractionDigits:1});
+    check(root.querySelector('.dial-average').textContent.includes(value+' / 100'),'average '+value);
+    check(!!root.querySelector('.dial-target') === secret,'target visibility');
+    check(root.scrollWidth <= innerWidth+1,'overflow');
+  }
+  for (const x of [0,100,50]) {
+    for (const p of ids) game.act(st,p,{type:'needle',v:x});
+    show(giver);
+    checkDial(x,true);
+  }
+  game.act(st,ids[0],{type:'needle',v:17});
+  const mixed = (17+50*(ids.length-1))/ids.length;
+  show(giver);
+  checkDial(mixed,true);
+  show(null);
+  checkDial(mixed,false);
   for (const p of ids) {
     show(p);
     const input = root.querySelector('input[type=range]');
@@ -181,6 +214,7 @@ export async function waveTest(mode) {
     }
     // Preact güncellemesi sonrası kilitle.
     await new Promise(resolve => requestAnimationFrame(resolve));
+    if (mode === 'takim') checkDial(p === ids[0] ? 55 : 60,false);
     root.querySelector('button.big').click();
     check(st.needles[p] === 60,'lock');
     if (p !== ids.at(-1)) {
@@ -204,6 +238,10 @@ export async function waveTest(mode) {
   check(st.res.giver === 4, 'score');
   check(root.querySelector('.dial-average').textContent.includes('60 / 100'), 'reveal average');
   check(!root.innerText.includes('bilemedi'), 'bullseye');
+  game.act(st,'host',{type:'next'});
+  show(st.giver);
+  check(!root.querySelector('.average-needle,.dial-target') && root.querySelectorAll('.scale-card').length===2,'new turn');
+  check(!game.playerView(st,st.players.find(p=>p!==st.giver)).cards,'cards leaked');
 }
 
 // Recreate the game state each time, including after a full page reload.
@@ -226,9 +264,15 @@ export function deals() {
     }
   };
   const cards = {};
-  for (const g of GAMES.filter(g=>take[g.id])) {
-    const state = g.setup(players,structuredClone(g.defaults));
-    cards[g.id] = take[g.id](state);
-  }
+  const room = new Room({players:players.map(p=>({...p,connected:true})), settings:{_v:2}});
+  try {
+    for (const g of GAMES) {
+      room.selectGame(g.id);
+      const error = room.start();
+      if (error) throw Error(g.id+' '+error);
+      if (take[g.id]) cards[g.id] = take[g.id](room.game.state);
+      room.endGame();
+    }
+  } finally { room.close(false); }
   return cards;
 }

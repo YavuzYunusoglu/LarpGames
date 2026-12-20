@@ -7,6 +7,12 @@ from playwright.sync_api import sync_playwright
 
 
 class Quiet(SimpleHTTPRequestHandler):
+    def copyfile(self, source, outputfile):
+        try:
+            super().copyfile(source, outputfile)
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # sayfa yenilenirken yarıda bırakılan resimler
+
     def log_message(self, *args):
         pass
 
@@ -33,11 +39,13 @@ with sync_playwright() as pw:
         page.reload()
         deals = page.evaluate("async () => (await import('./tests/views.js')).deals()")
         for game, cards in deals.items():
+            # Tek İpucu / Sahte Ressam ve iki kapışma oyunu ortak havuz kullanır.
+            deck = {'fake': 'clue', 'clash': 'quip'}.get(game, game)
             for card in cards:
-                assert card and card not in seen.setdefault(game, set()), (game, card)
-                seen[game].add(card)
-    print('Reload OK', len(seen), 'games')
-    assert len(seen) == 16
+                assert card and card not in seen.setdefault(deck, set()), (game, card)
+                seen[deck].add(card)
+    print('Reload OK', len(deals), 'games in', len(seen), 'pools')
+    assert len(deals) == 16 and len(seen) == 14
     for width in (320, 390, 768, 1366):
         page.set_viewport_size({'width': width, 'height': 810})
         result = page.evaluate("async () => (await import('./tests/views.js')).check()")
@@ -45,7 +53,7 @@ with sync_playwright() as pw:
         errors.extend(result['errors'])
         if result['completed'] != 17:
             errors.append(f"{width} px, tamamlanan oyun {result['completed']}/17")
-    page.set_viewport_size({'width': 360, 'height': 760})
+    page.set_viewport_size({'width': 320, 'height': 640})
     for mode in ('coop', 'takim'):
         page.goto(url+'?test='+mode)
         page.wait_for_selector('.game-card')
