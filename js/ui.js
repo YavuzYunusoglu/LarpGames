@@ -2,6 +2,8 @@
 import { html, useState, useEffect, useLayoutEffect, useRef } from './lib.js';
 import { clock, fmtTime, loadScript, vibrate } from './core/util.js';
 import { packsFor } from './content/index.js';
+import { faceOf, FACES, HUES } from './core/avatar.js';
+import { sound } from './core/sound.js';
 
 // Tek çizgi kalınlığına sahip, yazı boyutuna uyumlu arayüz simgeleri.
 const paths = {
@@ -31,6 +33,20 @@ const paths = {
 
 export function Icon({ name, size = 20 }) {
   return html`<svg class="ico" aria-hidden="true" width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d=${paths[name]} /></svg>`;
+}
+
+// Oyuncunun simgesi; adı zaten yanında yazdığı için ekran okuyucuya söylenmez
+export function Face({ id, name, av, big }) {
+  const f = av || faceOf(id, name);
+  return f ? html`<i class=${`face ${big ? 'big' : ''}`} aria-hidden="true" style=${`--fc:${f.c}`}>${f.e}</i>` : null;
+}
+export function AvatarPicker({ value, onChange }) {
+  const [open, setOpen] = useState(false);
+  return html`<div class="avatar-pick">
+    <button type="button" class="btn ghost" aria-expanded=${open} onClick=${() => setOpen(!open)}><${Face} av=${value} big /> Simgeni ve rengini seç</button>
+    ${open && html`<div class="face-grid" role="group" aria-label="Simge">${FACES.map((e) => html`<button type="button" aria-pressed=${value.e === e} class=${value.e === e ? 'on' : ''} onClick=${() => onChange({ ...value, e })}>${e}</button>`)}</div>
+      <div class="hue-grid" role="group" aria-label="Renk">${HUES.map((c, i) => html`<button type="button" aria-label=${`Renk ${i + 1}`} aria-pressed=${value.c === c} class=${value.c === c ? 'on' : ''} style=${`background:${c}`} onClick=${() => onChange({ ...value, c })}></button>`)}</div>`}
+  </div>`;
 }
 
 export function TopBar({ title, back = '#/', right, onBack }) {
@@ -70,9 +86,20 @@ export function timeLeft(t) {
   if (!t) return 0;
   return t.running ? t.deadline - clock.now() : t.remaining;
 }
+// Son 10 saniyede tık sesi: her telefon birden ötmesin diye yalnız sayfa izin verince (sıra sende / ortak ekran)
+export const cues = { tick: false, last: '' };
+function tickSound(t) {
+  const s = Math.ceil(timeLeft(t) / 1000);
+  if (!cues.tick || !t.running || s > 10 || s < 0) return;
+  const k = t.deadline + ':' + s;
+  if (cues.last === k) return;
+  cues.last = k;
+  sound(s === 0 ? 'time' : 'tick');
+}
 export function Timer({ t, big, label }) {
   useTick(250);
   if (!t) return null;
+  tickSound(t);
   const left = timeLeft(t);
   const warn = left < 60000;
   const crit = left < 15000;
@@ -120,7 +147,7 @@ export function PlayerGrid({ players, onPick, disabled = () => false, selected, 
           setTapped({ id: p.id, was: selected });
           onPick(p.id);
         }}>
-        <span class="pname">${cur === p.id ? '✓ ' : ''}${p.name}</span>
+        <span class="pname"><${Face} id=${p.id} name=${p.name} />${cur === p.id ? '✓ ' : ''}${p.name}</span>
         ${note && note(p.id) && html`<span class="pnote">${note(p.id)}</span>`}
       </button>`)}
   </div>`;
@@ -133,7 +160,7 @@ export function Scoreboard({ scores, title = 'Puan durumu' }) {
     <h3>${title}</h3>
     <div class="scores">
       ${scores.map((s, i) => html`<div class=${`score-row ${s.score === max && max > 0 ? 'lead' : ''}`}>
-        <span class="rank">${i + 1}</span><span class="sname">${s.name}</span><b>${s.score}</b>
+        <span class="rank">${i + 1}</span><${Face} name=${s.name} /><span class="sname">${s.name}</span><b>${s.score}</b>
       </div>`)}
     </div>
   </div>`;
@@ -156,23 +183,23 @@ export function Modal({ onClose, children, title }) {
   </dialog>`;
 }
 
-export function QR({ text, size = 240 }) {
+export function QR({ text, size = 240, level = 'M', label = 'Odaya katılım için QR kodu' }) {
   const ref = useRef();
   const [err, setErr] = useState(null);
   useEffect(() => {
     let dead = false;
-    loadScript('https://unpkg.com/qrcode-generator@1.4.4/qrcode.js')
+    loadScript('vendor/qrcode.js')
       .then(() => {
         if (dead || !ref.current) return;
-        const q = window.qrcode(0, 'M');
+        const q = window.qrcode(0, level);
         q.addData(text);
         q.make();
         ref.current.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
       })
-      .catch(() => setErr('QR yüklenemedi (internet yok?)'));
+      .catch(() => !dead && setErr('QR yüklenemedi (internet yok?)'));
     return () => (dead = true);
   }, [text]);
-  return html`<div class="qr" role="img" aria-label="Odaya katılım için QR kodu" style=${`width:${size}px;height:${size}px`}>${err ? html`<small>${err}</small>` : html`<div ref=${ref} class="qr-svg"></div>`}</div>`;
+  return html`<div class="qr" role="img" aria-label=${label} style=${`width:${size}px;height:${size}px`}>${err ? html`<small>${err}</small>` : html`<div ref=${ref} class="qr-svg"></div>`}</div>`;
 }
 
 const STATUS_TEXT = {
@@ -181,7 +208,9 @@ const STATUS_TEXT = {
   reconnecting: ['Bağlanıyor…', 'wait'],
   offline: ['Koptu, deneniyor…', 'bad'],
   nohost: ['Moderatör yok', 'bad'],
+  noserver: ['Sunucu yanıt vermiyor', 'bad'],
   error: ['Hata', 'bad'],
+  taken: ['Oda başka cihazda', 'bad'],
 };
 export function NetStatus({ status, detail }) {
   const [t, c] = STATUS_TEXT[status] || [status, 'wait'];
@@ -230,7 +259,7 @@ export function PackPicker({ type, value, onChange, disabled }) {
   </div>`;
 }
 
-export function Rules({ game }) {
+export function Rules({ game, demo }) {
   return html`<div class="rules">
     <div class="rules-cover">
       <img src=${`img/${game.id}.webp`} alt="" />
@@ -238,6 +267,7 @@ export function Rules({ game }) {
         <small>${game.screen ? 'Ortak bilgisayar veya TV gerekir.' : game.noLocal ? 'Her oyuncunun ayrı telefonu olmalı.' : 'Tek telefonla veya ayrı telefonlarla oynanır.'}</small></div>
     </div>
     <p class="tagline">${game.tagline}</p>
+    ${demo}
     ${game.rules.map((r) => (typeof r === 'string' ? html`<p>${r}</p>` : html`<div><h3>${r[0]}</h3><p>${r[1]}</p></div>`))}
   </div>`;
 }

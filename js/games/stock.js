@@ -1,8 +1,8 @@
 // TAHMİN BORSASI — Ekrandaki oyunun/filmin çıkış yılını, fiyatını, Steam/Metacritic ya da IMDb puanını tahmin et; emin olduğun kadar yatır.
-import { html, useState, useEffect } from '../lib.js';
+import { html, useState, useEffect, useRef } from '../lib.js';
 import { pick } from '../core/util.js';
 import { Timer, Banner } from '../ui.js';
-import { isAdmin, timerFor, expired, poolFrom, drawFrom, names, DoneList, LookUp } from './common.js';
+import { isAdmin, timerFor, expired, poolFrom, drawFrom, names, DoneList, LookUp, champion, useAutoSubmit } from './common.js';
 import { stockImage } from '../content/stock.js';
 
 const KINDS = {
@@ -52,15 +52,16 @@ function newRound(st) {
 function settle(st) {
   const actual = st.item[st.kind];
   const rows = [];
-  let best = Infinity;
-  for (const [p, g] of Object.entries(st.guesses)) best = Math.min(best, Math.abs(g.val - actual));
+  // iki fark da aynı yuvarlamayla hesaplanmalı, yoksa en yakın tahmin bulunamaz
+  const off = (g) => Math.round(Math.abs(g.val - actual) * 100) / 100;
+  const best = Math.min(Infinity, ...Object.values(st.guesses).map(off));
   for (const p of st.players) {
     const g = st.guesses[p];
     if (!g) {
       rows.push({ id: p, name: st.names[p], val: null, diff: null, tier: null, stake: 0, gain: 0 });
       continue;
     }
-    const diff = Math.round(Math.abs(g.val - actual) * 100) / 100;
+    const diff = off(g);
     const tier = tierOf(st.kind, diff);
     let gain = g.stake * TIER[tier].mult;
     if (diff === best) gain += 100;
@@ -98,6 +99,7 @@ const game = {
     { key: 'guessTime', type: 'select', label: 'Tahmin süresi', options: [[0, 'Sınırsız'], [30, '30 sn'], [45, '45 sn'], [60, '60 sn']] },
     { key: 'startCoins', type: 'select', label: 'Başlangıç jetonu', options: [[500, '500'], [1000, '1000'], [2000, '2000']] },
   ],
+  localOff: ['guessTime'],
   defaults: { packs: ['populer', 'indie', 'kum', 'parti', 'f-efsane', 'f-gise'], kind: 'mix', rounds: 8, guessTime: 45, startCoins: 1000 },
   validate(s) {
     const pool = poolFrom('stock', s.packs).filter(fitsKind(s.kind));
@@ -217,12 +219,19 @@ function GameCard({ v, big }) {
   </div>`;
 }
 
+// girilebilecek en küçük/en büyük değer (oyun kurallarıyla aynı)
+const LIMIT = { year: [1970, 2030], score: [0, 100], meta: [0, 100], imdb: [1, 10], price: [0, 200] };
 function GuessInput({ v, act }) {
   const def = v.kind === 'year' ? (v.game.film ? 2005 : 2015) : v.kind === 'score' ? 80 : v.kind === 'meta' ? 75 : v.kind === 'imdb' ? 7 : 19.99;
-  const [val, setVal] = useState(def);
-  const [stake, setStake] = useState(Math.min(250, v.coins));
+  const [val, setRaw] = useState(def);
+  const touched = useRef(false);
+  const setVal = (x) => { touched.current = true; setRaw(x); };
+  const [stake, setStake] = useState(v.coins >= 250 ? 250 : v.coins >= 100 ? 100 : 'all');
+  // süre biterken dokunulmuş tahmin kaybolmasın (hiç dokunulmadıysa yatırım yapılmaz)
+  useAutoSubmit(v.timer, () => touched.current && act({ type: 'guess', val, stake }));
   const fmt = fmtVal(v.kind, val);
-  const step = (d) => setVal((x) => Math.round((+x + d) * 100) / 100);
+  const [lo, hi] = v.kind === 'year' && v.game.film ? [1900, 2030] : LIMIT[v.kind];
+  const step = (d) => setVal(Math.max(lo, Math.min(hi, Math.round((+val + d) * 100) / 100)));
   return html`<div class="card stack">
     <div class="guess-val">${fmt}</div>
     ${v.kind === 'year' && html`<div class="row gap center">
@@ -232,7 +241,8 @@ function GuessInput({ v, act }) {
       <div class="row gap center"><button class="btn" onClick=${() => step(-1)}>−1</button><button class="btn" onClick=${() => step(1)}>+1</button></div>`}
     ${v.kind === 'imdb' && html`<input type="range" aria-label="Tahminin" aria-valuetext=${fmt} min="1" max="10" step="0.1" value=${val} onInput=${(e) => setVal(+e.target.value)} />
       <div class="row gap center"><button class="btn" onClick=${() => step(-0.5)}>−0,5</button><button class="btn" onClick=${() => step(-0.1)}>−0,1</button><button class="btn" onClick=${() => step(0.1)}>+0,1</button><button class="btn" onClick=${() => step(0.5)}>+0,5</button></div>`}
-    ${v.kind === 'price' && html`<input type="range" aria-label="Tahminin" aria-valuetext=${fmt} min="0" max="70" step="0.5" value=${val} onInput=${(e) => setVal(+e.target.value)} />
+    ${v.kind === 'price' && html`<input type="range" aria-label="Tahminin" aria-valuetext=${fmt} min="0" max=${Math.max(70, val)} step="0.5" value=${val} onInput=${(e) => setVal(+e.target.value)} />
+      <div class="row gap center"><button class="btn" onClick=${() => step(-5)}>−5</button><button class="btn" onClick=${() => step(-1)}>−1</button><button class="btn" onClick=${() => step(1)}>+1</button><button class="btn" onClick=${() => step(5)}>+5</button></div>
       <div class="row gap center wrap">${[0, 4.99, 9.99, 14.99, 19.99, 29.99, 39.99, 59.99, 69.99].map((p) => html`<button class=${`chip ${val == p ? 'on' : ''}`} onClick=${() => setVal(p)}>${p ? '$' + p : 'Ücretsiz'}</button>`)}</div>`}
     <label>Ne kadar eminsin? (Jetonun: ${v.coins})</label>
     <div class="seg">
@@ -271,7 +281,7 @@ function Wallet({ v, title = '💼 Portföyler' }) {
 function TableScreen({ v, act, local }) {
   const ph = v.phase;
   if (ph === 'end') {
-    return html`<div class="stack tv"><div class="result townwin"><div class="result-emoji">💰</div><h2>${v.wallet[0].name} borsanın kurdu!</h2><p>🪙 ${v.wallet[0].score} jeton</p></div>
+    return html`<div class="stack tv"><div class="result townwin"><div class="result-emoji">💰</div><h2>${champion(v.wallet, (n) => `${n} borsanın kurdu!`)}</h2><p>🪙 ${v.wallet[0].score} jeton</p></div>
       <${Wallet} v=${v} title="Final portföyler" /><button class="btn primary block" onClick=${() => act({ type: 'again' })}>Yeniden oyna</button></div>`;
   }
   return html`<div class="stack tv">

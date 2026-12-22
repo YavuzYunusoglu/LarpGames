@@ -27,7 +27,7 @@ html { scroll-padding-block: 84px 30px; }
 body {
   background: radial-gradient(ellipse 950px 420px at 50% 0%, #351a19 0%, transparent 80%), var(--bg);
   color: var(--text);
-  font: 16px/1.5 Rubik, system-ui, sans-serif;
+  font: 1rem/1.5 Rubik, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 body:has(.home) { background:var(--bg); }
@@ -50,7 +50,7 @@ h2 .ico, h3 .ico, .private-head .ico { vertical-align:-.18em; color:var(--accent
 p { margin:6px 0; }
 code, pre { background:#100e13; border-radius:6px; padding:2px 6px; font-size:.88em; }
 pre { padding:12px; white-space:pre-wrap; overflow-wrap:anywhere; }
-.boot { display:grid; place-items:center; height:100vh; }
+.boot { display:grid; place-items:center; align-content:center; gap:16px; height:100vh; padding:0 20px; text-align:center; }
 .boot img { width:min(70vw, 270px); height:auto; animation:pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity:.72; } }
 @keyframes spin { to { transform:rotate(360deg); } }
@@ -145,7 +145,7 @@ button.plain { background:none; border:0; color:inherit; font:inherit; padding:0
 .hero::before, .hero::after { content:""; z-index:-1; position:absolute; inset:0; pointer-events:none; }
 .hero::before { background:linear-gradient(90deg,#180c10 0%, #16090bde 16%, #110809aa 29%, transparent 50%),radial-gradient(ellipse at bottom left,#a4301c66,transparent 55%); }
 .hero::after { border:1px solid #ff9d6d36; border-radius:inherit; z-index:1; }
-.night { position:absolute; right:0; top:0; width:83%; height:100%; object-fit:cover; object-position:56% 46%; z-index:-2; }
+.hero .night { position:absolute; right:0; top:0; width:83%; height:100%; object-fit:cover; object-position:56% 46%; z-index:-2; }
 .sparks { position:absolute; inset:0; z-index:-1; pointer-events:none; }
 .sparks i { position:absolute; width:3px; height:6px; border-radius:80%; background:#ffad43; box-shadow:0 0 8px 1px #ff420e; animation:flicker 6s linear infinite; }
 .sparks i:nth-child(even) { height:3px; width:2px; }
@@ -202,7 +202,7 @@ button.plain { background:none; border:0; color:inherit; font:inherit; padding:0
 @media (max-width:1130px) {
   .games { grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
   .actions .btn { padding-inline:14px; }
-  .night { width:89%; object-position:51% 50%; }
+  .hero .night { width:89%; object-position:51% 50%; }
 }
 @media (max-width:920px) {
   .home-width { width:94%; }
@@ -212,7 +212,7 @@ button.plain { background:none; border:0; color:inherit; font:inherit; padding:0
   .filters button { padding-inline:10px; }
   .game-search { width:180px; }
   .hero { min-height:315px; }
-  .night { width:100%; object-position:30% 50%; }
+  .hero .night { width:100%; object-position:30% 50%; }
   .hero::before { background:linear-gradient(90deg,#100709 0%, #140a0cce 31%,transparent 58%),linear-gradient(0deg,#100709a8,transparent 45%); }
   .actions .btn { font-size:.9rem; min-height:47px; }
   .games { grid-template-columns:repeat(3,minmax(0,1fr)); }
@@ -234,7 +234,7 @@ button.plain { background:none; border:0; color:inherit; font:inherit; padding:0
   .hero h1 { font-size:3.1rem; }
   .hero-copy { width:100%; padding:30px 4%; }
   .hero p { max-width:45%; font-size:.9rem; }
-  .night { object-position:36% center; }
+  .hero .night { object-position:36% center; }
   .games { grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
   .game-card { min-height:170px; aspect-ratio:1; }
   .game-copy { padding:13px 12px; gap:5px; }
@@ -247,7 +247,7 @@ button.plain { background:none; border:0; color:inherit; font:inherit; padding:0
   .mast .home-width { gap:8px; }
   .mast nav span, .nav-settings span { display:none; }
   .hero { min-height:0; border-radius:18px; margin-top:16px; }
-  .night { height:70%; width:100%; object-position:45% 45%; }
+  .hero .night { height:70%; width:100%; object-position:45% 45%; }
   .hero::before { background:linear-gradient(0deg,#170d0f 0% 30%,transparent 62%),linear-gradient(90deg,#190b0ee6,#170a0b99 40%,transparent 68%); }
   .hero-copy { padding:clamp(88px,23vw,144px) 16px 16px; }
   .hero h1 { font-size:clamp(2rem,8.8vw,3rem); margin:0 0 12px 5px; }

@@ -2,12 +2,13 @@
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { shuffle, pick, lockTouch } from '../core/util.js';
 import { Timer, Banner, useMotion } from '../ui.js';
-import { isAdmin, timerFor, expired, poolFrom, names, AnswerForm, LookUp, DoneList } from './common.js';
+import { isAdmin, timerFor, expired, poolFrom, names, AnswerForm, LookUp, DoneList, useAutoSubmit } from './common.js';
 import { drawCards } from '../content/fresh.js';
 
 const W = 1000, H = 750;
 export const COLORS = ['#111111', '#e5484d', '#f97316', '#f5c518', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899', '#8b5a2b', '#ffffff'];
 const SIZES = [5, 12, 28];
+const WRITE_TIME = 60;
 const AUTO_MS = { draw: 6500, text: 3500 };
 
 const typeOf = (s) => (s === 0 ? 'write' : s % 2 === 1 ? 'draw' : 'guess');
@@ -32,7 +33,7 @@ function startGame(st) {
 function beginStep(st) {
   st.subs = {};
   st.phase = typeOf(st.step);
-  const sec = st.phase === 'draw' ? st.s.drawTime : st.phase === 'guess' ? st.s.guessTime : 60;
+  const sec = st.phase === 'draw' ? st.s.drawTime : st.phase === 'guess' ? st.s.guessTime : st.s.writeTime;
   st.timer = timerFor(sec);
   fillGone(st);
 }
@@ -117,14 +118,15 @@ const game = {
     { key: 'guessTime', type: 'select', label: 'Tahmin süresi', options: [[0, 'Sınırsız'], [30, '30 sn'], [45, '45 sn']] },
     { key: 'auto', type: 'toggle', label: 'Gösteri kendiliğinden ilerlesin' },
   ],
+  localOff: ['drawTime', 'guessTime', 'writeTime', 'auto'],
   defaults: { start: 'own', packs: ['komik', 'kelime', 'deyim', 'oyun'], length: 'all', drawTime: 90, guessTime: 45, auto: true },
   validate(s) {
     return s.start === 'random' && poolFrom('draw', s.packs).length < 3 ? 'Rastgele başlangıç için en az bir cümle paketi seç.' : null;
   },
   setup(players, s, ctx) {
-    const st = { players: shuffle(players.map((p) => p.id)), names: names(players), s: { ...s }, pool: poolFrom('draw', s.packs), games: 1 };
+    const st = { players: shuffle(players.map((p) => p.id)), names: names(players), s: { writeTime: WRITE_TIME, ...s }, pool: poolFrom('draw', s.packs), games: 1 };
     if (ctx && ctx.mode === 'local') {
-      st.s.drawTime = st.s.guessTime = 0;
+      st.s.drawTime = st.s.guessTime = st.s.writeTime = 0; // telefon elden ele dolaşırken süre işlemez
       st.s.auto = false; // tek telefonda gösteri elle ilerler
     }
     startGame(st);
@@ -164,6 +166,7 @@ const game = {
         const item = st.chains[st.rp.c].items[st.rp.i];
         if (!item || item.by === me || !item.by) break;
         const k = `${st.rp.c}-${st.rp.i}`;
+        if (a.k !== undefined && a.k !== k) break; // gösteri ilerledi: dokunuş önceki kareye aitti
         st.likes[k] = st.likes[k] || {};
         st.likes[k][me] = !st.likes[k][me];
         break;
@@ -171,7 +174,9 @@ const game = {
       case 'again':
         if (isAdmin(actor) && st.phase === 'end') {
           st.games++;
-          st.players = shuffle(st.players);
+          // odadan çıkanlar yeni zincire alınmaz
+          st.players = shuffle(st.players.filter((p) => !(st.gone || {})[p]));
+          st.gone = {};
           startGame(st);
         }
         break;
@@ -279,6 +284,24 @@ export function paint(ctx, strokes, upto = Infinity) {
   }
 }
 
+// Tuvali ekrandaki boyutuna uydurur; telefon çevrilince ya da pencere değişince yeniden çizer
+export function fitCanvas(cv, draw) {
+  let last = 0;
+  const fit = () => {
+    const w = cv.getBoundingClientRect().width;
+    if (!w || Math.abs(w - last) < 1) return;
+    last = w;
+    cv.width = Math.max(300, Math.round(w * (window.devicePixelRatio || 1)));
+    cv.height = Math.round((cv.width * H) / W);
+    draw();
+  };
+  fit();
+  if (typeof ResizeObserver === 'undefined') return () => {};
+  const ro = new ResizeObserver(fit);
+  ro.observe(cv);
+  return () => ro.disconnect();
+}
+
 export function StrokeView({ strokes, animate }) {
   const motion = useMotion();
   const ref = useRef();
@@ -286,27 +309,30 @@ export function StrokeView({ strokes, animate }) {
   useEffect(() => {
     const cv = ref.current;
     if (!cv) return;
-    const r = cv.getBoundingClientRect();
-    cv.width = Math.max(300, r.width * (window.devicePixelRatio || 1));
-    cv.height = (cv.width * H) / W;
     const ctx = cv.getContext('2d');
-    if (!animate || !motion) return paint(ctx, strokes || []);
+    let shown = animate && motion ? 0 : Infinity;
+    const unfit = fitCanvas(cv, () => paint(ctx, strokes || [], shown));
+    if (shown) {
+      paint(ctx, strokes || []);
+      return unfit;
+    }
     const total = (strokes || []).reduce((a, s) => a + Math.max(1, s.p.length / 2), 0);
     const dur = 2600;
     const t0 = performance.now();
     let raf;
     const frame = (t) => {
       const k = Math.min(1, (t - t0) / dur);
-      paint(ctx, strokes || [], Math.ceil(total * k));
+      shown = k < 1 ? Math.ceil(total * k) : Infinity;
+      paint(ctx, strokes || [], shown);
       if (k < 1) raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    return () => { cancelAnimationFrame(raf); unfit(); };
   }, [sig, animate, motion]);
   return html`<canvas class="drawing" aria-label="Oyuncu çizimi" ref=${ref}></canvas>`;
 }
 
-function DrawPad({ onSubmit }) {
+function DrawPad({ onSubmit, timer }) {
   const ref = useRef();
   const strokes = useRef([]);
   const cur = useRef(null);
@@ -320,13 +346,13 @@ function DrawPad({ onSubmit }) {
   };
   useEffect(() => {
     const cv = ref.current;
-    const r = cv.getBoundingClientRect();
-    cv.width = r.width * (window.devicePixelRatio || 1);
-    cv.height = (cv.width * H) / W;
-    redraw();
+    const unfit = fitCanvas(cv, redraw);
     // tuval: iPhone'da çizerken yakınlaşma/kayma olmasın (çizim pointer olaylarıyla çalışır, etkilenmez)
-    return lockTouch(cv);
+    const unlock = lockTouch(cv);
+    return () => { unfit(); unlock(); };
   }, []);
+  // süre biterken yarım çizim de gönderilsin
+  useAutoSubmit(timer, () => strokes.current.length && onSubmit(strokes.current));
   const pt = (e) => {
     const r = ref.current.getBoundingClientRect();
     return [Math.round(((e.clientX - r.left) / r.width) * W), Math.round(((e.clientY - r.top) / r.height) * H)];
@@ -368,7 +394,7 @@ function PlayerScreen({ v, act }) {
   const send = (val) => act({ type: 'submit', v: val });
   if (ph === 'end') {
     return html`<div class="stack"><div class="result townwin"><div class="result-emoji">🎬</div><h2>Gösteri bitti!</h2></div>
-      ${v.tally.top.length > 0 && html`<div class="card"><h3>❤ En beğenilenler</h3><div class="top-likes">${v.tally.top.map((t) => html`<div class="top-like">${t.t === 'draw' ? html`<${StrokeView} strokes=${t.v} />` : html`<div class="bubble">${t.v}</div>`}<small>${t.by} · ❤ ${t.n}</small></div>`)}</div></div>`}
+      ${v.tally.top.length > 0 && html`<div class="card"><h3>❤ En beğenilenler</h3><div class="top-likes">${v.tally.top.map((t) => html`<div class="top-like">${t.t === 'draw' ? html`<${StrokeView} strokes=${t.v} />` : html`<div class="bubble">${[t.v]}</div>`}<small>${t.by} · ❤ ${t.n}</small></div>`)}</div></div>`}
       ${v.tally.per.length > 0 && html`<div class="card"><h3>❤ En çok beğeni alanlar</h3>${v.tally.per.map((p) => html`<div class="kv"><span>${p.name}</span><b>❤ ${p.score}</b></div>`)}</div>`}</div>`;
   }
   if (ph === 'replay') {
@@ -377,7 +403,7 @@ function PlayerScreen({ v, act }) {
       <div class="row between"><span class="tag">${v.rpPos}</span></div>
       ${it && html`<div class="card"><div class="chain-by">${it.by ? (it.t === 'draw' ? `🖍️ ${it.by} çizdi` : it.first ? `✍️ ${it.by} yazdı` : `🤔 ${it.by} tahmin etti`) : '🎲 Başlangıç'}</div>
         ${it.t === 'draw' ? (it.v.length ? html`<${StrokeView} strokes=${it.v} animate key=${v.rpKey} />` : html`<p class="muted">(boş çizim)</p>`) : html`<div class="bubble">${it.v || '(boş)'}</div>`}</div>`}
-      ${v.canLike && html`<button class=${`btn block big ${v.liked ? 'accent' : 'ghost'}`} key=${v.rpKey} onClick=${() => act({ type: 'like' })}>${v.liked ? '❤ Beğendin' : '♡ Bunu beğen'}</button>`}</div>`;
+      ${v.canLike && html`<button class=${`btn block big ${v.liked ? 'accent' : 'ghost'}`} key=${v.rpKey} onClick=${() => act({ type: 'like', k: v.rpKey })}>${v.liked ? '❤ Beğendin' : '♡ Bunu beğen'}</button>`}</div>`;
   }
   return html`<div class="stack">
     <div class="row between"><span class="tag">Adım ${v.step + 1}/${v.steps}</span>${v.timer && html`<${Timer} t=${v.timer} />`}</div>
@@ -385,13 +411,13 @@ function PlayerScreen({ v, act }) {
       ? html`<div class="card center"><div class="result-emoji">✅</div><h3>Gönderildi</h3><p class="muted">Diğerleri bekleniyor (${v.doneCount}/${v.total})</p>
           <button class="btn xs ghost" onClick=${() => act({ type: 'undo' })}>Geri al, düzelt</button></div>`
       : html`
-        ${ph === 'write' && html`<${AnswerForm} key=${v.key} label="Çizilecek bir cümle yaz" max=${70} placeholder="ör. Ay'da halay çeken penguenler" initial=${''} onSubmit=${send} />
+        ${ph === 'write' && html`<${AnswerForm} key=${v.key} label="Çizilecek bir cümle yaz" max=${70} timer=${v.timer} placeholder="ör. Ay'da halay çeken penguenler" initial=${''} onSubmit=${send} />
           ${v.suggest && html`<button class="btn ghost block" onClick=${() => send(v.suggest)}>💡 Fikrim yok, öneriyi kullan: “${v.suggest}”</button>`}`}
         ${ph === 'draw' && html`<div class="card center prompt-card"><small class="muted">Bunu çiz:</small><div class="qtext">${v.prev && v.prev.v ? v.prev.v : '(boş kaldı — ne istersen çiz!)'}</div></div>
-          <${DrawPad} key=${v.key} onSubmit=${send} />`}
+          <${DrawPad} key=${v.key} timer=${v.timer} onSubmit=${send} />`}
         ${ph === 'guess' && html`<div class="card"><small class="muted">Bu çizim ne olabilir?</small>
             ${v.prev && v.prev.v && v.prev.v.length ? html`<${StrokeView} strokes=${v.prev.v} />` : html`<p class="muted">(Çizim boş kaldı — bir şey uydur!)</p>`}</div>
-          <${AnswerForm} key=${v.key} label="Tahminin" max=${70} placeholder="Bence bu…" onSubmit=${send} />`}`}
+          <${AnswerForm} key=${v.key} label="Tahminin" max=${70} timer=${v.timer} placeholder="Bence bu…" onSubmit=${send} />`}`}
   </div>`;
 }
 
@@ -424,7 +450,7 @@ function TableScreen({ v, act }) {
   return html`<div class="stack tv">
     <div class="result townwin"><div class="result-emoji">🎬</div><h2>Gösteri bitti!</h2></div>
     ${v.tally.top.length > 0 && html`<div class="card"><h3>❤ En beğenilenler</h3><div class="top-likes">
-      ${v.tally.top.map((t) => html`<div class="top-like">${t.t === 'draw' ? html`<${StrokeView} strokes=${t.v} />` : html`<div class="bubble">${t.v}</div>`}<small>${t.by} · ❤ ${t.n}</small></div>`)}</div></div>`}
+      ${v.tally.top.map((t) => html`<div class="top-like">${t.t === 'draw' ? html`<${StrokeView} strokes=${t.v} />` : html`<div class="bubble">${[t.v]}</div>`}<small>${t.by} · ❤ ${t.n}</small></div>`)}</div></div>`}
     <button class="btn primary big block" onClick=${() => act({ type: 'again' })}>Yeni zincir</button>
   </div>`;
 }

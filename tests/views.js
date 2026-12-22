@@ -17,6 +17,7 @@ export function check() {
       render(null,root);
       render(html`<div class="screen" style=${'--gc:'+g.color}>${content}</div>`, root);
       views++;
+      if (window.onView) window.onView(root, id+' '+label);
       if (!root.innerText.trim() && !root.querySelector('canvas')) errors.push(id+' empty '+label);
       if (root.scrollWidth > innerWidth+1) {
         const wide = [...root.querySelectorAll('*')].filter(e=>e.getBoundingClientRect().right > innerWidth+1);
@@ -39,11 +40,29 @@ export function check() {
         spy:['start','finalVote'],wolf:['start'],agents:['start','autoAssign'],tabu:['go'],mime:['go'],
         fake:['start'],clue:['forceReview','confirmReview'],herd:['skip','confirm'],fib:['skip','skip'],
         draw:['skip','skip'],who:['skip'],stock:['skip'],quip:['skip'],clash:['skip'],derby:['start'],bomb:['start'],
-        wave:['pick','clue','skip']
+        wave:['pick','clue','skip'],city:['go','skip','next'],head:['go','ok','stop','next'],truth:['skip','next']
       };
       if (id === 'quip' || id === 'clash') {
         for (const m of st.matches) for (const p of m.players)
           g.act(st, p, {type:'answer', match:m.id, text:'Deneme '+p});
+        inspect();
+      }
+      if (id === 'truth') {
+        for (const {id:p} of players.slice(0,3)) g.act(st,p,{type:'write',texts:['Asansörde üç saat mahsur kaldım '+p,'Hiç uçağa binmedim','Çocukken bir reklam filminde oynadım ama kimseye söylemedim']});
+        g.act(st,'host',{type:'skip'});
+        inspect();
+        g.act(st,players.find(p=>p.id!==st.order[st.idx]).id,{type:'vote',i:1,idx:st.idx});
+      }
+      if (id === 'city') {
+        g.act(st,'host',{type:'go'});
+        inspect();
+        for (const {id:p} of players) g.act(st,p,{type:'fill',round:st.round,ans:Object.fromEntries(st.cats.map((c,i)=>[i,st.letter+(i%2?p:'ortak uzun bir cevap')]))});
+        g.act(st,'host',{type:'skip'});
+        inspect();
+        g.act(st,'p0',{type:'object',pid:'p1',cat:0});
+        g.act(st,'host',{type:'judge',pid:'p2'});
+        inspect();
+        while (st.phase === 'review') g.act(st,'host',{type:'next'});
         inspect();
       }
       for (const type of steps[id] || []) {

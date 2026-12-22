@@ -21,6 +21,9 @@ Herkes kendi telefonundan oynar. Moderatör bilgisayar/TV ise her şey ekranda d
 | 🖍️ **Çizgi Zinciri** | Yaz → çiz → tahmin et → çiz… Sonunda zincir animasyonla oynatılır, beğeniler toplanır. | 3–12 | ✅ |
 | 💬 **Lafı Yapıştır** | İkili eşleşmeler aynı soruya cevap yazar, cevaplar isimsiz karşılaştırılır, diğerleri oylar. Eşleşmeler her tur değişir; finalde herkes aynı soruya (Son Söz). | 4–12 | ❌ |
 | 🥊 **Kapışma Arenası** | Eleme turnuvası: bire bir laf düellosu, kaybeden elenip seyirci olarak oy verir, sonunda tek şampiyon. | 3–12 | ❌ |
+| 🤔 **Alnımda Ne Var?** | Kelimeyi bir tek tahminci bilmez. **Alnımda:** kelime yalnız alındaki telefonda (başını eğ: bildim, kaldır: pas). **Telefonlarda:** alna koymak yok, kelime tahminci dışındaki herkesin telefonunda. Tek tek ya da iki takım. | 2–20 | ✅ (alnımda türü) |
+| 🏙️ **İsim Şehir Hayvan** | Harf çıkar, kategoriler doldurulur; “Bitirdim!” diyen diğerlerine 12 saniye bırakır. Cevaplara itiraz edilir, son söz moderatörde. 29 hazır kategori, kendi kategorilerin de eklenir. | 2–12 | ✅ (kâğıda yazarak) |
+| 🤞 **İki Doğru Bir Yalan** | Herkes kendisi hakkında iki doğru, bir yalan yazar; diğerleri yalanı bulur. | 3–12 | ✅ |
 | 📡 **Dalga Boyu** | İki uçlu skala, gizli hedef, tek ipucu; herkes iğnesini telefondan ayarlar, iğneler canlı oynar. Kooperatif ya da iki takım. | 3–12 | ❌ |
 
 ### 📺 Ekran oyunları
@@ -42,6 +45,18 @@ Moderatörün odayı **bilgisayar/TV** olarak açması gerekir.
 **İçerik:** 392 Tabu kartı, 14 kategoride ~220 mekân, 15 pakette ~1285 kelime, 36 operasyon senaryosu, 113 tuhaf-ama-gerçek bilgi, 120 “Kim Yazdı?” sorusu, 138 laf sorusu, 96 sürü sorusu, 100 skala, 690 sessiz sinema kelimesi, 120 çizim cümlesi, 96 Steam oyunu (yıl, fiyat ve Metacritic Steam'den; inceleme oranları yaklaşık), 153 film (IMDb puanları yaklaşık). Çoğu oyunda “Dijital oyunlar” paketi var. Hepsi için kendi setlerini site içinden ekleyebilirsin.
 
 **Sallama Derbisi notu:** Telefon hareket sensörü yalnızca HTTPS'te çalışır (GitHub Pages HTTPS'tir). iPhone'da "Hazırım"a basınca hareket izni sorulur. Sensör yoksa oyun otomatik olarak dokunma moduna geçer.
+
+---
+
+## Oda özellikleri
+
+- **🎲 Ne oynasak?** Kişi sayısı, süre ve ekran durumuna göre üç oyun önerir; rastgele de seçer.
+- **30 saniyelik anlatım:** Bir oyun bu cihazda ilk kez başlatılırken örnekli kısa anlatım çıkar; herkes “Anladım, atla” deyince oyun başlar. Lobideki “Oda tercihleri”nden her zaman / kapalı seçilebilir.
+- **🏆 Akşam skoru:** Biten her oyun ortak puana çevrilir (sıralamada 5-3-2-1, takım ve rol oyunlarında kazanan 3, kaybeden 1, birlikte kazanılanlarda 2). Tablo resim olarak paylaşılabilir.
+- **📲 Odayı devretme:** Moderatör odayı başka oyuncunun telefonuna taşıyabilir. Moderatörün cihazı kapanırsa 15 saniye sonra yedeği tutan oyuncuda “Odayı bu telefona taşı” düğmesi çıkar. Yedek şifrelidir ve anahtarı başka telefonlardadır; kimse tek başına açıp gizli rollere bakamaz. Moderatör dışında en az 2 bağlı oyuncu ve HTTPS gerekir.
+- **👨‍👩‍👧 Aile modu:** Alkol, kumar, şiddet ve yetişkin içerikli kartları desteden çıkarır (kendi setlerine de uygulanır). Kurallar `js/content/family.js` içindedir.
+- **Set paylaşma:** Kendi setin link ya da QR ile gider. Set linkin içindedir, hiçbir sunucuya yüklenmez.
+- **Oyuncu simgesi ve rengi**, sıra/süre/sonuç için **ses ve titreşim**, **yazı boyutu, renk körü işaretleri, yüksek kontrast, yakınlaştırma** ve **İngilizce arayüz** Ayarlar sayfasındadır. Kelime ve sorular Türkçe kalır.
 
 ---
 
@@ -134,6 +149,10 @@ export default {
   setup(players, settings, ctx) { return state },       // players: [{id, name}]
   act(state, actor, action, ctx) { /* state'i değiştir */ }, // actor: oyuncu id'si ya da 'host'
   tick(state, now) { return changed },                  // isteğe bağlı: süre kontrolü (500 ms'de bir)
+  removePlayer(state, pid, ctx) { /* oyun sürerken çıkan oyuncu: beklenen adımları yeniden değerlendir */ },
+  warn(state) { return null },                          // isteğe bağlı: moderatöre uyarı (ör. takımda tahminci kalmadı)
+  localOff: ['writeTime'],                              // isteğe bağlı: tek telefonda işlemeyecek süre ayarları
+  waits(state) { return [pid] },                        // isteğe bağlı: sıra sesi kimde çalsın (yoksa pending'e bakılır; gizli adımı buraya yazma)
   pending(state) { return [{ pid, label?, note?, anon? }] }, // tek telefon modunda sıradaki gizli adımlar
 
   playerView(state, pid, ctx) { /* sadece o oyuncunun görmesi gerekenler */ },
@@ -143,7 +162,8 @@ export default {
 };
 ```
 
-2. `js/games/index.js` içindeki `GAMES` dizisine ekle. Lobi, ayarlar, ağ senkronizasyonu, yeniden bağlanma ve tek telefon modu otomatik çalışır.
+2. `js/games/index.js` içindeki `GAMES` dizisine ekle. `js/content/demo.js` dosyasına 4 adımlık anlatımını ve ortalama süresini, `js/core/evening.js` dosyasına (puanı `state.scores` içinde değilse ya da bitişi `phase: 'end'` değilse) akşam skoruna nasıl yazılacağını, `img/` ve `img/s/` klasörlerine kapak görselini koy.
+   Oyuncuların yazdığı metni ve kartları şablonda dizi içinde ver (`${[metin]}`): böylece İngilizce arayüzde yanlışlıkla çevrilmez. Lobi, ayarlar, ağ senkronizasyonu, yeniden bağlanma ve tek telefon modu otomatik çalışır.
 
 **Önemli kural:** Oyunun durumu sadece moderatör cihazında tutulur. Her oyuncuya yalnızca `playerView` gönderilir. Gizli bilgiyi `tableView`'a ya da başka oyuncunun görünümüne koyma.
 
@@ -154,12 +174,24 @@ export default {
 ```
 index.html, css/style.css, sw.js (çevrimdışı), manifest.webmanifest, config.js
 js/app.js        ekranlar: ana sayfa, oda kurma, lobi, oyuncu, tek telefon
-js/core/         room.js (moderatör/oyun motoru), client.js (oyuncu), util.js
+js/extras.js     anlatım, oyun önerici, akşam skoru, bağlantı yardımı, oda devri ekranları
+js/i18n.js       çeviri katmanı, js/en.js İngilizce sözlük
+js/core/         room.js (moderatör/oyun motoru), client.js (oyuncu), evening.js (akşam skoru), codec.js (sıkıştırma/şifreleme), avatar.js, sound.js, prefs.js, util.js
 js/net/          p2p.js (PeerJS), fb.js (Firebase), index.js
+vendor/          Preact + htm 3.1.1, PeerJS 1.5.4, qrcode-generator 1.4.4 (site dış CDN'e bağlı kalmasın)
+img/s/           oyun görsellerinin küçük hâli (lobi ve set listesi)
 js/games/        spy.js, clue.js, agents.js, index.js (kayıt)
 js/content/      hazır mekânlar, kelimeler, senaryolar + kullanıcı setleri
 js/packs.js      set editörü
 js/settings.js   Firebase ayarı
 ```
+
+Yeni bir dosya eklersen `sw.js` içindeki `CORE` listesine, `js/` altındaysa `index.html`'deki `modulepreload` satırlarına da yaz. Oyun durumunun biçimini değiştirirsen `js/core/room.js` içindeki `STATE_V` sayısını artır.
+
+Arayüz metni eklersen İngilizcesini `js/en.js` dosyasına yaz; eksikleri `node --expose-internals tests/strings.cjs` listeler. Çevrilmeyen metin Türkçe görünür.
+
+Testler: `node --test tests/cards.mjs tests/rules.mjs` ve `python tests/ui.py` (Playwright gerekir).
+
+Kendi PeerJS sunucun varsa `config.js` içindeki `PEER_SERVER` alanına yaz.
 
 Yerelde denemek için: `python .claude/devserver.py 8080` → `http://localhost:8080`. Telefonlar aynı ağdaysa `http://BILGISAYAR-IP:8080` adresinden girilebilir.

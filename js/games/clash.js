@@ -1,24 +1,39 @@
 // KAPIŞMA ARENASI — Eleme turnuvası: iki oyuncu aynı absürt soruya en komik cevabı yazar, oda oylar,
 // kaybeden elenir (ama seyirci olarak oy vermeye devam eder). Sonunda tek şampiyon kalır.
-import { html } from '../lib.js';
-import { shuffle } from '../core/util.js';
+import { html, useState } from '../lib.js';
+import { shuffle, pick } from '../core/util.js';
 import { drawCards } from '../content/fresh.js';
 import { Timer, Banner } from '../ui.js';
-import { isAdmin, timerFor, expired, poolFrom, names, zeros, ranked, Podium } from './common.js';
-import { Versus } from './quip.js';
+import { isAdmin, timerFor, expired, poolFrom, names, zeros, ranked, Podium, useAutoSubmit } from './common.js';
+import { Versus, hideAuthors, authorOf } from './quip.js';
 
 const SHOW_MS = 6500;
 
+// tek yarışmacı kaldıysa (ya da hiç kalmadıysa) turnuva biter
+function crown(st) {
+  st.champion = st.alive[0] || null;
+  if (st.champion) st.scores[st.champion] += 500;
+  st.phase = 'end';
+  st.timer = null;
+}
 function newStage(st) {
+  if (st.alive.length < 2) return crown(st);
   st.stage++;
   const alive = st.alive;
   st.matches = [];
   st.bye = null;
   const list = [...alive];
-  if (list.length % 2 === 1) st.bye = list.pop(); // tek kalan bu turu boş geçer
+  if (list.length % 2 === 1) {
+    // tek kalan bu turu boş geçer; hep aynı kişiye denk gelmesin
+    st.byes ||= {};
+    const least = Math.min(...list.map((p) => st.byes[p] || 0));
+    st.bye = pick(list.filter((p) => (st.byes[p] || 0) === least));
+    st.byes[st.bye] = least + 1;
+    list.splice(list.indexOf(st.bye), 1);
+  }
   const prompts = drawCards(st.ctype, st.pool, list.length / 2);
   for (let i = 0; i < list.length; i += 2) {
-    st.matches.push({ id: `s${st.stage}m${i / 2}`, prompt: prompts[i / 2], players: [list[i], list[i + 1]], answers: {}, at: {}, votes: {}, side: Math.random() < 0.5 });
+    st.matches.push(hideAuthors({ id: `s${st.stage}m${i / 2}`, prompt: prompts[i / 2], players: [list[i], list[i + 1]], answers: {}, at: {}, votes: {}, side: Math.random() < 0.5 }));
   }
   st.idx = 0;
   st.phase = 'write';
@@ -32,7 +47,9 @@ const allWritten = (st) => st.matches.every((m) => m.players.every((p) => m.answ
 function startVote(st) {
   st.phase = 'vote';
   st.timer = timerFor(st.s.voteTime);
-  if (!voters(st, cur(st)).length) settle(st);
+  const m = cur(st);
+  // kimse cevap yazmadıysa boş oylama açma
+  if (!m.players.some((p) => m.answers[p]) || !voters(st, m).length) settle(st);
 }
 function settle(st) {
   const m = cur(st);
@@ -42,7 +59,14 @@ function settle(st) {
   const ca = m.answers[a] ? count[a] || 0 : -1;
   const cb = m.answers[b] ? count[b] || 0 : -1;
   let winner, how;
-  if (ca !== cb) {
+  const here = m.players.filter((p) => st.players.includes(p));
+  if (here.length === 1) {
+    winner = here[0];
+    how = 'Rakip oyundan ayrıldı';
+  } else if (ca < 0 && cb < 0) {
+    winner = pick(m.players);
+    how = 'İkisi de cevap yazmadı — kura çekildi';
+  } else if (ca !== cb) {
     winner = ca > cb ? a : b;
     how = ca < 0 || cb < 0 ? 'Rakip cevap yazmadı' : 'Oylarla';
   } else {
@@ -71,11 +95,8 @@ function advance(st) {
   }
   st.alive = [...st.matches.map((m) => m.winner), ...(st.bye ? [st.bye] : [])];
   st.alive = shuffle(st.alive).filter((p) => st.players.includes(p));
-  if (st.alive.length <= 1) {
-    st.champion = st.alive[0] || null;
-    if (st.champion) st.scores[st.champion] += 500;
-    st.phase = 'end';
-  } else st.phase = 'bracket';
+  if (st.alive.length <= 1) crown(st);
+  else st.phase = 'bracket';
 }
 
 const game = {
@@ -129,8 +150,9 @@ const game = {
       case 'vote': {
         if (st.phase !== 'vote' || !inGame) break;
         const m = cur(st);
-        if (!voters(st, m).includes(me) || !m.players.includes(a.target) || !m.answers[a.target]) break;
-        m.votes[me] = a.target;
+        const target = authorOf(m, a.target);
+        if (!voters(st, m).includes(me) || !target || !m.answers[target]) break;
+        m.votes[me] = target;
         if (voters(st, m).every((p) => m.votes[p])) settle(st);
         break;
       }
@@ -145,11 +167,16 @@ const game = {
         break;
       case 'again':
         if (isAdmin(actor) && st.phase === 'end') {
-          Object.assign(st, { scores: Object.fromEntries(st.players.map((p) => [p, 0])), alive: shuffle(st.players), stage: 0, history: [], champion: null });
+          Object.assign(st, { scores: Object.fromEntries(st.players.map((p) => [p, 0])), alive: shuffle(st.players), stage: 0, history: [], champion: null, byes: {} });
           newStage(st);
         }
         break;
     }
+  },
+  waits(st) {
+    const m = cur(st);
+    if (st.phase === 'write') return st.players.filter((p) => st.matches.some((x) => x.players.includes(p) && !x.answers[p]));
+    return st.phase === 'vote' && m ? voters(st, m).filter((p) => !m.votes[p]) : [];
   },
   tick(st) {
     if (expired(st.timer)) {
@@ -174,7 +201,7 @@ const game = {
       match = {
         prompt: m.prompt, step: st.idx + 1, steps: st.matches.length, final: false,
         cards: ps.map((p, i) => ({
-          key: p, label: i === 0 ? 'A' : 'B', text: m.answers[p], name: shown ? N[p] + (p === m.winner ? ' 🏆' : '') : null,
+          key: m.cid[p], label: i === 0 ? 'A' : 'B', text: m.answers[p], name: shown ? N[p] + (p === m.winner ? ' 🏆' : '') : null,
           votes: shown ? m.result[p].votes : null, pts: shown ? m.result[p].pts : null, sweep: shown && m.result[p].sweep,
           voters: shown ? Object.entries(m.votes).filter(([, t]) => t === p).map(([x]) => N[x]) : null,
         })),
@@ -209,7 +236,7 @@ const game = {
       isBye: st.bye === pid,
       out: !st.alive.includes(pid) && !fighters(st).includes(pid) && st.bye !== pid,
       canVote: st.phase === 'vote' && m && voters(st, m).includes(pid),
-      myVote: st.phase === 'vote' && m ? m.votes[pid] || null : null,
+      myVote: st.phase === 'vote' && m ? m.cid[m.votes[pid]] || null : null,
     };
   },
   tableView(st) {
@@ -224,7 +251,8 @@ const game = {
       delete m.votes[pid];
       if (m.players.includes(pid)) delete m.answers[pid]; // rakibi hükmen kazanır
     }
-    if (st.phase === 'write' && allWritten(st)) startVote(st);
+    if (st.phase === 'bracket' && st.alive.length < 2) crown(st);
+    else if (st.phase === 'write' && allWritten(st)) startVote(st);
     else if (st.phase === 'vote') {
       const m = cur(st);
       if (voters(st, m).every((p) => m.votes[p])) settle(st);
@@ -242,19 +270,26 @@ function Bracket({ v }) {
   </div>`;
 }
 
+function FightForm({ v, act }) {
+  const [t, setT] = useState('');
+  const send = () => { if (!v.myAnswer && t.trim()) act({ type: 'answer', text: t.trim() }); };
+  useAutoSubmit(v.timer, send);
+  return html`<form class="card stack" onSubmit=${(e) => { e.preventDefault(); send(); }}>
+    <div class="qtext">${v.myPrompt}</div>
+    ${v.myAnswer
+      ? html`<div class="center"><div class="big-txt">“${v.myAnswer}”</div><button type="button" class="btn xs ghost" onClick=${() => act({ type: 'answer', text: '' })}>Değiştir</button></div>`
+      : html`<textarea rows="2" maxlength="90" aria-label="Cevabın" placeholder="En sert lafın…" value=${t} onInput=${(e) => setT(e.target.value)}></textarea><button class="btn primary block" type="submit">Gönder</button>`}
+  </form>`;
+}
+
 function PlayerScreen({ v, act }) {
   const ph = v.phase;
-  if (ph === 'end') return html`<div class="stack"><div class="result townwin"><div class="result-emoji">🏆</div><h2>Şampiyon: ${v.champion}</h2></div><${Podium} list=${v.ranking} /></div>`;
+  if (ph === 'end') return html`<div class="stack"><div class="result townwin"><div class="result-emoji">🏆</div><h2>${v.champion ? `Şampiyon: ${v.champion}` : 'Şampiyon çıkmadı'}</h2></div><${Podium} list=${v.ranking} /></div>`;
   return html`<div class="stack">
     <div class="row between"><span class="tag">${v.stageName}</span>${v.timer && html`<${Timer} t=${v.timer} />`}</div>
     ${ph === 'write' && (v.fighting
       ? html`<${Banner} kind="warn">🥊 Rakibin: <b>${v.rival}</b><//>
-          <form class="card stack" onSubmit=${(e) => { e.preventDefault(); const t = e.target.elements.a.value.trim(); if (t) act({ type: 'answer', text: t }); }}>
-            <div class="qtext">${v.myPrompt}</div>
-            ${v.myAnswer
-              ? html`<div class="center"><div class="big-txt">“${v.myAnswer}”</div><button type="button" class="btn xs ghost" onClick=${() => act({ type: 'answer', text: '' })}>Değiştir</button></div>`
-              : html`<textarea name="a" rows="2" maxlength="90" placeholder="En sert lafın…"></textarea><button class="btn primary block" type="submit">Gönder</button>`}
-          </form>`
+          <${FightForm} v=${v} act=${act} key=${v.stage} />`
       : html`<${Banner}>${v.isBye ? '😴 Bu turu boş geçiyorsun, bir sonraki tura direkt çıktın.' : '🍿 Bu turda seyircisin — düellolar yazılıyor, birazdan oy vereceksin.'}<//><${Bracket} v=${v} />`)}
     ${ph === 'vote' && v.match && (v.canVote
       ? html`<${Versus} m=${v.match} myVote=${v.myVote} onVote=${(t) => act({ type: 'vote', target: t })} />`
@@ -267,7 +302,7 @@ function PlayerScreen({ v, act }) {
 function TableScreen({ v, act }) {
   const ph = v.phase;
   if (ph === 'end') {
-    return html`<div class="stack tv"><div class="result townwin"><div class="result-emoji">🏆</div><h2>ARENA ŞAMPİYONU: ${v.champion}</h2></div>
+    return html`<div class="stack tv"><div class="result townwin"><div class="result-emoji">🏆</div><h2>${v.champion ? `ARENA ŞAMPİYONU: ${v.champion}` : 'Şampiyon çıkmadı'}</h2></div>
       <div class="card"><h3>Turnuva geçmişi</h3>${v.history.map((h) => html`<div class="kv"><span>${h.stage}. tur: ${h.a} vs ${h.b}</span><b>🏆 ${h.winner}</b></div>`)}</div>
       <${Podium} list=${v.ranking} /><button class="btn primary block" onClick=${() => act({ type: 'again' })}>Yeni turnuva</button></div>`;
   }

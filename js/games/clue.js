@@ -1,6 +1,7 @@
 // TEK İPUCU — İşbirlikçi kelime oyunu. Herkes tek kelimelik ipucu yazar, aynı ipuçları silinir.
-import { html, useState } from '../lib.js';
-import { shuffle, sameWord, similarWord, normWord, trUpper, fold, lev } from '../core/util.js';
+import { html, useState, useEffect } from '../lib.js';
+import { shuffle, sameWord, similarWord, rightGuess, normWord, trUpper, fold } from '../core/util.js';
+import { restart, useAutoSubmit } from './common.js';
 import { packsFor } from '../content/index.js';
 import { drawCards, uniqueCards } from '../content/fresh.js';
 import { Timer, Banner } from '../ui.js';
@@ -23,8 +24,9 @@ function clueValidity(clue, target) {
   if (/\s/.test(clue.trim())) return 'tek kelime olmalı';
   const t = fold(target.replace(/\s+/g, ''));
   const fc = fold(clue);
-  if (sameWord(clue, target) || (fc.length >= 3 && t.includes(fc)) || (t.length >= 3 && fc.includes(t))) return 'gizli kelimeye çok benziyor';
-  for (const part of target.split(/\s+/)) if (part.length >= 3 && sameWord(clue, part)) return 'gizli kelimeye çok benziyor';
+  const kin = { derive: true };
+  if (sameWord(clue, target, kin) || (fc.length >= 3 && t.includes(fc)) || (t.length >= 3 && fc.includes(t))) return 'gizli kelimeye çok benziyor';
+  for (const part of target.split(/\s+/)) if (part.length >= 3 && sameWord(clue, part, kin)) return 'gizli kelimeye çok benziyor';
   return null;
 }
 
@@ -45,7 +47,7 @@ function autoReview(st) {
     for (let j = i + 1; j < ids.length; j++) {
       const a = st.clues[ids[i]], b = st.clues[ids[j]];
       if (!a.text || !b.text) continue;
-      if (sameWord(a.text, b.text)) {
+      if (sameWord(a.text, b.text, { derive: true })) {
         a.status = b.status = 'out';
         a.why = b.why = 'aynı ipucu';
       } else if (st.s.strict && similarWord(a.text, b.text)) {
@@ -79,7 +81,7 @@ function toGuess(st) {
 }
 
 function judge(st, text) {
-  const ok = !!text && (sameWord(text, st.word.w) || (fold(text).length >= 5 && lev(fold(text), fold(st.word.w)) <= 1) || fold(text) === fold(st.word.w));
+  const ok = !!text && rightGuess(text, st.word.w);
   st.guess = { text, ok, pass: !text, override: null };
   st.phase = 'result';
   st.timer = null;
@@ -144,6 +146,8 @@ const game = {
     { key: 'strict', type: 'toggle', label: 'Benzer ipuçlarını işaretle', help: 'Tek harf farklı ipuçlarını “benzer” diye gösterir', show: (s) => s.mode !== 'sozlu' },
     { key: 'swaps', type: 'number', label: 'Kelime değiştirme hakkı', min: 0, max: 5, help: 'Tur başına, ipucu verenler bilmediği kelimeyi değiştirebilir' },
   ],
+  // tek telefonda ipucu yazma süresi işlemez; sözlü modda süre turun kendisidir
+  localOff: (st) => (st.s.mode === 'sozlu' ? null : ['clueTime']),
   defaults: { mode: 'uygulama', packs: ['esya', 'hayvan', 'yemek', 'yer', 'meslek', 'oyun'], level: 'kolay+', cards: 13, clueTime: 0, guessTime: 0, strict: true, swaps: 1 },
   validate(s) {
     const d = buildDeck(s);
@@ -191,13 +195,14 @@ const game = {
       case 'oral':
         // sözlü mod: ipucu verenler ya da moderatör sonucu işaretler
         if (st.phase !== 'oral' || !(giver || isAdmin(actor)) || !['ok', 'pass', 'wrong'].includes(a.res)) break;
+        if (a.cardNo !== undefined && a.cardNo !== st.cardNo) break; // iki kişi aynı anda bastı: ikincisi sayılmaz
         st.guess = { text: '', ok: a.res === 'ok', pass: a.res === 'pass', override: null };
         score(st);
         st.lastOral = { word: st.word.w, res: a.res, guesser: st.names[st.guesser] };
         nextCard(st);
         break;
       case 'swap':
-        if ((st.phase === 'clues' || st.phase === 'oral') && (giver || isAdmin(actor)) && st.swaps < st.s.swaps) {
+        if ((st.phase === 'clues' || st.phase === 'oral') && (giver || isAdmin(actor)) && st.swaps < st.s.swaps && (a.n === undefined || a.n === st.swaps)) {
           st.swaps++;
           st.word = drawCards('clue', st.pool ||= buildDeck(st.s))[0];
           st.clues = {};
@@ -238,7 +243,7 @@ const game = {
       case 'again':
         if (isAdmin(actor) && st.phase === 'end') {
           const fresh = game.setup(st.players.map((id) => ({ id, name: st.names[id] })), st.s);
-          Object.assign(st, fresh);
+          restart(st, fresh);
         }
         break;
     }
@@ -299,6 +304,7 @@ const game = {
       givers: st.players.length - 1,
       waiting: st.players.filter((p) => p !== st.guesser && !st.clues[p]).map((p) => N[p]),
       swapsLeft: st.s.swaps - (st.swaps || 0),
+      swapsUsed: st.swaps || 0,
       mode: st.s.mode,
       lastOral: st.lastOral || null,
       // tahmin aşamasında ipuçları herkese açık
@@ -342,7 +348,10 @@ const game = {
     if (idx >= 0 && idx <= st.turn) st.turn--;
     delete st.clues[pid];
     if (st.phase === 'end') return;
-    if (st.guesser === pid) return nextCard(st); // tahminci gitti: kart cezasız geçilir
+    if (st.guesser === pid) {
+      if (st.phase === 'result') score(st); // cevap verilmişti: puanı kaybolmasın
+      return nextCard(st);
+    } // tahminci gitti: kart cezasız geçilir
     if (st.phase === 'clues' && Object.keys(st.clues).length && st.players.every((p) => p === st.guesser || st.clues[p])) {
       autoReview(st);
       st.phase = 'review';
@@ -357,12 +366,13 @@ export default game;
 // ---------------- Ekranlar ----------------
 
 const ORAL_RES = { ok: '✅ Bildi', pass: '⏭️ Pas', wrong: '❌ Yanlış', time: '⏰ Süre doldu' };
-function OralButtons({ act }) {
+function OralButtons({ v, act }) {
+  const mark = (res) => act({ type: 'oral', res, cardNo: v.cardNo });
   return html`<div class="card stack">
-    <button class="btn good block big" onClick=${() => act({ type: 'oral', res: 'ok' })}>✅ Bildi</button>
+    <button class="btn good block big" onClick=${() => mark('ok')}>✅ Bildi</button>
     <div class="row gap">
-      <button class="btn ghost grow" onClick=${() => act({ type: 'oral', res: 'pass' })}>⏭️ Pas (sadece bu kart)</button>
-      <button class="btn danger grow" onClick=${() => confirm('Yanlış tahmin: bu kart ve bir kart daha gidecek. Emin misin?') && act({ type: 'oral', res: 'wrong' })}>❌ Yanlış</button>
+      <button class="btn ghost grow" onClick=${() => mark('pass')}>⏭️ Pas (sadece bu kart)</button>
+      <button class="btn danger grow" onClick=${() => confirm('Yanlış tahmin: bu kart ve bir kart daha gidecek. Emin misin?') && mark('wrong')}>❌ Yanlış</button>
     </div>
   </div>`;
 }
@@ -389,11 +399,11 @@ function ResultBox({ v, act, canJudge }) {
   return html`<div class=${`result ${r.ok ? 'townwin' : 'spywin'}`}>
     <div class="result-emoji">${r.ok ? '🎉' : r.pass ? '🤷' : '❌'}</div>
     <h2>${r.ok ? 'Doğru!' : r.pass ? 'Pas geçildi' : 'Yanlış'}</h2>
-    <p>Kelime: <b>${trUpper(r.word)}</b>${!r.pass && html` · Tahmin: <b>${r.guess}</b>`}</p>
+    <p>Kelime: <b>${[trUpper(r.word)]}</b>${!r.pass && html` · Tahmin: <b>${[r.guess]}</b>`}</p>
     ${!r.ok && !r.pass && html`<p class="muted">Yanlış tahmin: desteden bir kart daha gidecek.</p>`}
   </div>
   <div class="card"><h3>Tüm ipuçları</h3>
-    ${r.all.map((c) => html`<div class=${`kv ${c.out ? 'struck' : ''}`}><span>${c.by}</span><b>${c.text}</b>${c.out && html`<small class="muted">${c.why}</small>`}</div>`)}
+    ${r.all.map((c) => html`<div class=${`kv ${c.out ? 'struck' : ''}`}><span>${c.by}</span><b>${[c.text]}</b>${c.out && html`<small class="muted">${c.why}</small>`}</div>`)}
   </div>
   ${canJudge && !r.pass && html`<div class="row gap">
     ${r.ok
@@ -410,7 +420,7 @@ function EndBox({ v, act, admin }) {
     <p>${v.rating}</p>
   </div>
   <div class="card"><h3>Kartlar</h3>
-    ${v.history.map((h) => html`<div class="kv"><span>${h.ok ? '✅' : h.pass ? '⏭️' : '❌'} ${h.word}</span><small class="muted">${h.guesser}${h.guess ? ` → ${h.guess}` : ''}</small></div>`)}
+    ${v.history.map((h) => html`<div class="kv"><span>${h.ok ? '✅' : h.pass ? '⏭️' : '❌'} ${[h.word]}</span><small class="muted">${h.guesser}${h.guess ? ` → ${h.guess}` : ''}</small></div>`)}
   </div>
   ${admin && html`<button class="btn primary block" onClick=${() => act({ type: 'again' })}>Yeniden oyna</button>`}`;
 }
@@ -419,6 +429,14 @@ function PlayerScreen({ v, act }) {
   const [text, setText] = useState('');
   const [err, setErr] = useState('');
   const ph = v.phase;
+  // süre bitiyorsa yazılmış ipucu/tahmin kaybolmasın
+  useAutoSubmit(v.timer, () => {
+    const t = text.trim();
+    if (ph === 'clues' && !v.amGuesser && !v.myClue && t && !/\s/.test(t)) act({ type: 'clue', text: t });
+    if (ph === 'guess' && v.amGuesser && t) act({ type: 'guess', text: t });
+  });
+  // yeni aşamada önceki yarım metin kalmasın
+  useEffect(() => { setText(''); setErr(''); }, [ph, v.cardNo]);
   if (ph === 'end') return html`<div class="stack"><${EndBox} v=${v} act=${act} /></div>`;
 
   const submit = (e) => {
@@ -456,14 +474,14 @@ function PlayerScreen({ v, act }) {
           <input class="big-input" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" value=${text} onInput=${(e) => { setText(e.target.value); setErr(''); }} placeholder="ör. miyav" />
           ${err && html`<div class="err">${err}</div>`}
           <button class="btn primary block" type="submit">Gönder</button>
-          ${v.swapsLeft > 0 && html`<button type="button" class="btn ghost block" onClick=${() => confirm('Bu kelimeyi değiştirmek istiyor musun? Yazılan ipuçları silinir.') && act({ type: 'swap' })}>🔄 Kelimeyi değiştir (${v.swapsLeft} hak)</button>`}
+          ${v.swapsLeft > 0 && html`<button type="button" class="btn ghost block" onClick=${() => confirm('Bu kelimeyi değiştirmek istiyor musun? Yazılan ipuçları silinir.') && act({ type: 'swap', n: v.swapsUsed })}>🔄 Kelimeyi değiştir (${v.swapsLeft} hak)</button>`}
         </form>`)}
 
     ${ph === 'review' && v.review && html`<div class="card">
       <h3>İpuçlarını kontrol edin</h3>
       <p class="muted">Kırmızılar elenecek. Dokunarak değiştirebilirsiniz.</p>
       ${v.review.map((c) => html`<button class=${`review-item ${c.status}`} onClick=${() => act({ type: 'toggle', pid: c.pid })}>
-          <b>${c.text}</b><span>${c.by}</span>
+          <b>${[c.text]}</b><span>${c.by}</span>
           ${c.why && html`<small>${c.why}</small>`}
           ${c.similar.length > 0 && c.status !== 'out' && html`<small class="warn">⚠ benzer: ${c.similar.join(', ')}</small>`}
         </button>`)}
@@ -481,8 +499,8 @@ function PlayerScreen({ v, act }) {
           </form>`
         : html`<${Banner}>${v.guesser} tahmin ediyor… Sessiz olun 🤫<//>`}`}
 
-    ${ph === 'oral' && !v.amGuesser && html`<${OralButtons} act=${act} />
-      ${v.swapsLeft > 0 && html`<button class="btn ghost block" onClick=${() => act({ type: 'swap' })}>🔄 Kelimeyi değiştir (${v.swapsLeft} hak)</button>`}`}
+    ${ph === 'oral' && !v.amGuesser && html`<${OralButtons} v=${v} act=${act} />
+      ${v.swapsLeft > 0 && html`<button class="btn ghost block" onClick=${() => act({ type: 'swap', n: v.swapsUsed })}>🔄 Kelimeyi değiştir (${v.swapsLeft} hak)</button>`}`}
     ${ph === 'oral' && html`<${LastOral} v=${v} />`}
     ${ph === 'result' && html`<${ResultBox} v=${v} act=${act} canJudge=${!v.amGuesser} />`}
   </div>`;
@@ -503,9 +521,9 @@ function TableScreen({ v, act, local }) {
         ${!local && html`<button class="btn xs ghost" onClick=${() => act({ type: 'confirmReview' })}>Kontrolü bekleme, onayla</button>`}`}
       ${ph === 'oral' && html`<p>🗣️ Sesli ipucu verin! ${local ? 'Kelimeyi görmek için telefonu tahminci dışındakiler alsın.' : 'Kelime tahminci dışındakilerin telefonunda.'}</p>
         ${!local && html`<div class="row gap center wrap">
-          <button class="btn good" onClick=${() => act({ type: 'oral', res: 'ok' })}>✅ Bildi</button>
-          <button class="btn ghost" onClick=${() => act({ type: 'oral', res: 'pass' })}>⏭️ Pas</button>
-          <button class="btn danger" onClick=${() => confirm('Yanlış sayılsın mı?') && act({ type: 'oral', res: 'wrong' })}>❌ Yanlış</button></div>`}
+          <button class="btn good" onClick=${() => act({ type: 'oral', res: 'ok', cardNo: v.cardNo })}>✅ Bildi</button>
+          <button class="btn ghost" onClick=${() => act({ type: 'oral', res: 'pass', cardNo: v.cardNo })}>⏭️ Pas</button>
+          <button class="btn danger" onClick=${() => confirm('Yanlış sayılsın mı?') && act({ type: 'oral', res: 'wrong', cardNo: v.cardNo })}>❌ Yanlış</button></div>`}
         <${LastOral} v=${v} />`}
       ${ph === 'guess' && html`<p>${v.outCount > 0 ? `${v.outCount} ipucu elendi. ` : ''}Tahmin bekleniyor…</p>
         ${!local && html`<button class="btn xs ghost" onClick=${() => confirm('Tahminci yerine pas geçilsin mi?') && act({ type: 'pass' })}>Tahminci adına pas geç</button>`}`}

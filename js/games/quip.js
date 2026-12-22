@@ -1,12 +1,19 @@
 // LAFI YAPIŞTIR — İkili eşleşmeler aynı soruya cevap yazar; cevaplar isimsiz karşılaştırılır, diğerleri oylar.
 // Her tur eşleşmeler değişir; son turda herkes aynı soruya cevap verir (Son Söz).
-import { html } from '../lib.js';
+import { html, useState } from '../lib.js';
 import { shuffle } from '../core/util.js';
 import { drawCards } from '../content/fresh.js';
 import { Timer, Banner } from '../ui.js';
-import { isAdmin, timerFor, expired, poolFrom, names, zeros, ranked, Podium, DoneList } from './common.js';
+import { isAdmin, timerFor, expired, poolFrom, names, zeros, ranked, Podium, DoneList, champion, useAutoSubmit } from './common.js';
 
 const SHOW_MS = 6500;
+
+// Oylamada cevapların yazarı telefona gitmesin diye her cevaba eşleşme içinde rastgele numara verilir
+export function hideAuthors(m) {
+  m.cid = Object.fromEntries(shuffle(m.players).map((p, i) => [p, `${m.id}_${i}`]));
+  return m;
+}
+export const authorOf = (m, cid) => m.players.find((p) => m.cid[p] === cid);
 
 function newRound(st) {
   st.round++;
@@ -21,6 +28,7 @@ function newRound(st) {
     // herkes iki eşleşmede yer alır: (0,1) (1,2) ... (n-1,0) — eşleşmeler her tur karışır
     for (let k = 0; k < n; k++) st.matches.push({ id: 'm' + k, prompt: prompts[k], players: [order[k], order[(k + 1) % n]], answers: {}, votes: {}, side: Math.random() < 0.5 });
   }
+  st.matches.forEach(hideAuthors);
   st.idx = 0;
   st.delta = {};
   st.phase = 'write';
@@ -29,14 +37,15 @@ function newRound(st) {
 const myMatches = (st, pid) => st.matches.filter((m) => m.players.includes(pid));
 const allWritten = (st) => st.matches.every((m) => m.players.every((p) => m.answers[p] || !st.players.includes(p)));
 const cur = (st) => st.matches[st.idx];
-const voters = (st, m) => (st.final ? st.players : st.players.filter((p) => !m.players.includes(p)));
+// finalde kendi cevabından başka seçeneği olmayan oy veremez, beklenmez
+const voters = (st, m) => (st.final ? st.players.filter((p) => m.players.some((q) => q !== p && m.answers[q])) : st.players.filter((p) => !m.players.includes(p)));
 
 function startVote(st) {
   const m = cur(st);
   st.phase = 'vote';
   st.timer = timerFor(st.s.voteTime);
-  // kimse oy veremiyorsa (çok az oyuncu) direkt sonuca geç
-  if (!voters(st, m).length) settle(st);
+  // kimse cevap yazmadıysa ya da oy verecek kimse yoksa direkt sonuca geç
+  if (!m.players.some((p) => m.answers[p]) || !voters(st, m).length) settle(st);
 }
 function toVote(st) {
   st.idx = 0;
@@ -97,7 +106,8 @@ const game = {
   ],
   defaults: { packs: ['absurt', 'bizden', 'oyun'], rounds: 2, final: true, writeTime: 90, voteTime: 20 },
   validate(s, n) {
-    return poolFrom('quip', s.packs).length < (n || 4) * 2 + 1 ? 'Seçili paketlerde yeterli soru yok.' : null;
+    const need = (n || 4) * s.rounds + (s.final ? 1 : 0), have = poolFrom('quip', s.packs).length;
+    return have < need ? `Bu tur ve oyuncu sayısı için ${need} soru gerekli, seçili paketlerde ${have} soru var.` : null;
   },
   setup(players, s) {
     const st = { players: players.map((p) => p.id), names: names(players), s: { ...s }, pool: poolFrom('quip', s.packs), ctype: 'quip', scores: zeros(players), round: 0 };
@@ -121,8 +131,9 @@ const game = {
       case 'vote': {
         if (st.phase !== 'vote' || !inGame) break;
         const m = cur(st);
-        if (!voters(st, m).includes(me) || a.target === me || !m.players.includes(a.target) || !m.answers[a.target]) break;
-        m.votes[me] = a.target;
+        const target = authorOf(m, a.target);
+        if (!voters(st, m).includes(me) || (target === me) || !target || !m.answers[target]) break;
+        m.votes[me] = target;
         if (voters(st, m).every((p) => m.votes[p])) settle(st);
         break;
       }
@@ -158,6 +169,11 @@ const game = {
     }
     return false;
   },
+  waits(st) {
+    const m = cur(st);
+    if (st.phase === 'write') return st.players.filter((p) => st.matches.some((x) => x.players.includes(p) && !x.answers[p]));
+    return st.phase === 'vote' && m ? voters(st, m).filter((p) => !m.votes[p]) : [];
+  },
   // ekrana/telefona giden eşleşme: oylama bitene kadar isimler gizli
   matchView(st) {
     const m = cur(st);
@@ -170,7 +186,7 @@ const game = {
     return {
       prompt: m.prompt, step: st.idx + 1, steps: st.matches.length, final: st.final,
       cards: ps.map((p, i) => ({
-        key: p, label: st.final ? String(i + 1) : i === 0 ? 'A' : 'B', text: m.answers[p],
+        key: m.cid[p], label: st.final ? String(i + 1) : i === 0 ? 'A' : 'B', text: m.answers[p],
         name: shown ? N[p] : null,
         votes: shown ? m.result[p].votes : null, pts: shown ? m.result[p].pts : null, sweep: shown && m.result[p].sweep,
         voters: shown ? Object.entries(m.votes).filter(([, t]) => t === p).map(([v]) => N[v]) : null,
@@ -195,7 +211,8 @@ const game = {
       ...game.common(st),
       mine: st.phase === 'write' ? myMatches(st, pid).map((x) => ({ id: x.id, prompt: x.prompt, answer: x.answers[pid] || null })) : [],
       canVote: st.phase === 'vote' && m && voters(st, m).includes(pid),
-      myVote: st.phase === 'vote' && m ? m.votes[pid] || null : null,
+      myVote: st.phase === 'vote' && m ? m.cid[m.votes[pid]] || null : null,
+      myCard: st.phase === 'vote' && m ? m.cid[pid] || null : null,
       inMatch: m ? m.players.includes(pid) : false,
       myDelta: st.delta[pid] || 0,
     };
@@ -218,28 +235,32 @@ const game = {
 };
 export default game;
 
-function WriteBox({ q, act }) {
-  return html`<form class="card stack" onSubmit=${(e) => { e.preventDefault(); const t = e.target.elements.a.value.trim(); if (t) act({ type: 'answer', match: q.id, text: t }); }}>
-    <div class="qtext">${q.prompt}</div>
+function WriteBox({ q, act, timer }) {
+  const [t, setT] = useState('');
+  const send = () => { if (!q.answer && t.trim()) act({ type: 'answer', match: q.id, text: t.trim() }); };
+  useAutoSubmit(timer, send);
+  return html`<form class="card stack" onSubmit=${(e) => { e.preventDefault(); send(); }}>
+    <div class="qtext">${[q.prompt]}</div>
     ${q.answer
-      ? html`<div class="center"><div class="big-txt">“${q.answer}”</div><button type="button" class="btn xs ghost" onClick=${() => act({ type: 'answer', match: q.id, text: '' })}>Değiştir</button></div>`
-      : html`<textarea name="a" rows="2" maxlength="90" placeholder="En komik cevabın…"></textarea><button class="btn primary block" type="submit">Gönder</button>`}
+      ? html`<div class="center"><div class="big-txt">“${[q.answer]}”</div><button type="button" class="btn xs ghost" onClick=${() => act({ type: 'answer', match: q.id, text: '' })}>Değiştir</button></div>`
+      : html`<textarea rows="2" maxlength="90" aria-label="Cevabın" placeholder="En komik cevabın…" value=${t} onInput=${(e) => setT(e.target.value)}></textarea><button class="btn primary block" type="submit">Gönder</button>`}
   </form>`;
 }
 
 export function Versus({ m, big, onVote, myVote, me }) {
   return html`<div class="stack">
-    <div class=${`card question ${big ? 'big' : ''}`}><div class="row between"><span class="tag">${m.final ? 'SON SÖZ' : `Eşleşme ${m.step}/${m.steps}`}</span></div><div class="qtext">${m.prompt}</div></div>
+    <div class=${`card question ${big ? 'big' : ''}`}><div class="row between"><span class="tag">${m.final ? 'SON SÖZ' : `Eşleşme ${m.step}/${m.steps}`}</span></div><div class="qtext">${[m.prompt]}</div></div>
     <div class=${`versus ${m.cards.length > 2 ? 'many' : ''} ${big ? 'big' : ''}`}>
       ${m.cards.map((c, i) => html`${i === 1 && m.cards.length === 2 && html`<div class="vs">VS</div>`}
         <div class=${`vcard ${c.name ? 'shown' : ''} ${c.sweep ? 'sweep' : ''} ${myVote === c.key ? 'sel' : ''}`}>
           <div class="vlabel">${c.label}</div>
-          <div class="vtext">“${c.text}”</div>
+          <div class="vtext">“${[c.text]}”</div>
           ${c.name && html`<div class="vname">✍️ ${c.name}</div><div class="vpts">${c.votes} oy · +${c.pts}${c.sweep ? ' · 💥 LAF ÇAKTI!' : ''}</div>
             ${c.voters.length > 0 && html`<small class="muted">${c.voters.join(', ')}</small>`}`}
           ${onVote && c.key !== me && html`<button class=${`btn block ${myVote === c.key ? 'accent' : 'primary'}`} onClick=${() => onVote(c.key)}>${myVote === c.key ? '✓ Oyun' : 'Bu daha iyi'}</button>`}
         </div>`)}
     </div>
+    ${!m.cards.length && html`<div class="card center"><h3>🦗 Bu soruya kimse cevap yazmadı</h3></div>`}
     ${m.missing.length > 0 && html`<small class="muted center">Cevap vermeyen: ${m.missing.join(', ')}</small>`}
   </div>`;
 }
@@ -250,9 +271,9 @@ function PlayerScreen({ v, act }) {
   return html`<div class="stack">
     <div class="row between"><span class="tag">${v.final ? 'Son Söz' : `Tur ${v.round}/${v.rounds}`}</span>${v.timer && html`<${Timer} t=${v.timer} />`}</div>
     ${ph === 'write' && html`<${Banner}>${v.final ? 'Herkes aynı soruya cevap veriyor!' : 'Sana iki soru düştü, ikisine de cevap yaz.'}<//>
-      ${v.mine.map((q) => html`<${WriteBox} q=${q} act=${act} key=${q.id} />`)}`}
+      ${v.mine.map((q) => html`<${WriteBox} q=${q} act=${act} timer=${v.timer} key=${`${v.round}-${q.id}`} />`)}`}
     ${ph === 'vote' && v.match && (v.canVote
-      ? html`<${Versus} m=${v.match} me=${v.me} myVote=${v.myVote} onVote=${(t) => act({ type: 'vote', target: t })} />`
+      ? html`<${Versus} m=${v.match} me=${v.myCard} myVote=${v.myVote} onVote=${(t) => act({ type: 'vote', target: t })} />`
       : html`<${Banner} kind="warn">Bu eşleşmede senin cevabın var — oylar bekleniyor 🤞<//><${Versus} m=${v.match} />`)}
     ${ph === 'show' && v.match && html`<${Versus} m=${v.match} />`}
     ${ph === 'scores' && html`<div class="card center"><p>Bu tur</p><div class="big-txt">+${v.myDelta}</div></div><${Podium} list=${v.ranking} delta=${v.delta} />`}
@@ -262,7 +283,7 @@ function PlayerScreen({ v, act }) {
 function TableScreen({ v, act }) {
   const ph = v.phase;
   if (ph === 'end') {
-    return html`<div class="stack tv"><div class="result townwin"><div class="result-emoji">🏆</div><h2>${v.ranking[0].name} lafı yapıştırdı!</h2></div>
+    return html`<div class="stack tv"><div class="result townwin"><div class="result-emoji">🏆</div><h2>${champion(v.ranking, (n) => `${n} lafı yapıştırdı!`)}</h2></div>
       <${Podium} list=${v.ranking} title="Final" /><button class="btn primary block" onClick=${() => act({ type: 'again' })}>Yeniden oyna</button></div>`;
   }
   return html`<div class="stack tv">

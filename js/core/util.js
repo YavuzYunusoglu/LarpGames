@@ -64,28 +64,34 @@ export function fold(s) {
     .replace(/ö/g, 'o').replace(/ş/g, 's').replace(/[üûu]/g, 'u').replace(/â/g, 'a');
 }
 
-const SUFFIXES = [
-  'lerinden', 'larından', 'lerinin', 'larının', 'lerini', 'larını', 'leriyle', 'larıyla',
-  'ciler', 'cılar', 'çiler', 'çılar', 'likler', 'lıklar',
-  'lerde', 'larda', 'lerden', 'lardan', 'lere', 'lara', 'leri', 'ları', 'ler', 'lar',
-  'cilik', 'cılık', 'çilik', 'çılık', 'lik', 'lık', 'luk', 'lük', 'siz', 'sız', 'suz', 'süz',
-  'ci', 'cı', 'cu', 'cü', 'çi', 'çı', 'çu', 'çü', 'li', 'lı', 'lu', 'lü',
-  'nın', 'nin', 'nun', 'nün', 'dan', 'den', 'tan', 'ten', 'da', 'de', 'ta', 'te',
-  'ya', 'ye', 'yı', 'yi', 'yu', 'yü', 'ın', 'in', 'un', 'ün', 'mak', 'mek',
-];
+// Türkçe ekler (fold edilmiş hâlleriyle: ı→i, ü→u, ş→s, ğ→g)
+const CASES = '(?:(?:y|n)?(?:i|u)|(?:y|n)?(?:e|a)|(?:n?(?:d|t)(?:e|a)n?)|n?(?:i|u)n|yl(?:e|a)|l(?:e|a))';
+const OWNER = '(?:(?:i|u)?m(?:(?:i|u)z)?|s(?:i|u)|l(?:e|a)r(?:i|u))';
+const INFLECT = new RegExp(`^(?:l(?:e|a)r)?${OWNER}?${CASES}?$`); // kedi → kediler, kedilerin, kedimi…
+const DERIVE = new RegExp(`^(?:c(?:i|u)k|(?:c|s)(?:i|u)(?:z|l(?:i|u)k)?|l(?:i|u)(?:k)?)(?:l(?:e|a)r)?${CASES}?$`); // kedicik, balıkçı, gözlük, şekerli…
+const PLURAL = new RegExp(`^l(?:e|a)r${CASES}?$`);
+const VOWEL = /[aeiou]$/;
 
-// Kaba Türkçe gövde bulma: kopya ipucu tespiti için yeterli
-export function stem(w) {
-  let s = normWord(w);
-  for (let pass = 0; pass < 2; pass++) {
-    for (const suf of SUFFIXES) {
-      if (s.endsWith(suf) && s.length - suf.length >= 3) {
-        s = s.slice(0, -suf.length);
-        break;
-      }
+// uzun kelime = kısa kelime + ek mi? (kökün son harfi yumuşayabilir: kitap → kitabı, çiçek → çiçeği)
+function isForm(short, long, derive) {
+  if (short.length < 2 || long.length <= short.length) return false;
+  let rest = null;
+  if (long.startsWith(short)) rest = long.slice(short.length);
+  else {
+    const soft = { p: 'b', t: 'd', k: 'g', c: 'c' }[short.at(-1)];
+    if (soft && short.length >= 4 && long.startsWith(short.slice(0, -1) + soft)) {
+      rest = long.slice(short.length);
+      if (!/^[aeiou]/.test(rest)) return false; // yumuşama yalnız ünlüyle başlayan ekten önce olur
     }
   }
-  return fold(s);
+  if (!rest) return false;
+  // kısa köklerde yalnız çoğul: "alt/altın", "tel/telsiz", "kar/karı" ayrı kelimelerdir
+  if (short.length < 4) return PLURAL.test(rest);
+  // ünlüyle biten kök kaynaştırma harfi ister (kale → kaleyi); tek "m" (kale/kalem) ek sayılmaz
+  if (VOWEL.test(short) && /^[aeiou]/.test(rest)) return false;
+  if (!VOWEL.test(short) && /^(?:y|s(?:i|u)$|n)/.test(rest)) return false;
+  if (rest === 'm' || rest === 'la' || rest === 'le') return false;
+  return INFLECT.test(rest) || (derive && DERIVE.test(rest));
 }
 
 export function lev(a, b) {
@@ -104,17 +110,26 @@ export function lev(a, b) {
   return prev[n];
 }
 
-// İki kelime "aynı" mı (ek, büyük/küçük harf, Türkçe karakter farkı gözetmeden)
-export function sameWord(a, b) {
+// İki kelime "aynı" mı: büyük/küçük harf, Türkçe karakter ve çekim eki farkı gözetmeden.
+// derive: true ise aynı kökten türeyenler de aynı sayılır (şeker / şekerlik) — ipucu elemesi için.
+export function sameWord(a, b, { derive = false } = {}) {
   const fa = fold(a), fb = fold(b);
   if (!fa || !fb) return false;
   if (fa === fb) return true;
-  const sa = stem(a), sb = stem(b);
-  if (sa === sb && sa.length >= 3) return true;
-  // biri diğerinin başı ve fark küçükse (kedi / kedicik)
-  const [short, long] = fa.length <= fb.length ? [fa, fb] : [fb, fa];
-  if (short.length >= 4 && long.startsWith(short) && long.length - short.length <= 4) return true;
+  if (isForm(fa, fb, derive) || isForm(fb, fa, derive)) return true;
+  // iki çekimli hâl: kedinin / kedileri
+  const n = Math.min(fa.length, fb.length);
+  for (let k = n - 1; k >= 4; k--) {
+    const root = fa.slice(0, k);
+    if (fb.startsWith(root) && /^l(?:e|a)r/.test(fa.slice(k)) && /^l(?:e|a)r/.test(fb.slice(k)) && isForm(root, fa) && isForm(root, fb)) return true;
+  }
   return false;
+}
+// Tahmin doğru mu: aynı kelime ya da uzun kelimede tek harflik yazım hatası
+export function rightGuess(guess, word) {
+  if (sameWord(guess, word)) return true;
+  const g = fold(guess), w = fold(word);
+  return w.length >= 7 && g[0] === w[0] && lev(g, w) <= 1;
 }
 export function similarWord(a, b) {
   const fa = fold(a), fb = fold(b);
@@ -170,9 +185,25 @@ export function lockTouch(el) {
   return () => evs.forEach((t) => el.removeEventListener(t, stop));
 }
 
+// Sekme arkadayken de düzenli çalışan sayaç: sayfa zamanlayıcıları arka planda yavaşlatılır, işçininki yavaşlatılmaz
+export function ticker(fn, ms) {
+  try {
+    const url = URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${+ms})`], { type: 'text/javascript' }));
+    const w = new Worker(url);
+    w.onmessage = fn;
+    let t = null;
+    w.onerror = () => { t ||= setInterval(fn, ms); };
+    return () => { w.terminate(); clearInterval(t); URL.revokeObjectURL(url); };
+  } catch {
+    const t = setInterval(fn, ms);
+    return () => clearInterval(t);
+  }
+}
+
 export function vibrate(p = 30) {
   try {
-    navigator.vibrate && navigator.vibrate(p);
+    const off = (store.get('larrp.sound') || {}).vibrate === false;
+    if (!off && navigator.vibrate) navigator.vibrate(p);
   } catch {}
 }
 

@@ -16,14 +16,84 @@
     try {
       const mode = JSON.parse(localStorage.getItem('larrp.motion'));
       if (mode === 'off' || mode === 'on') document.documentElement.dataset.motion = mode;
+      const a = JSON.parse(localStorage.getItem('larrp.access')) || {};
+      if (+a.size > 1) document.documentElement.style.fontSize = a.size * 100 + '%';
+      if (JSON.parse(localStorage.getItem('larrp.lang')) === 'en') document.documentElement.lang = 'en';
     } catch {}
   </script>
+  <!-- modüller zincirleme değil birlikte insin -->
+  <link rel="modulepreload" href="vendor/preact-htm.js" />
+  <link rel="modulepreload" href="config.js" />
+  <link rel="modulepreload" href="js/app.js" />
+  <link rel="modulepreload" href="js/content/agents.js" />
+  <link rel="modulepreload" href="js/content/city.js" />
+  <link rel="modulepreload" href="js/content/clue.js" />
+  <link rel="modulepreload" href="js/content/demo.js" />
+  <link rel="modulepreload" href="js/content/draw.js" />
+  <link rel="modulepreload" href="js/content/family.js" />
+  <link rel="modulepreload" href="js/content/fib.js" />
+  <link rel="modulepreload" href="js/content/fresh.js" />
+  <link rel="modulepreload" href="js/content/head.js" />
+  <link rel="modulepreload" href="js/content/index.js" />
+  <link rel="modulepreload" href="js/content/party.js" />
+  <link rel="modulepreload" href="js/content/spy.js" />
+  <link rel="modulepreload" href="js/content/stock.js" />
+  <link rel="modulepreload" href="js/content/tabu.js" />
+  <link rel="modulepreload" href="js/content/truth.js" />
+  <link rel="modulepreload" href="js/content/who.js" />
+  <link rel="modulepreload" href="js/core/avatar.js" />
+  <link rel="modulepreload" href="js/core/client.js" />
+  <link rel="modulepreload" href="js/core/codec.js" />
+  <link rel="modulepreload" href="js/core/evening.js" />
+  <link rel="modulepreload" href="js/core/prefs.js" />
+  <link rel="modulepreload" href="js/core/room.js" />
+  <link rel="modulepreload" href="js/core/sound.js" />
+  <link rel="modulepreload" href="js/core/util.js" />
+  <link rel="modulepreload" href="js/extras.js" />
+  <link rel="modulepreload" href="js/games/agents.js" />
+  <link rel="modulepreload" href="js/games/bomb.js" />
+  <link rel="modulepreload" href="js/games/city.js" />
+  <link rel="modulepreload" href="js/games/clash.js" />
+  <link rel="modulepreload" href="js/games/clue.js" />
+  <link rel="modulepreload" href="js/games/common.js" />
+  <link rel="modulepreload" href="js/games/derby.js" />
+  <link rel="modulepreload" href="js/games/draw.js" />
+  <link rel="modulepreload" href="js/games/fake.js" />
+  <link rel="modulepreload" href="js/games/fib.js" />
+  <link rel="modulepreload" href="js/games/head.js" />
+  <link rel="modulepreload" href="js/games/herd.js" />
+  <link rel="modulepreload" href="js/games/index.js" />
+  <link rel="modulepreload" href="js/games/mime.js" />
+  <link rel="modulepreload" href="js/games/quip.js" />
+  <link rel="modulepreload" href="js/games/spy.js" />
+  <link rel="modulepreload" href="js/games/stock.js" />
+  <link rel="modulepreload" href="js/games/tabu.js" />
+  <link rel="modulepreload" href="js/games/truth.js" />
+  <link rel="modulepreload" href="js/games/wave.js" />
+  <link rel="modulepreload" href="js/games/who.js" />
+  <link rel="modulepreload" href="js/games/wolf.js" />
+  <link rel="modulepreload" href="js/i18n.js" />
+  <link rel="modulepreload" href="js/lib.js" />
+  <link rel="modulepreload" href="js/net/index.js" />
+  <link rel="modulepreload" href="js/packs.js" />
+  <link rel="modulepreload" href="js/settings.js" />
+  <link rel="modulepreload" href="js/ui.js" />
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/screen.css" />
 </head>
 <body>
   <div id="app"><div class="boot"><img src="img/logo.svg" alt="Larp Games" width="320" height="70" /></div></div>
   <noscript>Bu site JavaScript gerektirir.</noscript>
-  <script type="module" src="js/app.js"></script>
+  <script>
+    // Site dosyaları inmezse logoda sessizce bekleme
+    function bootFail(text) {
+      var b = document.querySelector('.boot');
+      if (!b || b.querySelector('p')) return;
+      b.insertAdjacentHTML('beforeend', '<p role="alert"></p><button class="btn primary" onclick="location.reload()">Yeniden dene</button>');
+      b.querySelector('p').textContent = text;
+    }
+    setTimeout(function () { bootFail('Site beklenenden yavaş yükleniyor. İnternet bağlantını kontrol et.'); }, 15000);
+  </script>
+  <script type="module" src="js/app.js" onerror="bootFail('Site yüklenemedi. İnternet bağlantını kontrol edip yeniden dene.')"></script>
 </body>
 </html>

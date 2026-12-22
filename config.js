@@ -5,6 +5,10 @@
 
 export const FIREBASE_CONFIG = null;
 
+// İsteğe bağlı: P2P eşleştirmesi için kendi PeerJS sunucun. Boşsa PeerJS'in ücretsiz sunucusu kullanılır.
+// Örnek: { host: 'peer.sitem.com', port: 443, path: '/', secure: true }
+export const PEER_SERVER = null;
+
 /* Örnek:
 export const FIREBASE_CONFIG = {
   apiKey: "AIza...",

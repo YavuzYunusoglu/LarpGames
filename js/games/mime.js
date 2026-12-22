@@ -4,13 +4,9 @@ import { shuffle, trUpper, vibrate } from '../core/util.js';
 import { Timer, Banner, PlayerGrid } from '../ui.js';
 import { packsFor } from '../content/index.js';
 import { drawCards, uniqueCards } from '../content/fresh.js';
-import { isAdmin, timerFor, expired, names, zeros, ranked, Podium, teamsForStart, teamField } from './common.js';
+import { isAdmin, timerFor, expired, names, zeros, ranked, Podium, TEAMS, teamsForStart, teamField, restart, champion } from './common.js';
 
 const PTS = { kolay: 1, orta: 2, zor: 3 };
-const TEAMS = [
-  { id: 'A', name: 'Kırmızı Takım', color: '#ff4d5a' },
-  { id: 'B', name: 'Mavi Takım', color: '#3b82f6' },
-];
 
 function buildDeck(s) {
   const lv = s.level === 'karisik' ? ['kolay', 'orta', 'zor'] : s.level === 'kolay+' ? ['kolay', 'orta'] : [s.level];
@@ -28,10 +24,14 @@ const wordCount = (w) => w.trim().split(/\s+/).length;
 function nextWord(st) {
   st.pool ||= buildDeck(st.s);
   st.word = drawCards('mime', st.pool)[0];
+  st.wordNo = (st.wordNo || 0) + 1;
 }
+// Anlatıcı oyunda mı ve (takım modunda) tahmin edecek takım arkadaşı var mı?
+const canAct = (st, p) => st.players.includes(p) && (st.s.mode !== 'takim' || st.players.some((x) => x !== p && st.teamOf[x] === st.teamOf[p]));
+const lonely = (st) => TEAMS.filter((t) => st.players.filter((p) => st.teamOf[p] === t.id).length < 2).map((t) => t.name);
 function nextTurn(st) {
   st.turnNo++;
-  while (st.turnNo < st.order.length && !st.players.includes(st.order[st.turnNo])) st.turnNo++;
+  while (st.turnNo < st.order.length && !canAct(st, st.order[st.turnNo])) st.turnNo++;
   if (st.turnNo >= st.order.length) {
     st.phase = 'end';
     st.timer = null;
@@ -92,6 +92,11 @@ const game = {
     { key: 'showCount', type: 'toggle', label: 'Kelime sayısını göster' },
     { key: 'showCat', type: 'toggle', label: 'Kategoriyi göster', help: 'Kapalıysa tahminciler kategoriyi bilmez — daha zor' },
   ],
+  warn: (st) => {
+    if (st.s.mode !== 'takim') return null;
+    return lonely(st).length
+      ? `${lonely(st).join(' ve ')} tarafında tahmin edecek kimse kalmadı; o takımın turları atlanıyor. Oyunu bitirip takımları yeniden kurabilirsin.` : null;
+  },
   defaults: { packs: ['film', 'yerli', 'dizi', 'oyun', 'hayvan', 'eylem'], mode: 'takim', randomTeams: false, perTurn: 'tek', turnTime: 90, level: 'kolay+', turns: 2, passes: 2, showCount: true, showCat: true },
   validate(s, n) {
     if (s.mode === 'takim' && n < 4) return 'Takım modu için en az 4 oyuncu gerekli (ya da “Herkes tek” seç).';
@@ -121,6 +126,8 @@ const game = {
   act(st, actor, a) {
     const me = actor;
     const isActor = me === st.actor || isAdmin(actor);
+    // çift dokunma / geç gelen basış: önceki kelimeye aitse sayılmaz
+    if (['got', 'pass', 'giveUp'].includes(a.type) && a.n !== undefined && a.n !== st.wordNo) return;
     switch (a.type) {
       case 'go':
         if (st.phase === 'ready' && isActor) {
@@ -156,7 +163,7 @@ const game = {
         break;
       case 'again':
         if (isAdmin(actor) && st.phase === 'end') {
-          Object.assign(st, game.setup(st.players.map((id) => ({ id, name: st.names[id] })), st.s));
+          restart(st, game.setup(st.players.map((id) => ({ id, name: st.names[id] })), st.s));
         }
         break;
     }
@@ -189,7 +196,8 @@ const game = {
       teams: TEAMS.map((t) => ({ ...t, score: st.teamScores[t.id], members: st.players.filter((p) => st.teamOf[p] === t.id).map((p) => N[p]) })),
       players: st.players.map((id) => ({ id, name: N[id] })),
       ranking: ranked(st),
-      nextUp: st.order[st.turnNo + 1] ? N[st.order[st.turnNo + 1]] : null,
+      wordNo: st.wordNo,
+      nextUp: N[st.order.slice(st.turnNo + 1).find((p) => canAct(st, p))] || null,
     };
   },
   playerView(st, pid) {
@@ -210,7 +218,7 @@ const game = {
   // oyundan atılan/çıkan oyuncu: durumdan çıkar, beklenen adımları yeniden değerlendir
   removePlayer(st, pid) {
     st.players = st.players.filter((p) => p !== pid);
-    if (st.actor === pid && (st.phase === 'ready' || st.phase === 'act')) endTurn(st);
+    if ((st.phase === 'ready' || st.phase === 'act') && !canAct(st, st.actor)) endTurn(st);
   },
   PlayerScreen,
   TableScreen,
@@ -226,7 +234,7 @@ function Scores({ v }) {
 
 function TurnLog({ v }) {
   if (!v.turnLog.length) return null;
-  return html`<div class="card"><h3>Bu tur</h3>${v.turnLog.map((l) => html`<div class="kv"><span>${l.ok ? '✅' : '⏭️'} ${l.w}</span>${l.ok ? html`<b>+${l.pts}${l.by ? ` (${l.by})` : ''}</b>` : html`<small class="muted">bilinmedi</small>`}</div>`)}</div>`;
+  return html`<div class="card"><h3>Bu tur</h3>${v.turnLog.map((l) => html`<div class="kv"><span>${l.ok ? '✅' : '⏭️'} ${[l.w]}</span>${l.ok ? html`<b>+${l.pts}${l.by ? ` (${l.by})` : ''}</b>` : html`<small class="muted">bilinmedi</small>`}</div>`)}</div>`;
 }
 
 function Hint({ v, big }) {
@@ -246,12 +254,12 @@ function ActorPanel({ v, act }) {
     </div>
     <button class="btn ghost block" onClick=${() => setHide(!hide)}>${hide ? '👁️ Kelimeyi göster' : '🙈 Kelimeyi gizle (telefonu masaya bırakırken)'}</button>
     ${pick
-      ? html`<div class="card"><h3>Kim bildi?</h3><${PlayerGrid} players=${v.players.filter((p) => p.id !== v.actorId)} onPick=${(id) => { act({ type: 'got', guesser: id }); setPick(false); }} />
+      ? html`<div class="card"><h3>Kim bildi?</h3><${PlayerGrid} players=${v.players.filter((p) => p.id !== v.actorId)} onPick=${(id) => { act({ type: 'got', guesser: id, n: v.wordNo }); setPick(false); }} />
           <button class="btn ghost block" onClick=${() => setPick(false)}>Vazgeç</button></div>`
-      : html`<button class="btn good block big" onClick=${() => { vibrate(30); v.mode === 'bireysel' ? setPick(true) : act({ type: 'got' }); }}>✅ Bildiler!</button>
+      : html`<button class="btn good block big" onClick=${() => { vibrate(30); v.mode === 'bireysel' ? setPick(true) : act({ type: 'got', n: v.wordNo }); }}>✅ Bildiler!</button>
           <div class="row gap">
-            <button class="btn ghost grow" disabled=${v.passesLeft <= 0} onClick=${() => act({ type: 'pass' })}>⏭ Pas (${v.passesLeft})</button>
-            <button class="btn ghost grow" onClick=${() => confirm('Tur bitirilsin mi?') && act({ type: 'giveUp' })}>🏳️ Bitir</button>
+            <button class="btn ghost grow" disabled=${v.passesLeft <= 0} onClick=${() => act({ type: 'pass', n: v.wordNo })}>⏭ Pas (${v.passesLeft})</button>
+            <button class="btn ghost grow" onClick=${() => confirm('Tur bitirilsin mi?') && act({ type: 'giveUp', n: v.wordNo })}>🏳️ Bitir</button>
           </div>`}
   </div>`;
 }
@@ -277,7 +285,7 @@ function TableScreen({ v, act, local }) {
   if (ph === 'end') {
     const win = v.mode === 'takim' ? [...v.teams].sort((a, b) => b.score - a.score) : null;
     return html`<div class="stack tv"><div class="result townwin"><div class="result-emoji">🎬</div>
-      <h2>${win ? (win[0].score === win[1].score ? 'Berabere!' : `${win[0].name} kazandı!`) : `${v.ranking[0].name} kazandı!`}</h2></div>
+      <h2>${win ? (win[0].score === win[1].score ? 'Berabere!' : `${win[0].name} kazandı!`) : champion(v.ranking, (n) => `${n} kazandı!`)}</h2></div>
       <${Scores} v=${v} /><button class="btn primary block" onClick=${() => act({ type: v.mode === 'takim' ? '__lobby' : 'again' })}>${v.mode === 'takim' ? 'Yeniden oyna (takımları düzenle)' : 'Yeniden oyna'}</button></div>`;
   }
   return html`<div class="stack tv">

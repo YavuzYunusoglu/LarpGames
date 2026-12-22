@@ -1,6 +1,7 @@
 // Ekran oyunlarının ortak yardımcıları
-import { html, useState } from '../lib.js';
-import { shuffle } from '../core/util.js';
+import { html, useState, useEffect, useRef } from '../lib.js';
+import { Face } from '../ui.js';
+import { shuffle, clock } from '../core/util.js';
 import { packsFor } from '../content/index.js';
 import { drawCards, uniqueCards } from '../content/fresh.js';
 
@@ -24,9 +25,40 @@ export const names = (players) => Object.fromEntries(players.map((p) => [p.id, p
 export const zeros = (players) => Object.fromEntries(players.map((p) => [p.id, 0]));
 export const ranked = (st) => st.players.map((p) => ({ id: p, name: st.names[p], score: st.scores[p] || 0 })).sort((a, b) => b.score - a.score);
 
+// "Yeniden oyna": eski oyunun kalıntısı kalmasın diye durumu boşaltıp yenisini koyar
+export function restart(st, fresh) {
+  const net = st._netTimes;
+  for (const k of Object.keys(st)) delete st[k];
+  Object.assign(st, fresh);
+  if (net) st._netTimes = net;
+}
+
+// Kazanan başlığı: eşitlikte herkesin adı, kimse puan almadıysa kimse kazanmış sayılmaz
+export function champion(list, text) {
+  const top = list.length ? list[0].score : 0;
+  if (top <= 0) return 'Kimse puan alamadı, kazanan yok!';
+  const best = list.filter((p) => p.score === top);
+  return best.length > 1 ? `Berabere: ${best.map((p) => p.name).join(' & ')}` : text(best[0].name);
+}
+
+// Süre biterken yazılmış/çizilmiş ama gönderilmemiş taslağı kendiliğinden gönderir
+export function useAutoSubmit(timer, submit) {
+  const fn = useRef(submit);
+  fn.current = submit;
+  const at = timer && timer.running ? timer.deadline : 0;
+  useEffect(() => {
+    if (!at) return;
+    const left = at - clock.now() - 700; // ağ gecikmesine pay
+    if (left < 0) return;
+    const t = setTimeout(() => fn.current(), left);
+    return () => clearTimeout(t);
+  }, [at]);
+}
+
 // Telefonlarda kısa metin cevabı formu
-export function AnswerForm({ placeholder = 'Cevabın', max = 60, onSubmit, label, multiline, initial = '' }) {
+export function AnswerForm({ placeholder = 'Cevabın', max = 60, onSubmit, label, multiline, initial = '', timer }) {
   const [t, setT] = useState(initial);
+  useAutoSubmit(timer, () => { const v = t.trim(); if (v) onSubmit(v.slice(0, max)); });
   const send = (e) => {
     e && e.preventDefault();
     const v = t.trim();
@@ -50,8 +82,8 @@ export function Podium({ list, title = 'Puan durumu', delta }) {
   return html`<div class="card podium">
     <h3>${title}</h3>
     ${list.map((p, i) => html`<div class=${`pod-row ${i === 0 && p.score > 0 ? 'lead' : ''}`}>
-      <span class="rank">${['🥇', '🥈', '🥉'][i] || i + 1}</span>
-      <span class="sname">${p.name}</span>
+      <span class="rank">${(p.score > 0 && ['🥇', '🥈', '🥉'][i]) || i + 1}</span>
+      <${Face} id=${p.id} name=${p.name} /><span class="sname">${p.name}</span>
       ${delta && delta[p.id] ? html`<span class="delta">+${delta[p.id]}</span>` : ''}
       <b>${p.score}</b>
     </div>`)}
@@ -60,11 +92,11 @@ export function Podium({ list, title = 'Puan durumu', delta }) {
 
 export function WaitList({ label = 'Bekleniyor', who }) {
   if (!who || !who.length) return null;
-  return html`<div class="waitlist"><small class="muted">${label}:</small> ${who.map((n) => html`<span class="chip static off">${n}</span>`)}</div>`;
+  return html`<div class="waitlist"><small class="muted">${label}:</small> ${who.map((n) => html`<span class="chip static off"><${Face} name=${n} />${n}</span>`)}</div>`;
 }
 
 export function DoneList({ players, done }) {
-  return html`<div class="donelist">${players.map((p) => html`<span class=${`chip static ${done[p.id] ? 'on' : 'off'}`}>${done[p.id] ? '✓ ' : ''}${p.name}</span>`)}</div>`;
+  return html`<div class="donelist">${players.map((p) => html`<span class=${`chip static ${done[p.id] ? 'on' : 'off'}`}><${Face} id=${p.id} name=${p.name} />${done[p.id] ? '✓ ' : ''}${p.name}</span>`)}</div>`;
 }
 
 
@@ -120,7 +152,7 @@ export function TeamBuilder({ settings, onChange, players }) {
     <div class="tb-cols">
       ${TEAMS.map((t) => html`<div class="tb-col" style=${`--tc:${t.color}`}>
         <div class="tb-head">${t.name} <small>(${sizes[t.id]})</small></div>
-        ${players.filter((p) => map[p.id] === t.id).map((p) => html`<button class="tb-player" onClick=${() => flip(p.id)}>${p.name} <span>⇄</span></button>`)}
+        ${players.filter((p) => map[p.id] === t.id).map((p) => html`<button class="tb-player" onClick=${() => flip(p.id)}><${Face} id=${p.id} name=${p.name} />${p.name} <span>⇄</span></button>`)}
         ${sizes[t.id] === 0 && html`<small class="muted">Boş</small>`}
       </div>`)}
     </div>

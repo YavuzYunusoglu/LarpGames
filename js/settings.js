@@ -3,6 +3,8 @@ import { html, useState } from './lib.js';
 import { store } from './core/util.js';
 import { parseFbConfig, fbFromRepo } from './net/index.js';
 import { Banner, Icon, TopBar } from './ui.js';
+import { access, setAccess, SIZES, lang } from './core/prefs.js';
+import { soundPrefs, setSoundPrefs, sound } from './core/sound.js';
 
 export function SettingsPage() {
   const [motion, setMotion] = useState(document.documentElement.dataset.motion || 'system');
@@ -12,6 +14,11 @@ export function SettingsPage() {
     store.set('larrp.motion', mode);
     setMotion(mode);
   };
+  const [, redraw] = useState(0);
+  const a = access(), sp = soundPrefs();
+  const upd = (fn) => { fn(); redraw((x) => x + 1); };
+  const sw = (label, help, on, flip) => html`<div class="field"><label>${label}<small>${help}</small></label>
+    <button role="switch" aria-checked=${!!on} aria-label=${label} class=${`toggle ${on ? 'on' : ''}`} onClick=${flip}><i></i></button></div>`;
   const saved = store.get('larrp.fbConfig');
   const [text, setText] = useState(saved ? JSON.stringify(saved, null, 2) : '');
   const [msg, setMsg] = useState(null);
@@ -24,17 +31,34 @@ export function SettingsPage() {
     setMsg(['info', 'Bağlantı test ediliyor…']);
     try {
       const { testFB } = await import('./net/fb.js');
-      store.set('larrp.fbConfig', cfg);
-      await testFB(cfg);
+      if (!(await testFB(cfg))) throw new Error('Yazılan veri geri okunamadı');
+      store.set('larrp.fbConfig', cfg); // yalnız çalışan ayarı kaydet
       setMsg(['good', '✓ Firebase çalışıyor! Oda kurarken “Bulut” seçeneğini kullanabilirsin.']);
     } catch (e) {
-      setMsg(['bad', 'Test başarısız: ' + (e.message || e) + ' — Veritabanı kurallarını README’deki gibi ayarladın mı?']);
+      setMsg(['bad', 'Test başarısız: ' + (e.message || e) + ' — Ayar kaydedilmedi. Veritabanı kurallarını README’deki gibi ayarladın mı?']);
     }
     setBusy(false);
   };
 
   return html`<div class="screen preferences">
     <${TopBar} title="Ayarlar" />
+    <section class="card stack">
+      <h2>🌐 Dil / Language</h2>
+      <div class="seg" role="group" aria-label="Dil / Language">${[['tr', 'Türkçe'], ['en', 'English']].map(([k, l]) => html`<button class=${lang() === k ? 'on' : ''} aria-pressed=${lang() === k} onClick=${() => { if (lang() === k) return; store.set('larrp.lang', k); location.reload(); }}>${l}</button>`)}</div>
+      <small class="muted">Yalnız bu telefonun menüleri değişir. Kelimeler ve sorular setlerin dilinde kalır.</small>
+    </section>
+    <section class="card settings">
+      <h2>🔊 Ses ve titreşim</h2>
+      ${sw('Sesler', 'Sıra sana gelince, son 10 saniyede ve oyun bitince', sp.sound, () => upd(() => { setSoundPrefs({ sound: !sp.sound }); if (!sp.sound) sound('good'); }))}
+      ${sw('Titreşim', 'Telefonun destekliyorsa', sp.vibrate, () => upd(() => { setSoundPrefs({ vibrate: !sp.vibrate }); if (!sp.vibrate) sound('turn'); }))}
+    </section>
+    <section class="card settings">
+      <h2><${Icon} name="eye" /> Erişilebilirlik</h2>
+      <div class="field"><label>Yazı boyutu</label><div class="seg" role="group" aria-label="Yazı boyutu">${SIZES.map(([k, l]) => html`<button class=${a.size === k ? 'on' : ''} aria-pressed=${a.size === k} onClick=${() => upd(() => setAccess({ size: k }))}>${l}</button>`)}</div></div>
+      ${sw('Renk körü işaretleri', 'Renkle ayrılan her şeye ayrıca şekil ya da yazı eklenir', a.marks, () => upd(() => setAccess({ marks: !a.marks })))}
+      ${sw('Yüksek kontrast', 'Daha koyu zemin, daha belirgin kenarlar', a.contrast, () => upd(() => setAccess({ contrast: !a.contrast })))}
+      ${sw('Yakınlaştırmaya izin ver', 'İki parmakla sayfa büyütülür. Çizim oyunlarında yanlışlıkla tetiklenebilir', a.zoom, () => upd(() => setAccess({ zoom: !a.zoom })))}
+    </section>
     <section class="card stack motion-choice">
       <h2><${Icon} name="motion" /> Animasyonlar</h2>
       <div class="seg" role="group" aria-label="Animasyonlar">
@@ -71,7 +95,7 @@ export function SettingsPage() {
     <div class="card stack">
       <h2><${Icon} name="data" /> Veriler</h2>
       <p class="muted">Kendi setlerin, oyuncu listesi ve ayarlar bu tarayıcıda saklanır.</p>
-      <button class="btn ghost" onClick=${() => { if (confirm('Kayıtlı odalar ve oyun ayarları silinsin mi? (Setlerin kalır)')) { ['larrp.hostRoom', 'larrp.localRoom', 'larrp.client', 'larrp.settings'].forEach((k) => store.del(k)); setMsg(['good', 'Temizlendi.']); } }}>Oda ve ayar kayıtlarını temizle</button>
+      <button class="btn ghost" onClick=${() => { if (confirm('Kayıtlı odalar ve oyun ayarları silinsin mi? Açık odan varsa kapanır. (Setlerin kalır)')) { window.dispatchEvent(new Event('larrp:clear')); ['larrp.hostRoom', 'larrp.localRoom', 'larrp.client', 'larrp.settings'].forEach((k) => store.del(k)); setMsg(['good', 'Temizlendi.']); } }}>Oda ve ayar kayıtlarını temizle</button>
     </div>
     <p class="muted center small">Larp Games</p>
   </div>`;

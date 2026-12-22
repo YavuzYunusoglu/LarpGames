@@ -3,12 +3,12 @@
 import { html } from '../lib.js';
 import { shuffle, sameWord, fold, trUpper } from '../core/util.js';
 import { Timer, Banner } from '../ui.js';
-import { isAdmin, timerFor, expired, poolFrom, drawFrom, names, zeros, ranked, AnswerForm, Podium, DoneList } from './common.js';
+import { isAdmin, timerFor, expired, poolFrom, drawFrom, names, zeros, ranked, AnswerForm, Podium, DoneList, champion } from './common.js';
 
 const REVEAL_MS = 5200;
 
 function isTruth(q, text) {
-  return [q.a, ...(q.alt || [])].some((a) => sameWord(text, a) || fold(text) === fold(a));
+  return [q.a, ...(q.alt || [])].some((a) => sameWord(text, a));
 }
 
 function newRound(st) {
@@ -41,7 +41,8 @@ function buildOptions(st) {
     opts.push({ id: 'h' + opts.length, text: d, kind: 'house', authors: [] });
   }
   opts.push({ id: 'T', text: st.q.a, kind: 'truth', authors: [] });
-  st.options = shuffle(opts);
+  // numaralar karıştıktan sonra verilir: hangi şıkkın doğru olduğu telefona giden veriden anlaşılmaz
+  st.options = shuffle(opts).map((o, i) => ({ ...o, id: `o${st.round}_${i}` }));
   st.phase = 'vote';
   st.timer = timerFor(st.s.voteTime);
 }
@@ -61,12 +62,12 @@ function score(st) {
   }
   for (const oid of Object.values(st.likes)) {
     const o = st.options.find((x) => x.id === oid);
-    if (o && o.kind === 'lie') o.authors.forEach((a) => add(a, 100));
+    if (o && o.kind === 'lie') o.authors.forEach((a) => add(a, 100 * mult));
   }
   const voted = (o) => Object.values(st.votes).filter((v) => v === o.id).length;
   st.revealList = [
     ...st.options.filter((o) => o.kind !== 'truth' && voted(o) > 0).sort((a, b) => voted(a) - voted(b)).map((o) => o.id),
-    'T',
+    st.options.find((o) => o.kind === 'truth').id,
   ];
   st.revealIdx = 0;
   st.revealAt = Date.now();
@@ -97,6 +98,7 @@ const game = {
     { key: 'voteTime', type: 'select', label: 'Oylama süresi', options: [[0, 'Sınırsız'], [20, '20 sn'], [30, '30 sn'], [45, '45 sn']] },
     { key: 'doubleLast', type: 'toggle', label: 'Son tur çift puan' },
   ],
+  localOff: ['writeTime', 'voteTime'],
   defaults: { packs: ['doga', 'bilim', 'tarih', 'bizden', 'oyun'], rounds: 7, writeTime: 60, voteTime: 30, doubleLast: true },
   validate(s) {
     return poolFrom('fib', s.packs).length < 3 ? 'Seçili paketlerde yeterli soru yok.' : null;
@@ -265,14 +267,14 @@ function Board({ v, big, mine = [] }) {
   const cur = v.board.find((b) => b.current);
   return html`<div class="stack">
     ${cur && html`<div class=${`fib-spot kind-${cur.kind}`} key=${cur.id}>
-      <div class="fib-spot-text">${trUpper(cur.text)}</div>
+      <div class="fib-spot-text">${[trUpper(cur.text)]}</div>
       <div class="fib-spot-verdict">${cur.kind === 'truth' ? '✅ DOĞRU CEVAP' : cur.kind === 'house' ? '🏠 Ev yalanı' : `🤥 YALAN — ${cur.authors.join(' & ')} uydurdu`}</div>
       <div class="muted">${cur.voters.length ? `Seçenler: ${cur.voters.join(', ')}` : 'Kimse seçmedi'}
         ${cur.voters.length > 0 && cur.kind !== 'house' && html` · <b>+${(cur.kind === 'truth' ? 1000 : 500) * v.mult}${cur.kind === 'lie' ? ` × ${cur.voters.length}` : ''}</b>`}</div>
     </div>`}
     <div class=${`clueboard fib-board ${big ? 'big' : ''}`}>
       ${v.board.map((b) => html`<div class=${`cluecard fib-card k-${b.kind} ${b.current ? 'cur' : ''} ${mine.includes(b.id) ? 'mine' : ''}`}>
-        <div class="fc-text">${trUpper(b.text)}</div>
+        <div class="fc-text">${[trUpper(b.text)]}</div>
         ${b.open && html`<div class="fc-info">
           <span>${b.kind === 'truth' ? '✅ doğru' : b.kind === 'house' ? '🏠 ev yalanı' : `🤥 ${b.authors.join(' & ')}`}</span>
           ${b.voters.length > 0 && html`<span>👆 ${b.voters.join(', ')}</span>`}
@@ -290,11 +292,11 @@ function PlayerScreen({ v, act }) {
     ${v.timer && html`<div class="row center"><${Timer} t=${v.timer} /></div>`}
     <${Q} v=${v} />
     ${ph === 'write' && (v.myLie
-      ? html`<div class="card center"><p>Yalanın:</p><div class="big-txt">“${v.myLie}”</div>
+      ? html`<div class="card center"><p>Yalanın:</p><div class="big-txt">“${[v.myLie]}”</div>
           <button class="btn xs ghost mt" onClick=${() => act({ type: 'unlie' })}>Değiştir</button>
           <p class="muted">Diğerleri bekleniyor…</p></div>`
       : html`${v.bad && html`<${Banner} kind="bad">${v.bad}<//>`}
-          <${AnswerForm} label="Boşluğa inandırıcı bir YALAN yaz" placeholder="ör. yedi" max=${50} onSubmit=${(t) => act({ type: 'lie', text: t })} />`)}
+          <${AnswerForm} label="Boşluğa inandırıcı bir YALAN yaz" placeholder="ör. yedi" max=${50} timer=${v.timer} onSubmit=${(t) => act({ type: 'lie', text: t })} />`)}
     ${ph === 'vote' && html`<div class="card"><h3>${v.myVote ? 'Oyun kaydedildi ✓ (değiştirebilirsin)' : 'Hangisi DOĞRU?'}</h3>
         <div class="optlist">
           ${v.options.map((o) => {
@@ -305,7 +307,7 @@ function PlayerScreen({ v, act }) {
             </div>`;
           })}
         </div>
-        <small class="muted">❤ ile en komik yalanı beğenebilirsin (+100 yazarına).</small>
+        <small class="muted">❤ ile en komik yalanı beğenebilirsin (+${v.double ? 200 : 100} yazarına).</small>
       </div>`}
     ${(ph === 'reveal' || ph === 'scores') && html`<${Board} v=${v} mine=${v.mine} />`}
     ${ph === 'scores' && html`<div class="card center"><p>Bu tur</p><div class="big-txt">+${v.myDelta}</div></div><${Podium} list=${v.ranking} delta=${v.delta} />`}
@@ -320,7 +322,7 @@ function TableScreen({ v, act, local }) {
     ${ph === 'write' && html`<${Banner}>${local ? 'Telefon sırayla dolaşsın: herkes gizlice' : 'Telefonlarınıza'} boşluğa uyan inandırıcı bir YALAN yazın.<//>
       <${DoneList} players=${v.players} done=${v.wrote} />
       ${!local && html`<button class="btn xs ghost" onClick=${() => act({ type: 'skip' })}>Beklemeyi bitir</button>`}`}
-    ${ph === 'vote' && html`<div class="clueboard fib-board big">${v.options.map((o) => html`<div class="cluecard fib-card"><div class="fc-text">${trUpper(o.text)}</div></div>`)}</div>
+    ${ph === 'vote' && html`<div class="clueboard fib-board big">${v.options.map((o) => html`<div class="cluecard fib-card"><div class="fc-text">${[trUpper(o.text)]}</div></div>`)}</div>
       <${Banner}>Hangisi DOĞRU? ${local ? 'Telefon sırayla dolaşsın, herkes gizlice seçsin.' : 'Telefonunuzdan seçin.'}<//>
       <${DoneList} players=${v.players} done=${v.voted} />
       ${!local && html`<button class="btn xs ghost" onClick=${() => act({ type: 'skip' })}>Oylamayı bitir</button>`}`}
@@ -329,7 +331,7 @@ function TableScreen({ v, act, local }) {
     ${ph === 'scores' && html`<${Board} v=${v} big />
       <${Podium} list=${v.ranking} delta=${v.delta} />
       <button class="btn primary big block" onClick=${() => act({ type: 'next' })}>${v.round >= v.rounds ? 'Sonuçlar 🏁' : 'Sonraki soru →'}</button>`}
-    ${ph === 'end' && html`<div class="result townwin"><div class="result-emoji">🏆</div><h2>${v.ranking[0].name} kazandı!</h2><p>Ansiklopedinin en büyük yalancısı.</p></div>
+    ${ph === 'end' && html`<div class="result townwin"><div class="result-emoji">🏆</div><h2>${champion(v.ranking, (n) => `${n} kazandı!`)}</h2>${v.ranking[0].score > 0 && html`<p>Ansiklopedinin en büyük yalancısı.</p>`}</div>
       <${Podium} list=${v.ranking} title="Final" />
       <button class="btn primary block" onClick=${() => act({ type: 'again' })}>Yeniden oyna</button>`}
   </div>`;

@@ -2,7 +2,6 @@
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 from os import getenv
-from urllib.request import urlopen
 from playwright.sync_api import sync_playwright
 
 
@@ -14,8 +13,6 @@ class Quiet(SimpleHTTPRequestHandler):
 server = ThreadingHTTPServer(('127.0.0.1', 0), Quiet)
 Thread(target=server.serve_forever, daemon=True).start()
 url = 'http://127.0.0.1:%s/' % server.server_port
-lib = 'https://unpkg.com/htm@3.1.1/preact/standalone.module.js'
-preact = urlopen(lib, timeout=20).read()
 with sync_playwright() as pw:
     browser = pw.chromium.launch()
     page = browser.new_page(service_workers='block', reduced_motion='reduce')
@@ -24,8 +21,6 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('dialog', lambda dialog: dialog.accept())
     page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(url) else r.abort())
-    page.route(lib, lambda r: r.fulfill(body=preact, content_type='application/javascript',
-                                      headers={'Access-Control-Allow-Origin': '*'}))
     page.goto(url)
     page.wait_for_selector('.game-card')
     seen = {}
@@ -51,7 +46,7 @@ with sync_playwright() as pw:
             page.screenshot(path='tests/'+mode+'.png')
         print('Wave OK', mode)
     page.goto(url)
-    page.evaluate("localStorage.setItem('larrp.localNames', JSON.stringify(['Ada','Mert','Can','Ali','Ece','Bora']))")
+    page.evaluate("localStorage.setItem('larrp.localNames', JSON.stringify(['Ada','Mert','Can','Ali','Ece','Bora'])); localStorage.setItem('larrp.settings', JSON.stringify({_v:2, _room:{intro:'yok'}}))")
     page.goto(url + '#/local')
     page.reload()
     games = page.locator('.gp')

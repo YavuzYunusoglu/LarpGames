@@ -1,6 +1,6 @@
 // CASUS KİM? — Herkes aynı mekânda, casus hariç. Sorularla casusu bul; casus da mekânı.
 import { html, useState, useEffect } from '../lib.js';
-import { shuffle, pick, store, trLower } from '../core/util.js';
+import { shuffle, pick, store, trLower, rid } from '../core/util.js';
 import { packsFor } from '../content/index.js';
 import { KLASIK_SPY } from '../content/spy.js';
 import { drawCards } from '../content/fresh.js';
@@ -44,6 +44,7 @@ function newRound(st) {
   const spyCount = Math.max(1, Math.min(want, n - 2));
   const order = shuffle(st.players);
   st.spies = order.slice(0, spyCount);
+  st.gone = []; // bu turda oyundan çıkan casuslar
   const roles = shuffle(loc.roles);
   st.roles = {};
   let i = 0;
@@ -142,6 +143,7 @@ const game = {
       pool: buildPool(s.packs || [], s.mode),
       scores: Object.fromEntries(players.map((p) => [p.id, 0])),
       round: 0,
+      gid: rid(6), // üstü çizilen mekânlar başka oyuna taşınmasın
     };
     newRound(st);
     return st;
@@ -318,6 +320,7 @@ const game = {
       timer: st.timer,
       first: N[st.first],
       list: st.list,
+      gid: st.gid,
       players: st.players.map((id) => ({ id, name: N[id] })),
       seenCount: Object.keys(st.seen).length,
       total: st.players.length,
@@ -337,7 +340,7 @@ const game = {
         ...st.result,
         loc: st.loc.name,
         cat: st.loc.catName,
-        spies: st.spies.map((p) => N[p]),
+        spies: [...st.spies.map((p) => N[p]), ...(st.gone || []).map((p) => `${N[p]} (ayrıldı)`)],
         roles: st.players.map((p) => ({ name: N[p], role: st.spies.includes(p) ? '🕵️ Casus' : st.roles[p] })),
         votes: Object.entries(st.votes).map(([a, b]) => `${N[a]} → ${N[b]}`),
         answer: st.guess && st.guess.answer,
@@ -374,8 +377,10 @@ const game = {
     delete st.seen[pid];
     delete st.votes[pid];
     for (const k of Object.keys(st.votes)) if (st.votes[k] === pid) delete st.votes[k];
+    if (st.first === pid && st.players.length) st.first = pick(st.players);
     if (st.spies.includes(pid)) {
       st.spies = st.spies.filter((p) => p !== pid);
+      (st.gone ||= []).push(pid);
       if (!st.spies.length && !['result', 'over'].includes(st.phase)) return finish(st, 'town', `${st.names[pid]} (casus) oyundan ayrıldı.`, {});
     }
     if (st.phase === 'reveal' && st.players.every((p) => st.seen[p])) {
@@ -406,7 +411,7 @@ export default game;
 // ---------------- Ekranlar ----------------
 
 function LocationList({ v, pickMode, onPick }) {
-  const key = `larrp.spyX.${v.round}.${v.list.length}`;
+  const key = `larrp.spyX.${v.gid}.${v.me}.${v.round}`;
   const [crossed, setCrossed] = useState(() => {
     try { return JSON.parse(sessionStorage.getItem(key) || '{}'); } catch { return {}; }
   });
@@ -442,7 +447,7 @@ function RoleCard({ v, act }) {
             if (confirm('Oyunu durdurup mekânı tahmin etmek istiyor musun? Yanlışsa kaybedersin!')) act({ type: 'spyGuess' });
           }}>🎯 Mekânı tahmin et</button>`}
         </div>`
-      : html`<div class="role"><div class="role-emoji">📍</div><div class="role-sub">Mekân</div><div class="role-title">${v.loc}</div>
+      : html`<div class="role"><div class="role-emoji">📍</div><div class="role-sub">Mekân</div><div class="role-title">${[v.loc]}</div>
           ${v.role && html`<div class="role-sub">Rolün</div><div class="role-role">${v.role}</div>`}
           <p class="muted">Aranızda ${v.spyCount > 1 ? `${v.spyCount} casus` : 'bir casus'} var.</p>
         </div>`}
@@ -457,10 +462,10 @@ function Result({ v }) {
     <p>${r.reason}</p>
   </div>
   <div class="card">
-    <div class="kv"><span>Mekân</span><b>${r.loc}</b></div>
+    <div class="kv"><span>Mekân</span><b>${[r.loc]}</b></div>
     <div class="kv"><span>Kategori</span><b>${r.cat}</b></div>
     <div class="kv"><span>Casus</span><b>${r.spies.join(', ')}</b></div>
-    ${r.answer && html`<div class="kv"><span>Casusun tahmini</span><b>${r.answer}</b></div>`}
+    ${r.answer && html`<div class="kv"><span>Casusun tahmini</span><b>${[r.answer]}</b></div>`}
     <details><summary>Herkesin rolü</summary>
       ${r.roles.map((x) => html`<div class="kv"><span>${x.name}</span><b>${x.role}</b></div>`)}
       ${r.votes.length > 0 && html`<h4>Oylar</h4>${r.votes.map((x) => html`<div class="muted">${x}</div>`)}`}

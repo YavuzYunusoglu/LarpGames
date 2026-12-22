@@ -65,8 +65,13 @@ function wireRules() {
   const out = {};
   for (let n = 3; n <= 6; n++) {
     const rules = [];
-    for (let i = 0; i < 3; i++) {
+    const used = new Set();
+    while (rules.length < 3) {
       const c = wireConds();
+      // aynı koşul (ya da ikinci bir pil koşulu) hiç uygulanamayacak bir kural olur
+      const id = c.t.includes('pil') ? 'pil' : c.t;
+      if (used.has(id)) continue;
+      used.add(id);
       rules.push({ cond: c, act: wireAction(n, c.has) });
     }
     out[n] = { rules, def: wireAction(n, null) };
@@ -88,10 +93,12 @@ function buttonRules() {
     let r;
     if (kind === 0) { const c = pick(BTN_COLORS); r = { t: `Düğme ${c} ise`, f: (m) => m.color === c }; }
     else if (kind === 1) { const l = pick(BTN_LABELS); r = { t: `Düğmede “${l}” yazıyorsa`, f: (m) => m.label === l }; }
-    else if (kind === 2) { const c = pick(BTN_COLORS), l = pick(BTN_LABELS); r = { t: `${c[0].toLocaleUpperCase('tr') + c.slice(1)} düğmede “${l}” yazıyorsa`, f: (m) => m.color === c && m.label === l }; }
+    else if (kind === 2) { const c = pick(BTN_COLORS), l = pick(BTN_LABELS); r = { t: `${c[0].toLocaleUpperCase('tr') + c.slice(1)} düğmede “${l}” yazıyorsa`, f: (m) => m.color === c && m.label === l, under: [`Düğme ${c} ise`, `Düğmede “${l}” yazıyorsa`] }; }
     else { const k = 1 + rand(3); r = { t: `Bombada ${k} taneden fazla pil varsa`, f: (m, e) => e.batteries > k }; }
-    if (used.has(r.t)) continue;
-    used.add(r.t);
+    // tekrar eden ya da daha genel bir kuralın gölgesinde kalan kuralı koyma
+    const id = kind === 3 ? 'pil' : r.t;
+    if (used.has(id) || (r.under || []).some((x) => used.has(x))) continue;
+    used.add(id);
     r.a = Math.random() < 0.5 ? 'tap' : 'hold';
     rules.push(r);
   }
@@ -459,15 +466,16 @@ function SimonPads({ flashes }) {
     return () => { stop = true; clearTimeout(t); };
   }, [flashes.join(',')]);
   const litColor = lit >= 0 ? flashes[lit] : null;
-  return html`<div class="simon">${SIMON.map((c) => html`<div class=${`pad ${litColor === c ? 'lit' : ''}`} style=${`--c:${CSS[c]}`}></div>`)}</div>`;
+  return html`<div class="simon">${SIMON.map((c) => html`<div class=${`pad ${litColor === c ? 'lit' : ''}`} style=${`--c:${CSS[c]}`}><small>${c}</small></div>`)}</div>`;
 }
 
 function ModuleView({ m }) {
   return html`<div class=${`bmod ${m.solved ? 'solved' : ''}`}>
     <div class="bmod-head"><${ModTitle} kind=${m.kind} i=${m.id} /><i class="led"></i></div>
-    ${m.kind === 'wires' && html`<div class="wires">${m.wires.map((c, i) => html`<div class=${`wire ${m.cut.includes(i) ? 'cut' : ''}`}><span>${i + 1}</span><b style=${`--c:${CSS[c]}`}></b></div>`)}</div>`}
+    ${m.kind === 'wires' && html`<div class="wires">${m.wires.map((c, i) => html`<div class=${`wire ${m.cut.includes(i) ? 'cut' : ''}`}><span>${i + 1}</span><b style=${`--c:${CSS[c]}`}></b><small>${c}</small></div>`)}</div>`}
     ${m.kind === 'button' && html`<div class="bigbtn-wrap"><div class="bigbtn" style=${`--c:${CSS[m.color]}`}><span>${m.label}</span></div>
-      <div class="strip" style=${m.strip ? `--c:${CSS[m.strip]}` : ''}></div></div>`}
+      <div class="strip" style=${m.strip ? `--c:${CSS[m.strip]}` : ''}></div>
+      <small>Düğme: ${m.color}${m.strip ? html`<br/>Şerit: ${m.strip}` : ''}</small></div>`}
     ${m.kind === 'symbols' && html`<div class="symgrid">${m.syms.map((s) => html`<div class=${`sym ${m.pressed.includes(s) ? 'on' : ''}`}>${s}</div>`)}</div>`}
     ${m.kind === 'password' && html`<div class="pw">${m.letters.map((l) => html`<div class="pwl">${l}</div>`)}</div>`}
     ${m.kind === 'simon' && html`${m.solved ? html`<div class="simon done"></div>` : html`<${SimonPads} flashes=${m.flashes} />`}<small class="muted">Aşama ${Math.min(m.stage, m.len)}/${m.len}</small>`}
@@ -531,7 +539,7 @@ function EdgeCard({ e }) {
     <small class="muted">Bunlar ekranda görünmüyor — sorulduğunda söyle!</small>
     <div class="kv"><span>Seri numarası</span><b class="mono">${e.serial}</b></div>
     <div class="kv"><span>Pil sayısı</span><b>${'🔋'.repeat(e.batteries) || '0'} (${e.batteries})</b></div>
-    <div class="kv"><span>Göstergeler</span><b>${e.inds.length ? e.inds.map((i) => `${i.n} ${i.lit ? '💡yanıyor' : '⚫sönük'}`).join(', ') : 'yok'}</b></div>
+    <div class="kv"><span>Göstergeler</span><b>${e.inds.length ? e.inds.map((i, k) => html`${k ? ', ' : ''}${[i.n]} ${i.lit ? '💡yanıyor' : '⚫sönük'}`) : 'yok'}</b></div>
   </div>`;
 }
 

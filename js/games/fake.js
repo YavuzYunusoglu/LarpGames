@@ -5,10 +5,12 @@ import { shuffle, sameWord, fold, lockTouch, trUpper } from '../core/util.js';
 import { Timer, Reveal, PlayerGrid, Banner } from '../ui.js';
 import { packsFor } from '../content/index.js';
 import { drawCards, uniqueCards } from '../content/fresh.js';
-import { isAdmin, timerFor, expired, names, zeros, ranked, AnswerForm, Podium } from './common.js';
-import { paint, StrokeView } from './draw.js';
+import { isAdmin, timerFor, expired, names, zeros, ranked, AnswerForm, Podium, champion, useAutoSubmit } from './common.js';
+import { paint, StrokeView, fitCanvas } from './draw.js';
 
 const W = 1000, H = 750;
+const CNAMES = ['kırmızı', 'mavi', 'yeşil', 'turuncu', 'mor', 'pembe', 'turkuaz', 'siyah', 'kahve', 'gri'];
+const cname = (c) => CNAMES[PCOLORS.indexOf(c)] || '';
 const PCOLORS = ['#e5484d', '#3b82f6', '#22c55e', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6', '#111111', '#8b5a2b', '#64748b'];
 
 function buildDeck(s) {
@@ -28,6 +30,7 @@ function newRound(st) {
   const n = st.players.length;
   const fakeN = st.s.fakes === 'auto' ? (n >= 8 ? 2 : 1) : Math.min(+st.s.fakes, n - 2);
   st.fakes = shuffle(st.players).slice(0, fakeN);
+  st.gone = []; // bu turda oyundan çıkan sahte ressamlar
   st.order = shuffle(st.players);
   st.turn = 0;
   st.strokes = [];
@@ -101,6 +104,7 @@ const game = {
     { key: 'drawTime', type: 'select', label: 'Çizgi başına süre', options: [[0, 'Sınırsız'], [20, '20 sn'], [30, '30 sn'], [45, '45 sn']] },
     { key: 'rounds', type: 'number', label: 'Tur sayısı', min: 1, max: 10 },
   ],
+  localOff: ['drawTime'],
   defaults: { packs: ['hayvan', 'esya', 'yemek', 'yer', 'masal', 'spor'], level: 'kolay', laps: 2, fakes: 'auto', drawTime: 30, rounds: 3 },
   validate(s) {
     return buildDeck(s).length < 3 ? 'Seçili kategorilerde yeterli kelime yok.' : null;
@@ -129,6 +133,7 @@ const game = {
         break;
       case 'stroke': {
         if (st.phase !== 'draw' || (me !== drawer(st) && !isAdmin(actor))) break;
+        if (a.turn !== undefined && a.turn !== st.turn + 1) break; // sıra bu arada geçti
         const p = Array.isArray(a.p) ? a.p.slice(0, 1200).map((x) => Math.max(0, Math.min(1000, Math.round(+x) || 0))) : [];
         if (p.length >= 2) st.strokes.push({ c: st.colors[drawer(st)], w: 8, p, by: drawer(st) });
         nextTurn(st);
@@ -206,7 +211,7 @@ const game = {
       voted: Object.keys(st.votes).length, notVoted: st.players.filter((p) => !st.votes[p]).map((p) => N[p]),
       caught: st.caught ? N[st.caught] : null,
       result: done && st.result ? {
-        ...st.result, word: st.word.w, fakes: st.fakes.map((p) => N[p]), guess: st.guess,
+        ...st.result, word: st.word.w, fakes: [...st.fakes.map((p) => N[p]), ...(st.gone || []).map((p) => `${N[p]} (ayrıldı)`)], guess: st.guess,
         votes: Object.entries(st.voteCnt || {}).filter(([k]) => k !== '_grup').map(([p, c]) => `${N[p] || p}: ${c}`),
       } : null,
       ranking: ranked(st),
@@ -232,6 +237,7 @@ const game = {
     for (const k of Object.keys(st.votes)) if (st.votes[k] === pid) delete st.votes[k];
     if (st.fakes.includes(pid)) {
       st.fakes = st.fakes.filter((p) => p !== pid);
+      (st.gone ||= []).push(pid);
       if (!st.fakes.length && !['result', 'end'].includes(st.phase)) return finish(st, 'artists', `${st.names[pid]} (sahte ressam) oyundan ayrıldı.`);
     }
     if (st.phase === 'reveal' && st.players.every((p) => st.seen[p])) startDraw(st);
@@ -245,7 +251,7 @@ const game = {
 export default game;
 
 // Tek çizgi ekleme tuvali: önceki çizgiler arka planda, kendi çizgin kendi renginde
-function StrokePad({ strokes, color, onSubmit }) {
+function StrokePad({ strokes, color, onSubmit, timer }) {
   const ref = useRef();
   const line = useRef(null);
   const [, force] = useState(0);
@@ -254,15 +260,17 @@ function StrokePad({ strokes, color, onSubmit }) {
     if (!cv) return;
     paint(cv.getContext('2d'), line.current ? [...strokes, { c: color, w: 8, p: line.current }] : strokes);
   };
+  const latest = useRef(redraw);
+  latest.current = redraw;
   useEffect(() => {
     const cv = ref.current;
-    const r = cv.getBoundingClientRect();
-    cv.width = r.width * (window.devicePixelRatio || 1);
-    cv.height = (cv.width * H) / W;
-    redraw();
-    return lockTouch(cv);
+    const unfit = fitCanvas(cv, () => latest.current());
+    const unlock = lockTouch(cv);
+    return () => { unfit(); unlock(); };
   }, []);
   useEffect(redraw, [strokes.length]);
+  // süre bitiyorsa çizilmiş ama eklenmemiş çizgi kaybolmasın
+  useAutoSubmit(timer, () => { if (line.current && line.current.length > 2) onSubmit(line.current); });
   const pt = (e) => {
     const r = ref.current.getBoundingClientRect();
     return [Math.round(((e.clientX - r.left) / r.width) * W), Math.round(((e.clientY - r.top) / r.height) * H)];
@@ -295,12 +303,12 @@ function StrokePad({ strokes, color, onSubmit }) {
       <button class="btn ghost grow" disabled=${!has} onClick=${() => { line.current = null; redraw(); force((x) => x + 1); }}>↶ Sil, yeniden çiz</button>
       <button class="btn primary grow" disabled=${!has} onClick=${() => onSubmit(line.current)}>Çizgiyi ekle ✓</button>
     </div>
-    <small class="muted center">Kalemi kaldırmadan TEK bir çizgi çiz. Rengin: <i class="swatch" style=${`--c:${color}`}></i></small>
+    <small class="muted center">Kalemi kaldırmadan TEK bir çizgi çiz. Rengin: <i class="swatch" style=${`--c:${color}`}></i> ${cname(color)}</small>
   </div>`;
 }
 
 function Legend({ v }) {
-  return html`<div class="chips center">${v.order.map((o) => html`<span class=${`chip static ${v.drawerId === o.id ? 'on' : ''}`}><i class="swatch" style=${`--c:${o.color}`}></i>${o.name}</span>`)}</div>`;
+  return html`<div class="chips center">${v.order.map((o) => html`<span class=${`chip static ${v.drawerId === o.id ? 'on' : ''}`}><i class="swatch" style=${`--c:${o.color}`}></i>${o.name}<small class="mark-only">${cname(o.color)}</small></span>`)}</div>`;
 }
 
 function RoleCard({ v }) {
@@ -308,7 +316,7 @@ function RoleCard({ v }) {
     ${v.isFake
       ? html`<div class="role spy"><div class="role-emoji">🎭</div><div class="role-title">SAHTE RESSAMSIN</div><p>Kelimeyi bilmiyorsun. Kategori: <b>${v.cat}</b>. Çaktırmadan uyum sağla!</p>
           ${v.partners.length > 0 && html`<div class="pill">Diğer sahte: <b>${v.partners.join(', ')}</b></div>`}</div>`
-      : html`<div class="role"><div class="role-sub">${v.cat}</div><div class="role-title">${trUpper(v.word)}</div><p class="muted">Aranızda ${v.fakeCount > 1 ? `${v.fakeCount} sahte ressam` : 'bir sahte ressam'} var.</p></div>`}
+      : html`<div class="role"><div class="role-sub">${v.cat}</div><div class="role-title">${[trUpper(v.word)]}</div><p class="muted">Aranızda ${v.fakeCount > 1 ? `${v.fakeCount} sahte ressam` : 'bir sahte ressam'} var.</p></div>`}
   <//>`;
 }
 
@@ -329,7 +337,7 @@ function PlayerScreen({ v, act }) {
     ${ph !== 'result' && html`<${RoleCard} v=${v} />`}
     ${ph === 'reveal' && (v.seen ? html`<${Banner}>Diğerleri bekleniyor… (${v.seenCount}/${v.total})<//>` : html`<button class="btn primary block big" onClick=${() => act({ type: 'seen' })}>Gördüm ✓</button>`)}
     ${ph === 'draw' && (v.myTurn
-      ? html`<${Banner} kind="warn">✏️ Sıra sende! Resme tek bir çizgi ekle.<//><${StrokePad} strokes=${v.strokes} color=${v.myColor} onSubmit=${(p) => act({ type: 'stroke', p })} key=${v.turn} />`
+      ? html`<${Banner} kind="warn">✏️ Sıra sende! Resme tek bir çizgi ekle.<//><${StrokePad} strokes=${v.strokes} color=${v.myColor} timer=${v.timer} onSubmit=${(p) => act({ type: 'stroke', p, turn: v.turn })} key=${v.turn} />`
       : html`<${Banner}>✏️ ${v.drawer} çiziyor…<//><div class="card"><${StrokeView} strokes=${v.strokes} /></div><${Legend} v=${v} />`)}
     ${ph === 'vote' && html`<div class="card"><${StrokeView} strokes=${v.strokes} /></div>
       <div class="card"><h3>${v.myVote ? 'Oyun kaydedildi ✓ (değiştirebilirsin)' : '🕵️ Sahte ressam kim?'}</h3>
@@ -343,19 +351,21 @@ function PlayerScreen({ v, act }) {
 
 function TableScreen({ v, act, local }) {
   const ph = v.phase;
-  if (ph === 'end') return html`<div class="stack tv"><${Podium} list=${v.ranking} title="🏆 Final" /><button class="btn primary block" onClick=${() => act({ type: 'again' })}>Yeniden oyna</button></div>`;
+  if (ph === 'end') return html`<div class="stack tv"><div class="result townwin"><div class="result-emoji">🏆</div><h2>${champion(v.ranking, (n) => `${n} kazandı!`)}</h2></div><${Podium} list=${v.ranking} title="Final" /><button class="btn primary block" onClick=${() => act({ type: 'again' })}>Yeniden oyna</button></div>`;
   return html`<div class="stack tv">
     <div class="row between"><span class="tag">Tur ${v.round}/${v.rounds}</span><span class="tag">Kategori: ${v.cat}</span>${ph === 'draw' && html`<span class="tag">Çizgi ${v.turn}/${v.turns}</span>`}</div>
     ${ph === 'reveal' && html`<div class="card center"><h2>Herkes kelimesine baksın</h2><p>${v.seenCount}/${v.total}</p><button class="btn primary" onClick=${() => act({ type: 'start' })}>Çizime başla ✏️</button></div>`}
     ${ph !== 'reveal' && html`<div class="card fake-canvas"><${StrokeView} strokes=${v.strokes} /></div><${Legend} v=${v} />`}
-    ${ph === 'draw' && html`<div class="center"><h2>✏️ ${v.drawer} çiziyor</h2></div>${v.timer && html`<${Timer} t=${v.timer} big />`}`}
+    ${ph === 'draw' && html`<div class="center"><h2>✏️ ${v.drawer} çiziyor</h2></div>${v.timer && html`<${Timer} t=${v.timer} big />`}
+      <button class="btn xs ghost" onClick=${() => confirm(`${v.drawer} çizmeden sıra geçsin mi?`) && act({ type: 'stroke', p: [], turn: v.turn })}>Sırayı geç</button>`}
     ${ph === 'vote' && (local
       ? html`<div class="card"><h3>Herkes aynı anda parmakla göstersin — en çok kimi gösterdiniz?</h3>
           <${PlayerGrid} players=${v.players} onPick=${(id) => confirm('Bu kişi suçlansın mı?') && act({ type: 'closeVote', decide: id })} />
           <button class="btn ghost block" onClick=${() => act({ type: 'closeVote', decide: null })}>Oylar bölündü</button></div>`
       : html`<div class="card center"><h2>🕵️ Sahte ressam kim? Telefonlardan oylayın</h2><p>${v.voted}/${v.total} · bekleniyor: ${v.notVoted.join(', ')}</p>
           <button class="btn ghost" onClick=${() => act({ type: 'closeVote' })}>Oylamayı bitir</button></div>`)}
-    ${ph === 'fakeguess' && html`<${Banner} kind="warn">🎭 ${v.caught} yakalandı! Son şans: kelimeyi tahmin ediyor…<//>`}
+    ${ph === 'fakeguess' && html`<${Banner} kind="warn">🎭 ${v.caught} yakalandı! Son şans: kelimeyi tahmin ediyor…<//>
+      ${!local && html`<button class="btn xs ghost" onClick=${() => confirm('Tahmin beklenmesin mi? Yanlış sayılır.') && act({ type: 'fakeGuess', text: '' })}>Tahmini atla (yanlış say)</button>`}`}
     ${ph === 'result' && html`<${ResultBox} v=${v} act=${act} admin /><${Podium} list=${v.ranking} />
       <button class="btn primary big block" onClick=${() => act({ type: 'next' })}>${v.round >= v.rounds ? 'Sonuçlar 🏁' : 'Sonraki tur →'}</button>`}
   </div>`;

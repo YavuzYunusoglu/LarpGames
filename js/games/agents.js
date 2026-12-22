@@ -111,6 +111,8 @@ function resolveCard(st, as, input) {
   const N = st.names;
   const h = as.to;
   const c = as.card;
+  // hedefler oyunda olmalı (kart açıkken biri çıkmış olabilir)
+  for (const t of [input.t1, input.t2]) if (t && !st.players.includes(t)) return false;
   const lockMsg = (p) => `🔒 ${N[p]} hakkındaki kayıtlar kilitli (Kalkan).`;
   switch (c.type) {
     case 'sorgu': {
@@ -204,12 +206,13 @@ function toVoteOrNext(st) {
   } else startRound(st);
 }
 
-function finish(st, arrested, reason) {
+function finish(st, arrested, reason, forced) {
   const N = st.names;
   st.phase = 'result';
   st.timer = null;
   let townWins;
-  if (!arrested) townWins = false;
+  if (forced) townWins = forced === 'T';
+  else if (!arrested) townWins = false;
   else if (st.s.win === 'lider' && st.s.leader) townWins = st.roles[arrested] === 'lider';
   else townWins = st.teams[arrested] === 'G';
   const winner = townWins ? 'T' : 'G';
@@ -411,6 +414,12 @@ const game = {
     return false;
   },
 
+  // yalnız herkese açık adımlar: kime istihbarat geldiği sesten anlaşılmasın
+  waits(st) {
+    if (st.phase === 'reveal') return st.players.filter((p) => !st.seen[p]);
+    if (st.phase === 'assign') return [st.chief];
+    return st.phase === 'vote' ? st.players.filter((p) => !st.votes[p]) : [];
+  },
   pending(st) {
     const N = st.names;
     const unseen = (p) => (st.logs[p] || []).some((l) => !l.seen);
@@ -492,6 +501,16 @@ const game = {
     delete st.votes[pid];
     if (st.ready) delete st.ready[pid];
     for (const k of Object.keys(st.votes)) if (st.votes[k] === pid) delete st.votes[k];
+    if (st.phase === 'result') return;
+    // taraflardan biri tamamen çıktıysa oyun biter; Lider çıktıysa liderlik kalan bir Gölge'ye geçer
+    const G = st.players.filter((p) => st.teams[p] === 'G');
+    if (!G.length) return finish(st, null, 'Son Gölge ajanı masadan ayrıldı. Teşkilat temizlendi!', 'T');
+    if (G.length === st.players.length) return finish(st, null, 'Masada Teşkilat ajanı kalmadı.', 'G');
+    if (st.roles[pid] === 'lider') {
+      const next = G.find((p) => st.roles[p] === 'golge') || G[0];
+      st.roles[next] = 'lider';
+      addLog(st, next, '👁️ Gölge Lideri ayrıldı — yeni LİDER sensin. Sorgu ve raporlarda Teşkilat görünürsün.', 'G');
+    }
     if (st.phase === 'reveal' && st.players.every((p) => st.seen[p])) startRound(st);
     else if (st.phase === 'assign' && st.chief === pid) game.act(st, 'host', { type: 'autoAssign' });
     else if (st.phase === 'resolve') {
@@ -550,8 +569,10 @@ function Dossier({ v, act }) {
 }
 
 function ChiefPanel({ v, act }) {
-  const [map, setMap] = useState({});
+  const [raw, setMap] = useState({});
   const [sel, setSel] = useState(null);
+  // kart verilen kişi bu arada çıktıysa seçimi geçersiz say
+  const map = Object.fromEntries(Object.entries(raw).filter(([, to]) => to === 'burn' || v.players.some((p) => p.id === to)));
   const others = v.players.filter((p) => p.id !== v.me);
   const assigned = Object.values(map).filter((x) => x && x !== 'burn');
   const ok = assigned.length === v.need && new Set(assigned).size === v.need;
@@ -577,9 +598,11 @@ function ChiefPanel({ v, act }) {
 }
 
 function UseCard({ v, c, act }) {
-  const [t1, setT1] = useState(null);
-  const [t2, setT2] = useState(null);
+  const [s1, setT1] = useState(null);
+  const [s2, setT2] = useState(null);
   const [claim, setClaim] = useState(null);
+  const here = (id) => (v.players.some((p) => p.id === id) ? id : null);
+  const t1 = here(s1), t2 = here(s2);
   const others = v.players.filter((p) => p.id !== v.me);
   const name = (id) => (v.players.find((p) => p.id === id) || {}).name;
   const use = (input) => act({ type: 'use', cardId: c.id, input });

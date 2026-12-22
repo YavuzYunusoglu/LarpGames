@@ -2,11 +2,14 @@
 import { FIREBASE_CONFIG } from '../../config.js';
 import { store } from '../core/util.js';
 
-export function getFbConfig() {
+// Davet linkindeki Firebase ayarı (varsa). Adres değişince kaybolur; katılırken okunup istemciyle saklanır.
+export function linkFbConfig() {
   const urlFb = new URLSearchParams(location.hash.split('?')[1] || '').get('fb');
-  if (urlFb) {
-    try { return JSON.parse(decodeURIComponent(escape(atob(urlFb)))); } catch {}
-  }
+  if (!urlFb) return null;
+  // eski linklerde kodlanmamış '+' işareti boşluğa dönüşür
+  try { return JSON.parse(decodeURIComponent(escape(atob(urlFb.replace(/ /g, '+'))))); } catch { return null; }
+}
+export function getFbConfig() {
   return store.get('larrp.fbConfig') || FIREBASE_CONFIG || null;
 }
 export const fbFromRepo = () => !!FIREBASE_CONFIG;
@@ -36,19 +39,20 @@ export async function hostTransport(kind, code, h) {
   return hostP2P(code, h);
 }
 
-export async function clientTransport(kind, code, pid, getName, h) {
+// me: { pid, key, sid } — key yalnız moderatörle paylaşılan gizli anahtar, sid bu sekmenin numarası
+export async function clientTransport(kind, code, me, getHello, h, fb) {
   if (kind === 'fb') {
     const { joinFB } = await import('./fb.js');
-    return joinFB(code, getFbConfig(), pid, getName, h);
+    return joinFB(code, fb || getFbConfig(), me, getHello, h);
   }
   const { joinP2P } = await import('./p2p.js');
-  return joinP2P(code, pid, getName, h);
+  return joinP2P(code, me, getHello, h);
 }
 
 export function joinUrl(code, kind) {
   const base = location.origin + location.pathname;
   let q = kind === 'fb' ? '?n=fb' : '';
   // Firebase ayarı depoda değil, sadece bu cihazdaysa linke ekle ki oyuncular da bağlanabilsin
-  if (kind === 'fb' && !FIREBASE_CONFIG && store.get('larrp.fbConfig')) q += '&fb=' + encodeFb(store.get('larrp.fbConfig'));
+  if (kind === 'fb' && !FIREBASE_CONFIG && store.get('larrp.fbConfig')) q += '&fb=' + encodeURIComponent(encodeFb(store.get('larrp.fbConfig')));
   return `${base}#/j/${code}${q}`;
 }

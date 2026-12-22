@@ -50,7 +50,11 @@ function score(st) {
   } else {
     for (const p of [...lonely, ...noAnswer]) delta[p] = (delta[p] || 0) - 1;
   }
-  for (const [p, d] of Object.entries(delta)) st.scores[p] = Math.max(0, (st.scores[p] || 0) + d);
+  for (const [p, d] of Object.entries(delta)) {
+    const was = st.scores[p] || 0;
+    st.scores[p] = Math.max(0, was + d);
+    delta[p] = st.scores[p] - was; // puan 0'ın altına inmez: ekranda gerçek değişim görünsün
+  }
   st.res = { herd: herd && herd.id, tie: max >= 2 && top.length > 1, delta, newSheep, lonely: [...lonely, ...noAnswer] };
   st.phase = 'result';
   // kazanan: hedefe ulaşan ve kara koyunu taşımayan
@@ -83,6 +87,7 @@ const game = {
     { key: 'penalty', type: 'select', label: 'Yalnız kalana ceza', options: [['koyun', '🐑‍⬛ Kara koyun'], ['eksi', '−1 puan']] },
     { key: 'writeTime', type: 'select', label: 'Yazma süresi', options: [[0, 'Sınırsız'], [30, '30 sn'], [45, '45 sn'], [60, '60 sn']], help: 'Tek telefonda süre kullanılmaz' },
   ],
+  localOff: ['writeTime'],
   defaults: { packs: ['genel', 'bizden', 'oyun'], target: 8, penalty: 'koyun', writeTime: 45 },
   validate(s) {
     return poolFrom('herd', s.packs).length < 3 ? 'Seçili paketlerde yeterli soru yok.' : null;
@@ -203,7 +208,7 @@ export default game;
 
 const Prompt = ({ v, big }) => html`<div class=${`card question ${big ? 'big' : ''}`}>
   <div class="row between"><span class="tag">Tur ${v.round}</span><span class="tag">Hedef: ${v.target} puan</span></div>
-  <div class="qtext">${v.prompt}</div>
+  <div class="qtext">${[v.prompt]}</div>
 </div>`;
 
 function Groups({ v, admin, act }) {
@@ -218,8 +223,8 @@ function Groups({ v, admin, act }) {
   return html`<div class="herd-groups">
     ${v.groups.map((g) => html`<div class=${`herd-group ${g.herd ? 'herd' : ''} ${g.members.length === 1 ? 'alone' : ''} ${sel === g.id ? 'sel' : ''}`} onClick=${() => click(g)}>
       <div class="hg-count">${g.members.length === 1 ? '🐑‍⬛' : '🐑'.repeat(Math.min(g.members.length, 6))}${g.members.length > 6 ? ` ×${g.members.length}` : ''}</div>
-      ${admin ? html`<button class="plain hg-text" aria-pressed=${sel === g.id}>${trUpper(g.text)}</button>` : html`<div class="hg-text">${trUpper(g.text)}</div>`}
-      <div class="hg-members">${g.members.map((m) => html`<span class="chip static">${m.name}${m.text !== g.text ? html` <small>(${m.text})</small>` : ''}
+      ${admin ? html`<button class="plain hg-text" aria-pressed=${sel === g.id}>${[trUpper(g.text)]}</button>` : html`<div class="hg-text">${[trUpper(g.text)]}</div>`}
+      <div class="hg-members">${g.members.map((m) => html`<span class="chip static">${m.name}${m.text !== g.text ? html` <small>(${[m.text]})</small>` : ''}
         ${admin && g.members.length > 1 && html`<button class="mini-x" aria-label=${m.name + " adlı oyuncuyu gruptan ayır"} title="Gruptan ayır" onClick=${(e) => { e.stopPropagation(); act({ type: 'split', pid: m.id }); }}>✕</button>`}</span>`)}</div>
     </div>`)}
   </div>
@@ -232,7 +237,7 @@ function ResultBanner({ v }) {
     ${v.res.tie ? html`<h3>⚖️ Sürü bölündü — en kalabalık gruplar eşit, kimse puan almadı.</h3>` : v.groups.find((g) => g.herd) ? html`<h3>🐑 Sürü: “${v.groups.find((g) => g.herd).text}” — gruptakiler +1</h3>` : html`<h3>Çoğunluk oluşmadı.</h3>`}
     ${v.penalty === 'koyun'
       ? v.res.newSheep ? html`<p>🐑‍⬛ Kara koyun artık <b>${v.res.newSheep}</b>’de!</p>` : v.sheep ? html`<p class="muted">Kara koyun hâlâ ${v.sheep}’de.</p>` : ''
-      : v.res.lonely.length ? html`<p>Yalnız kalanlar −1: ${v.res.lonely.join(', ')}</p>` : ''}
+      : v.res.lonely.length ? html`<p>Yalnız kalanlar −1 (puan 0’ın altına inmez): ${v.res.lonely.join(', ')}</p>` : ''}
   </div>`;
 }
 
@@ -244,8 +249,8 @@ function PlayerScreen({ v, act }) {
     ${v.timer && html`<div class="row center"><${Timer} t=${v.timer} /></div>`}
     <${Prompt} v=${v} />
     ${ph === 'write' && (v.myAnswer
-      ? html`<div class="card center"><p>Cevabın:</p><div class="big-txt">“${v.myAnswer}”</div><button class="btn xs ghost mt" onClick=${() => act({ type: 'unanswer' })}>Değiştir</button><p class="muted">Sürü bekleniyor…</p></div>`
-      : html`<${AnswerForm} label="Çoğunluk ne yazar?" max=${30} placeholder="Herkesin yazacağı şey…" onSubmit=${(t) => act({ type: 'answer', text: t })} />`)}
+      ? html`<div class="card center"><p>Cevabın:</p><div class="big-txt">“${[v.myAnswer]}”</div><button class="btn xs ghost mt" onClick=${() => act({ type: 'unanswer' })}>Değiştir</button><p class="muted">Sürü bekleniyor…</p></div>`
+      : html`<${AnswerForm} label="Çoğunluk ne yazar?" max=${30} timer=${v.timer} placeholder="Herkesin yazacağı şey…" onSubmit=${(t) => act({ type: 'answer', text: t })} />`)}
     ${ph === 'review' && html`<${Banner}>Moderatör cevapları kontrol ediyor…<//><${Groups} v=${v} />`}
     ${ph === 'result' && html`<div class="card center"><p>Bu tur</p><div class="big-txt">${v.myDelta > 0 ? '+' : ''}${v.myDelta}</div></div>
       <${ResultBanner} v=${v} /><${Groups} v=${v} /><${Podium} list=${v.ranking} />`}

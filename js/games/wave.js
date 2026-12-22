@@ -4,13 +4,9 @@ import { html, useState, useRef, useEffect } from '../lib.js';
 import { shuffle } from '../core/util.js';
 import { drawCards } from '../content/fresh.js';
 import { Timer, Banner } from '../ui.js';
-import { isAdmin, timerFor, expired, poolFrom, names, zeros, ranked, Podium, teamsForStart, teamField } from './common.js';
+import { isAdmin, timerFor, expired, poolFrom, names, zeros, ranked, Podium, TEAMS, teamsForStart, teamField, restart } from './common.js';
 
 const COLORS = ['#ff4d5a', '#3b82f6', '#22c55e', '#f59e0b', '#a855f7', '#ec4899', '#14b8a6', '#eab308', '#f97316', '#06b6d4', '#84cc16', '#e11d48'];
-const TEAMS = [
-  { id: 'A', name: 'Kırmızı Takım', color: '#ff4d5a' },
-  { id: 'B', name: 'Mavi Takım', color: '#3b82f6' },
-];
 // hedefe uzaklığa göre puan (skala 0–100)
 const ZONES = [
   [4, 4],
@@ -36,6 +32,8 @@ function drawTarget(st) {
 
 function newTurn(st) {
   st.turnNo++;
+  // odadan çıkanı ve tahmin edecek kimsesi kalmayanı atla
+  while (st.turnNo < st.givers.length && (!st.players.includes(st.givers[st.turnNo]) || !guessers(st, st.givers[st.turnNo]).length)) st.turnNo++;
   if (st.turnNo >= st.givers.length) {
     st.phase = 'end';
     st.timer = null;
@@ -54,8 +52,8 @@ function newTurn(st) {
   st.timer = null;
 }
 // tahmin edenler: kooperatifte herkes; takım modunda ipucu verenin takımı
-function guessers(st) {
-  return st.players.filter((p) => p !== st.giver && (st.s.mode !== 'takim' || st.teamOf[p] === st.teamOf[st.giver]));
+function guessers(st, giver = st.giver) {
+  return st.players.filter((p) => p !== giver && (st.s.mode !== 'takim' || st.teamOf[p] === st.teamOf[giver]));
 }
 function average(st, ids) {
   return ids.length ? ids.reduce((sum, id) => sum + (st.needles[id] ?? 50), 0) / ids.length : 50;
@@ -136,6 +134,11 @@ const game = {
     { key: 'perPlayer', type: 'number', label: 'Herkes kaç kez ipucu versin', min: 1, max: 3 },
     { key: 'guessTime', type: 'select', label: 'Tahmin süresi', options: [[0, 'Sınırsız'], [60, '60 sn'], [90, '90 sn'], [120, '2 dk']] },
   ],
+  warn: (st) => {
+    if (st.s.mode !== 'takim') return null;
+    const few = TEAMS.filter((t) => st.players.filter((p) => st.teamOf[p] === t.id).length < 2).map((t) => t.name);
+    return few.length ? `${few.join(' ve ')} tarafında tahmin edecek kimse kalmadı; o takımın turları atlanıyor.` : null;
+  },
   defaults: { packs: ['genel', 'oyun'], randomTeams: false, mode: 'coop', clueMode: 'sozlu', perPlayer: 1, guessTime: 90 },
   validate(s, n) {
     if (s.mode === 'takim' && n < 4) return 'Takım modu için en az 4 oyuncu gerekli.';
@@ -196,12 +199,13 @@ const game = {
         if (!isAdmin(actor)) break;
         if (st.phase === 'guess') afterGuess(st);
         else if (st.phase === 'lr') reveal(st);
+        else if (['pick', 'clue'].includes(st.phase) && (a.turn === undefined || a.turn === st.turnNo + 1)) newTurn(st);
         break;
       case 'next':
         if (isAdmin(actor) && st.phase === 'reveal') newTurn(st);
         break;
       case 'again':
-        if (isAdmin(actor) && st.phase === 'end') Object.assign(st, game.setup(st.players.map((id) => ({ id, name: st.names[id] })), st.s));
+        if (isAdmin(actor) && st.phase === 'end') restart(st, game.setup(st.players.map((id) => ({ id, name: st.names[id] })), st.s));
         break;
     }
   },
@@ -211,6 +215,11 @@ const game = {
       return true;
     }
     return false;
+  },
+  waits(st) {
+    if (st.phase === 'pick' || st.phase === 'clue') return [st.giver];
+    if (st.phase === 'guess') return guessers(st).filter((p) => !st.locked[p]);
+    return st.phase === 'lr' ? rivals(st).filter((p) => !st.lr[p]) : [];
   },
   common(st) {
     const N = st.names;
@@ -267,7 +276,8 @@ const game = {
     if (st.locked) delete st.locked[pid];
     if (st.needles) delete st.needles[pid];
     if (st.lr) delete st.lr[pid];
-    if (st.giver === pid && ['pick', 'clue', 'guess', 'lr'].includes(st.phase)) return newTurn(st);
+    // ipucu veren gitti ya da tahmin edecek kimse kalmadı: tur puansız geçer
+    if (['pick', 'clue', 'guess', 'lr'].includes(st.phase) && (st.giver === pid || !guessers(st).length)) return newTurn(st);
     if (st.phase === 'guess' && guessers(st).every((p) => st.locked[p])) afterGuess(st);
     else if (st.phase === 'lr' && rivals(st).every((p) => st.lr[p])) reveal(st);
   },
@@ -307,7 +317,7 @@ export function Dial({ scale, target, showTarget, needles = [], small, curtain, 
     </svg>
     ${teamNeedle != null && html`<small class="dial-average">Ortalama tahmin · ${teamNeedle.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} / 100</small>`}
     ${showTarget && target != null && html`<small class="dial-target">Hedef · ${target} / 100</small>`}
-    ${scale && html`<div class="dial-ends"><span>⬅ ${scale.a}</span><span>${scale.b} ➡</span></div>`}
+    ${scale && html`<div class="dial-ends"><span>⬅ ${[scale.a]}</span><span>${[scale.b]} ➡</span></div>`}
   </div>`;
 }
 
@@ -366,7 +376,7 @@ function PlayerScreen({ v, act }) {
   return html`<div class="stack">
     <div class="row between"><span class="tag">Tur ${v.turn}/${v.turns}</span>${v.team && html`<span class="tag" style=${`background:${v.team.color}`}>Sıra: ${v.team.name}</span>`}${v.timer && html`<${Timer} t=${v.timer} />`}</div>
     ${ph === 'pick' && (v.amGiver
-      ? html`<${Banner}>📡 İpucu Veren sensin! Bir skala seç.<//>${v.cards.map((c, i) => html`<button class="scale-card" onClick=${() => act({ type: 'pick', i })}><span>⬅ ${c.a}</span><b>↔</b><span>${c.b} ➡</span></button>`)}`
+      ? html`<${Banner}>📡 İpucu Veren sensin! Bir skala seç.<//>${v.cards.map((c, i) => html`<button class="scale-card" onClick=${() => act({ type: 'pick', i })}><span>⬅ ${[c.a]}</span><b>↔</b><span>${[c.b]} ➡</span></button>`)}`
       : html`<div class="card center"><h3>${v.giver} kart seçiyor…</h3></div>`)}
     ${ph === 'clue' && (v.amGiver
       ? html`<${Banner} kind="warn">🎯 Hedef burada — sadece sen görüyorsun!<//><${Dial} scale=${v.scale} target=${v.secret} showTarget />
@@ -413,6 +423,7 @@ function TableScreen({ v, act }) {
     ${ph === 'lr' && html`<${Banner}>${v.rivalsNames.join(', ')}: hedef takım iğnesinin solunda mı sağında mı? (${v.lrCount}/${v.rivalsNames.length})<//>`}
     ${ph === 'reveal' && html`<${Reveal} v=${v} /><${Scores} v=${v} />
       <button class="btn primary big block" onClick=${() => act({ type: 'next' })}>${v.turn >= v.turns ? 'Sonuçlar 🏁' : 'Sonraki tur →'}</button>`}
+    ${(ph === 'pick' || ph === 'clue') && html`<button class="btn xs ghost" onClick=${() => confirm(`${v.giver} atlansın mı? Bu tur puansız geçer.`) && act({ type: 'skip', turn: v.turn })}>Bu kişiyi atla</button>`}
     ${(ph === 'pick' || ph === 'clue' || ph === 'guess') && html`<${Scores} v=${v} />`}
   </div>`;
 }

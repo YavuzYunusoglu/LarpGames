@@ -1,6 +1,7 @@
 // Oyun setleri editörü: kendi kategorilerini, kelime paketlerini ve operasyon dosyalarını oluştur
-import { html, useState } from './lib.js';
-import { packsFor, savePack, deletePack, importPacks, exportPacks, PACK_TYPES } from './content/index.js';
+import { html, useState, useEffect } from './lib.js';
+import { squeeze, unsqueeze, toB64, fromB64 } from './core/codec.js';
+import { packsFor, savePack, deletePack, importPacks, exportPacks, readPack, PACK_TYPES } from './content/index.js';
 import { parseSpyText, spyToText } from './content/spy.js';
 import { splitWords } from './content/clue.js';
 import { parseScenarios, scenariosToText, splitList } from './content/agents.js';
@@ -20,38 +21,42 @@ const LINE_TYPES = {
   herd: { parse: parseLines, toText: (a) => a.join('\n'), unit: 'soru', min: 3, help: 'Her satıra herkesin aynı cevabı vermeye çalışacağı bir soru.', ph: 'Pizzaya asla konmaması gereken malzeme?' },
   scale: { parse: parseScales, toText: scalesToText, unit: 'skala', min: 3, help: 'Her satır: <code>Sol uç | Sağ uç</code>', ph: 'Soğuk | Sıcak' },
   tabu: { parse: parseTabu, toText: tabuToText, unit: 'kart', min: 5, help: 'Her satır: <code>Kelime: yasak1, yasak2, yasak3, yasak4, yasak5</code>', ph: 'Kedi: miyav, tüy, fare, evcil, pati' },
+  city: { parse: parseLines, toText: (a) => a.join('\n'), unit: 'kategori', min: 1, help: 'Her satıra bir kategori. Lobide tek tek seçilir.', ph: 'Süper kahraman\nTatlı\nAraba markası' },
+  head: { parse: parseLines, toText: (a) => a.join('\n'), unit: 'kart', min: 5, help: 'Her satıra bir kart: kişi, yer, eşya, yiyecek…', ph: 'Bizim sınıf öğretmeni\nMahallenin kedisi\nHalı saha' },
   stock: { parse: parseStock, toText: stockToText, unit: 'oyun/film', min: 3, help: 'Her satır: <code>Oyun adı | Steam uygulama no (ya da görsel URL) | çıkış yılı | fiyat USD (ücretsizse 0) | olumlu inceleme % | Metacritic (yoksa -)</code>. Uygulama no, Steam sayfasının adresindeki sayıdır (store.steampowered.com/app/<b>620</b>/…). Film eklemek için 3 alan yeter: <code>Film adı | vizyon yılı | IMDb puanı</code>; istersen sona afiş görselinin adresini de ekleyebilirsin: <code>… | IMDb puanı | görsel URL</code>.', ph: 'Portal 2 | 620 | 2011 | 9.99 | 99 | 95' },
 };
 import { download } from './core/util.js';
-import { Banner, Modal, TopBar, Icon } from './ui.js';
+import { Banner, Modal, TopBar, Icon, QR } from './ui.js';
 
 const count = (p) => (p.type === 'spy' ? `${p.items.length} mekân` : p.words ? `${p.words.kolay.length + p.words.orta.length + p.words.zor.length} kelime` : LINE_TYPES[p.type] ? `${p.items.length} ${LINE_TYPES[p.type].unit}` : `${(p.scenarios || []).length} senaryo`);
-const TAB_NAMES = { spy: 'Casus', clue: 'Tek İpucu', agents: 'Ajanlar', fib: 'Yalancı', who: 'Kim Yazdı', draw: 'Çizgi', stock: 'Borsa', quip: 'Kapışma / Laf', herd: 'Sürü', scale: 'Dalga', mime: 'Sessiz Sinema', tabu: 'Tabu' };
+const TAB_NAMES = { spy: 'Casus', clue: 'Tek İpucu', agents: 'Ajanlar', fib: 'Yalancı', who: 'Kim Yazdı', draw: 'Çizgi', stock: 'Borsa', quip: 'Kapışma / Laf', herd: 'Sürü', scale: 'Dalga', mime: 'Sessiz Sinema', tabu: 'Tabu', city: 'İsim Şehir', head: 'Alnımda' };
 
 export function PacksPage() {
   const [type, setType] = useState('spy');
   const [edit, setEdit] = useState(null);
   const [view, setView] = useState(null);
   const [imp, setImp] = useState(false);
+  const [share, setShare] = useState(null);
   const [, setTick] = useState(0);
   const refresh = () => setTick((x) => x + 1);
-  const packs = packsFor(type);
+  const packs = packsFor(type, { all: true });
 
   if (edit) return html`<${Editor} pack=${edit} onDone=${() => { setEdit(null); refresh(); }} />`;
 
   return html`<div class="screen pack-library">
     <${TopBar} title="Oyun setlerim" />
-    <div class="tabs wraptabs">${Object.entries(PACK_TYPES).map(([k, t]) => html`<button aria-pressed=${type === k} class=${type === k ? 'on' : ''} onClick=${() => setType(k)}><img class="tab-art" alt="" src=${`img/${k === 'scale' ? 'wave' : k}.webp`}/> ${TAB_NAMES[k]}</button>`)}</div>
+    <div class="tabs wraptabs">${Object.entries(PACK_TYPES).map(([k, t]) => html`<button aria-pressed=${type === k} class=${type === k ? 'on' : ''} onClick=${() => setType(k)}><img class="tab-art" alt="" src=${`img/s/${k === 'scale' ? 'wave' : k}.webp`}/> ${TAB_NAMES[k]}</button>`)}</div>
     <p class="muted">${PACK_TYPES[type].name}. Kendi setlerin bu cihazda saklanır; dışa aktarıp başka cihaza ya da arkadaşına gönderebilirsin. Oda kuran cihazdaki setler oyunda kullanılır, oyuncuların ayrıca yüklemesi gerekmez.</p>
     <button class="btn primary block" onClick=${() => setEdit(blank(type))}><${Icon} name="plus"/> Yeni set oluştur</button>
     <div class="pack-list mt">
       ${packs.map((p) => html`<div class="pack-row">
         <span class="pe">${p.emoji || '📦'}</span>
-        <div class="grow"><b>${p.name}</b><small class="muted">${count(p)}${p.builtin ? ' · hazır' : ' · senin'}</small></div>
+        <div class="grow"><b>${p.name}</b><small class="muted">${count(p)}${p.builtin ? ' · hazır' : ' · senin'}${p.adult ? ' · yetişkin' : ''}</small></div>
         ${p.builtin
           ? html`<button class="btn xs ghost" aria-label=${p.name + " setini gör"} onClick=${() => setView(p)}>Gör</button>
                 <button class="btn xs ghost" aria-label=${p.name + " setini kopyala"} onClick=${() => setEdit({ ...JSON.parse(JSON.stringify(p)), id: undefined, builtin: false, name: p.name + ' (kopya)' })}>Kopyala</button>`
           : html`<button class="btn xs ghost" aria-label=${p.name + " setini düzenle"} onClick=${() => setEdit(p)}>Düzenle</button>
+                <button class="btn xs ghost" aria-label=${p.name + " setini paylaş"} onClick=${() => setShare(p)}><${Icon} name="link" size=${15} /> Paylaş</button>
                 <button class="btn xs ghost" aria-label=${p.name + " setini indir"} onClick=${() => download(`${p.name}.larp.json`, JSON.stringify({ app: 'LarpGames', packs: [p] }, null, 2))}>⬇</button>
                 <button class="btn xs danger" aria-label=${p.name + " setini sil"} onClick=${() => { if (confirm(`“${p.name}” silinsin mi? Geri alınamaz.`)) { deletePack(p.id); refresh(); } }}><${Icon} name="close" size=${15} /></button>`}
       </div>`)}
@@ -61,7 +66,59 @@ export function PacksPage() {
       <button class="btn ghost" onClick=${() => setImp(true)}>⬆ İçe aktar</button>
     </div>
     ${imp && html`<${ImportModal} onClose=${() => { setImp(false); refresh(); }} />`}
+    ${share && html`<${ShareModal} pack=${share} onClose=${() => setShare(null)} />`}
     ${view && html`<${Modal} title=${`${view.emoji} ${view.name}`} onClose=${() => setView(null)}><pre class="pack-preview">${preview(view)}</pre><//>`}
+  </div>`;
+}
+
+// Set linki: setin kendisi adresin # kısmında taşınır, hiçbir sunucuya yüklenmez
+const QR_MAX = 1400; // daha uzunu telefon kamerasının okuyamayacağı kadar sık olur
+const LINK_MAX = 12000; // mesajlaşma uygulamaları daha uzun linki kesebilir
+export async function packLink(p) {
+  const { id, builtin, ...rest } = p;
+  return location.origin + location.pathname + '#/set/' + toB64(await squeeze(rest));
+}
+function ShareModal({ pack, onClose }) {
+  const [url, setUrl] = useState(null);
+  const [msg, setMsg] = useState(null);
+  useEffect(() => { packLink(pack).then(setUrl, (e) => setMsg(e.message)); }, []);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(url); setMsg('Link kopyalandı.'); } catch { setMsg('Kopyalanamadı. Dosya olarak indirip gönderebilirsin.'); }
+  };
+  const long = url && url.length > LINK_MAX;
+  return html`<${Modal} title=${`${pack.emoji} ${pack.name}`} onClose=${onClose}>
+    <div class="stack center">
+      ${!url && !msg && html`<div class="spinner"></div>`}
+      ${url && !long && html`
+        ${url.length <= QR_MAX ? html`<${QR} text=${url} size=${Math.min(320, innerWidth - 80)} level="L" label="Set için QR kodu" /><p class="muted">Arkadaşın kamerasıyla okutsun; set onun telefonuna eklenir.</p>`
+          : html`<${Banner}>Bu set QR koda sığmayacak kadar büyük. Linki gönder.<//>`}
+        <div class="row gap wrap center"><button class="btn primary" onClick=${copy}><${Icon} name="link" size=${17} /> Linki kopyala</button>
+          ${navigator.share && html`<button class="btn" onClick=${() => navigator.share({ title: pack.name, url }).catch(() => {})}>Paylaş</button>`}</div>`}
+      ${long && html`<${Banner} kind="warn">Bu set linkle gönderilemeyecek kadar büyük. ⬇ ile dosya olarak indirip gönder; arkadaşın “İçe aktar” ile eklesin.<//>`}
+      ${msg && html`<p role="status">${msg}</p>`}
+    </div>
+  <//>`;
+}
+// Linki açan kişinin ekranı: önce gösterir, onaylayınca ekler
+export function SharedPack({ data }) {
+  const [p, setP] = useState(null);
+  const [err, setErr] = useState(null);
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    (async () => {
+      try {
+        const c = readPack(await unsqueeze(fromB64(data)));
+        c ? setP(c) : setErr('Linkteki set okunamadı.');
+      } catch { setErr('Link bozuk ya da eksik kopyalanmış.'); }
+    })();
+  }, []);
+  return html`<div class="screen"><${TopBar} title="Paylaşılan set" />
+    ${err && html`<${Banner} kind="bad">${err} Göndereninden yeniden iste.<//>`}
+    ${!p && !err && html`<div class="spinner"></div>`}
+    ${p && html`<div class="card stack"><h2>${p.emoji} ${p.name}</h2><p class="muted">${PACK_TYPES[p.type].name} · ${count(p)}${p.adult ? ' · yetişkin' : ''}</p>
+      <pre class="pack-preview">${preview(p)}</pre>
+      ${done ? html`<${Banner} kind="good">✓ Setlerine eklendi. Lobide oyun ayarlarından seçebilirsin.<//><a class="btn primary block" href="#/packs">Setlerime git</a>`
+        : html`<button class="btn primary block big" onClick=${() => { savePack(p); setDone(true); }}>Setlerime ekle</button><a class="btn ghost block" href="#/">Vazgeç</a>`}</div>`}
   </div>`;
 }
 
@@ -139,6 +196,7 @@ function Editor({ pack, onDone }) {
         <label>Kart isimleri <small>(isteğe bağlı, virgülle)</small></label>
         ${Object.entries(CARDS).map(([k, c]) => html`<div class="field-inline"><span>${c.icon} ${c.name}</span>
           <input aria-label=${c.name} value=${fl[k]} onInput=${(e) => setFl({ ...fl, [k]: e.target.value })} placeholder="ör. Mutfak Sorgusu, Buzdolabı Kamerası" /></div>`)}`}
+      <label class="check"><input type="checkbox" checked=${!!p.adult} onChange=${(e) => setP({ ...p, adult: e.target.checked || undefined })} /> <span>Yetişkinlere özel <small>Aile modunda bu set hiç çıkmaz</small></span></label>
       ${err && html`<${Banner} kind="bad">${err}<//>`}
       <button class="btn primary block big" onClick=${save}>Kaydet</button>
     </div>
@@ -151,7 +209,7 @@ function ImportModal({ onClose }) {
   const run = (t) => {
     try {
       const n = importPacks(t);
-      setMsg(n ? `✓ ${n} set eklendi.` : 'Geçerli set bulunamadı.');
+      setMsg(n ? `✓ ${n} set eklendi.` : 'Geçerli set bulunamadı: içerik boş ya da biçimi hatalı.');
     } catch (e) {
       setMsg('Dosya okunamadı: ' + e.message);
     }

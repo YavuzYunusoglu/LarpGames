@@ -2,7 +2,7 @@
 import { html, useState } from '../lib.js';
 import { shuffle, pick } from '../core/util.js';
 import { Timer, Reveal, PlayerGrid, Banner } from '../ui.js';
-import { isAdmin, timerFor, names } from './common.js';
+import { isAdmin, timerFor, expired, names, restart } from './common.js';
 
 // w: denge ağırlığı (+ köy lehine, − kötüler lehine)
 export const ROLES = {
@@ -41,8 +41,11 @@ export const ROLES = {
   soytari: { name: 'Soytarı', icon: '🃏', team: 'soytari', w: -2, desc: 'Tek amacın gündüz LİNÇ edilmek! Linç edilirsen oyun biter ve tek başına kazanırsın.' },
 };
 const ORDER = Object.keys(ROLES);
+// mantığı tek kişiye göre yazılmış roller: fazladan konursa ikincisi çalışmaz
+const SINGLE = ['cadi', 'bilge', 'copcatan', 'saglam', 'ayici', 'buyucu', 'alfa'];
 const TEAM_NAME = { koy: 'Köy', kurt: 'Kurtlar', katil: 'Seri Katil', kundakci: 'Kundakçı', soytari: 'Soytarı', asik: 'Âşıklar' };
 // kurt sürüsünden mi (Hain kurtların tarafında ama sürüden değil)
+export const teamOfRole = (r) => (ROLES[r] || {}).team;
 const isWolf = (r) => ROLES[r].team === 'kurt' && !ROLES[r].minion;
 const SOLO_KILLERS = ['katil', 'kundakci'];
 // geceleyin birini hedef alan (ziyaret eden) roller — Gözcü bunları görür
@@ -111,7 +114,7 @@ function RoleEditor({ settings, onChange, nPlayers }) {
     ${['koy', 'kurt', 'katil', 'kundakci', 'soytari'].map((team) => html`<div class="role-team"><small class="muted">${TEAM_NAME[team]}</small>
       ${ORDER.filter((k) => ROLES[k].team === team).map((k) => html`<div class="role-row">
         <span class="ri">${ROLES[k].icon}</span><span class="rn" title=${ROLES[k].desc}>${ROLES[k].name}<small class="muted"> ${ROLES[k].w > 0 ? '+' : ''}${ROLES[k].w}</small></span>
-        <div class="stepper sm"><button aria-label=${ROLES[k].name + " sayısını azalt"} onClick=${() => set(k, -1)}>−</button><b>${c[k] || 0}</b><button aria-label=${ROLES[k].name + " sayısını artır"} onClick=${() => set(k, 1)}>+</button></div>
+        <div class="stepper sm"><button aria-label=${ROLES[k].name + " sayısını azalt"} onClick=${() => set(k, -1)}>−</button><b>${c[k] || 0}</b><button aria-label=${ROLES[k].name + " sayısını artır"} disabled=${SINGLE.includes(k) && c[k] >= 1} onClick=${() => set(k, 1)}>+</button></div>
       </div>`)}</div>`)}
     <small class="muted">Denge puanı köy rolleri için artı, kötüler için eksidir; −4 ile +4 arası genelde adil bir oyundur. Rol açıklamaları için ismin üzerine gel ya da “Kurallar”a bak.</small>
   </div>`;
@@ -144,6 +147,8 @@ function startNight(st) {
   // Kurt Yavrusu öldüyse bu gece iki kurban
   st.rageNight = !!st.rage;
   st.rage = false;
+  st.hunted = null; // dünkü ok haberi yeni günde tekrar etmesin
+  st.timeUp = false;
 }
 
 function wolfTarget(st, key = 't1') {
@@ -194,7 +199,7 @@ function resolveNight(st) {
   const bodyguards = acted('fedai').filter((g) => st.na[g].t1).map((g) => ({ by: g, t: st.na[g].t1 }));
   // çöpçatan (ilk gece)
   const cupid = A0.find((p) => st.roles[p] === 'copcatan');
-  if (st.day === 0 && cupid && st.na[cupid] && st.na[cupid].t1 && st.na[cupid].t2) {
+  if (st.day === 0 && cupid && st.na[cupid] && st.alive[st.na[cupid].t1] && st.alive[st.na[cupid].t2]) {
     st.lovers = [st.na[cupid].t1, st.na[cupid].t2];
     st.lovers.forEach((p, i) => addLog(st, p, `💘 Âşık oldun! Sevgilin: ${N[st.lovers[1 - i]]}. Biriniz ölürse diğeri de ölür.`));
     addLog(st, cupid, `💘 ${N[st.lovers[0]]} ve ${N[st.lovers[1]]} artık âşık.`);
@@ -341,6 +346,32 @@ function resolveNight(st) {
   afterDeaths(st);
 }
 
+// Oyundan eksilen (ölen ya da odadan çıkan) kişinin rolüne bağlı devirler
+function succeed(st, p) {
+  if (st.roles[p] === 'kahin') {
+    const c = alive(st).find((x) => st.roles[x] === 'cirak');
+    if (c) {
+      st.roles[c] = 'kahin';
+      addLog(st, c, '📜 Kâhin artık yok — YENİ KÂHİN sensin. Her gece bir kişinin kim olduğunu öğreneceksin.');
+    }
+  }
+  // rol modeli gitti: yabani çocuk kurda dönüşür, taklitçi rolünü devralır
+  for (const [w, m] of Object.entries(st.models || {})) {
+    if (m !== p || !st.alive[w]) continue;
+    delete st.models[w];
+    if (st.roles[w] === 'vahsi') {
+      st.roles[w] = 'kurt';
+      st.converted.push(w);
+      addLog(st, w, `🧒 Rol modelin ${st.names[p]} artık yok… Öfkeyle KURT ADAMA dönüştün! Sürüne katıl.`);
+    } else if (st.roles[w] === 'taklitci') {
+      const nr = st.roles[p];
+      st.roles[w] = nr;
+      st.converted.push(w);
+      addLog(st, w, `🎭 ${st.names[p]} artık yok — sen ${ROLES[nr].icon} ${ROLES[nr].name} oldun! (${TEAM_NAME[ROLES[nr].team]})`);
+    }
+  }
+}
+
 function applyDeaths(st, list, cause) {
   const queue = [...list];
   while (queue.length) {
@@ -352,28 +383,7 @@ function applyDeaths(st, list, cause) {
     st.graveyard.push({ ...rec, day: st.day });
     if (st.roles[p] === 'avci') st.hunterQueue.push(p);
     if (st.roles[p] === 'yavru') st.rage = true;
-    if (st.roles[p] === 'kahin') {
-      const c = alive(st).find((x) => st.roles[x] === 'cirak');
-      if (c) {
-        st.roles[c] = 'kahin';
-        addLog(st, c, '📜 Kâhin öldü — artık YENİ KÂHİN sensin. Her gece bir kişinin kim olduğunu öğreneceksin.');
-      }
-    }
-    // rol modeli öldü: yabani çocuk kurda dönüşür, taklitçi rolünü devralır
-    for (const [w, m] of Object.entries(st.models || {})) {
-      if (m !== p || !st.alive[w]) continue;
-      delete st.models[w];
-      if (st.roles[w] === 'vahsi') {
-        st.roles[w] = 'kurt';
-        st.converted.push(w);
-        addLog(st, w, `🧒 Rol modelin ${st.names[p]} öldü… Öfkeyle KURT ADAMA dönüştün! Sürüne katıl.`);
-      } else if (st.roles[w] === 'taklitci') {
-        const nr = st.roles[p];
-        st.roles[w] = nr;
-        st.converted.push(w);
-        addLog(st, w, `🎭 ${st.names[p]} öldü — artık sen ${ROLES[nr].icon} ${ROLES[nr].name} oldun! (${TEAM_NAME[ROLES[nr].team]})`);
-      }
-    }
+    succeed(st, p);
     if (st.lovers && st.lovers.includes(p)) {
       const other = st.lovers.find((x) => x !== p);
       if (st.alive[other]) queue.push(other);
@@ -419,6 +429,7 @@ function startDay(st) {
   }
   st.phase = 'day';
   st.votes = {};
+  st.timeUp = false;
   st.timer = timerFor(st.s.dayTime * 60);
 }
 // büyücünün susturması gündüz başlarken devreye girer
@@ -440,6 +451,7 @@ function tally(votes, weights = {}) {
 function lynch(st, target) {
   const N = st.names;
   st.dawn = { day: st.day, deaths: [] };
+  st.hunted = null;
   st.lynch = { target, text: '' };
   if (!target) {
     st.lynch.text = 'Köy kimseyi linç etmedi.';
@@ -473,6 +485,8 @@ function lynch(st, target) {
   afterDeaths(st);
 }
 
+const LAST_VOTES = 30; // tartışma bitince oyunu vermeyenlere kalan süre (sn)
+
 const game = {
   id: 'wolf',
   name: 'Kurt Adam',
@@ -485,7 +499,7 @@ const game = {
     ['Taraflar', 'Köy (köylüler ve özel güçlü köy rolleri), Kurtlar (ve onları bilen Hain) ve yalnız roller (Seri Katil, Kundakçı, Soytarı). Rolünü sadece sen görürsün; kurtlar birbirini, Mason kardeşler de birbirini tanır.'],
     ['Gece', 'Herkes telefonunu alır ve gizlice işini yapar: kurtlar kurban seçer, Kâhin birine bakar, Koruyucu birini korur… Gücü olmayanlar da “şüphelendiğim kişi” seçer — böylece kimin gerçekten hareket ettiği anlaşılmaz.'],
     ['Sabah', 'Gece ölenler açıklanır (ayara göre rolleriyle). Ölen oyuncu artık konuşmaz.'],
-    ['Gündüz', 'Köy tartışır ve linç için oy verir. En çok oyu alan linç edilir. Eşitlikte ayara göre kimse ölmez ya da rastgele biri. Muhtar seçildiyse muhtarın oyu 2 sayılır.'],
+    ['Gündüz', 'Köy tartışır ve linç için oy verir. Süre bitince son oylar için 30 saniye kalır. En çok oyu alan linç edilir. Eşitlikte ayara göre kimse ölmez ya da rastgele biri. Muhtar seçildiyse muhtarın oyu 2 sayılır.'],
     ['Kazanma', 'Köy: tüm kurtlar, Seri Katil ve Kundakçı ölünce. Kurtlar: sayıları köyün geri kalanına eşit olunca (Hain kurt sayılmaz ama onlarla kazanır). Seri Katil / Kundakçı: sona (ya da bir kişiyle başbaşa) kalınca. Soytarı: linç edilince. Âşıklar: sona ikisi kalınca.'],
     ['Hazır setler', 'Klasik: az rol. Dengeli: bilinen roller. Kaos: bol yalnız rol. Yeni roller: Dedektif, Fedai, Hain, Ayı Terbiyecisi, Yabani Çocuk, Kundakçı gibi yeni rollerle. Her rolün adedini tek tek de ayarlayabilirsiniz.'],
     ['Roller', Object.values(ROLES).map((r) => `${r.icon} ${r.name}: ${r.desc}`).join(' · ')],
@@ -509,6 +523,10 @@ const game = {
     if (total(c) !== n) return `Rol sayısı (${total(c)}) oyuncu sayısına (${n}) eşit olmalı. Ayarlardan bir hazır set seç ya da düzelt.`;
     if (!evilCount(c)) return 'En az bir kurt ya da yalnız kötü rol olmalı.';
     if (!ORDER.some((k) => isWolf(k) && c[k] > 0) && !c.katil && !c.kundakci) return 'En az bir kurt, Seri Katil ya da Kundakçı olmalı.';
+    const twice = SINGLE.find((k) => c[k] > 1);
+    if (twice) return `${ROLES[twice].name} rolünden en fazla 1 tane olabilir.`;
+    const wolves = ORDER.filter(isWolf).reduce((a, k) => a + (+c[k] || 0), 0);
+    if (wolves * 2 >= n) return `${n} kişide ${wolves} kurt çok fazla: oyun başlamadan kurtlar kazanır. Kurt sayısını azalt.`;
     if (c.mason === 1) return 'Mason kardeş tek başına anlamsız: 0 ya da en az 2 koy.';
     return null;
   },
@@ -644,15 +662,22 @@ const game = {
         st.votes[me] = a.target;
         if (alive(st).every((p) => st.votes[p])) game.act(st, 'host', { type: 'closeMayor' });
         break;
+      case 'skipWait':
+        // bağlantısı kopan ya da oyalanan kişiyi bekleme
+        if (!isAdmin(actor)) break;
+        if (st.phase === 'night') {
+          for (const p of alive(st)) if (!st.na[p]) st.na[p] = { sleep: true };
+          nightDone(st);
+        } else if (st.phase === 'witch') resolveNight(st);
+        else if (st.phase === 'hunter') game.act(st, 'host', { type: 'hunt', target: null });
+        break;
       case 'closeMayor': {
         if (!isAdmin(actor) || st.phase !== 'mayor') break;
-        const t = a.target || (() => { const r = tally(st.votes); return r.top.length ? pick(r.top) : null; })();
+        const t = (st.alive[a.target] && a.target) || (() => { const r = tally(st.votes); return r.top.length ? pick(r.top) : null; })();
         st.mayor = t;
         st.mayorDone = true;
         st.mayorText = t ? `🎖️ ${N[t]} muhtar seçildi! Oyu 2 sayılacak.` : 'Muhtar seçilemedi.';
-        st.phase = 'day';
-        st.votes = {};
-        st.timer = timerFor(st.s.dayTime * 60);
+        startDay(st);
         break;
       }
       case 'vote':
@@ -679,12 +704,22 @@ const game = {
         if (isAdmin(actor) && st.phase === 'lynched') startNight(st);
         break;
       case 'again':
-        if (isAdmin(actor) && st.phase === 'end') Object.assign(st, game.setup(st.players.map((id) => ({ id, name: st.names[id] })), st.s, { mode: st.local ? 'local' : 'net' }));
+        // odadan çıkanlar yeni oyuna alınmaz
+        if (isAdmin(actor) && st.phase === 'end') restart(st, game.setup(st.players.filter((id) => !(st.left || {})[id]).map((id) => ({ id, name: st.names[id] })), st.s, { mode: st.local ? 'local' : 'net' }));
         break;
     }
   },
-  tick() {
-    return false;
+  tick(st) {
+    if (st.phase !== 'day' || !expired(st.timer)) return false;
+    // tek telefonda köy sözlü karar verir: yalnız uyar
+    if (st.local) {
+      st.timeUp = true;
+      st.timer = null;
+    } else if (!st.timeUp) {
+      st.timeUp = true;
+      st.timer = timerFor(LAST_VOTES);
+    } else game.act(st, 'host', { type: 'closeVote' });
+    return true;
   },
   pending(st) {
     if (st.phase === 'reveal') return st.players.filter((p) => !st.seen[p]).map((pid) => ({ pid, note: 'Rolüne gizlice bak' }));
@@ -708,6 +743,8 @@ const game = {
         deaths: st.dawn.deaths.map((d) => ({ name: N[d.pid], role: showRole(d.role), cause: d.cause })),
         notes: st.dawn.notes || [],
       },
+      timeUp: st.phase === 'day' && !!st.timeUp,
+      waiting: st.phase === 'night' ? A.filter((p) => !st.na[p]).map((p) => N[p]) : [],
       silencedName: st.phase === 'day' && st.silenced ? N[st.silenced] : null,
       hunted: st.hunted ? `🏹 ${N[st.hunted.by]} son okunu ${N[st.hunted.target]} kişisine attı!` : null,
       hunterName: st.hunter ? N[st.hunter] : null,
@@ -786,11 +823,13 @@ const game = {
   },
   // oyundan atılan/çıkan oyuncu: durumdan çıkar, beklenen adımları yeniden değerlendir
   removePlayer(st, pid) {
+    st.left = { ...st.left, [pid]: true };
     if (st.alive[pid]) {
       st.alive[pid] = false;
       st.graveyard.push({ pid, cause: 'oyundan ayrıldı', role: st.roles[pid], day: st.day });
       if (st.lovers && st.lovers.includes(pid)) st.lovers = null;
       if (st.mayor === pid) st.mayor = null;
+      if (st.phase !== 'end') succeed(st, pid);
     }
     st.seen[pid] = true;
     if (st.votes) {
@@ -920,6 +959,9 @@ function WitchPanel({ v, act }) {
   </div>`;
 }
 
+// akşam: linçle birlikte ölenler (âşık, avcının oku, yaralar)
+const Fallen = ({ v }) => (v.dawn ? v.dawn.deaths.map((d) => html`<p class="big-txt">💀 ${d.name}${d.role ? html` <small>— ${d.role}</small>` : ''}${d.cause === 'ok' ? ' 🏹' : ''}</p>`) : null);
+
 function Dawn({ v }) {
   if (!v.dawn) return null;
   return html`<div class="card center dawn">
@@ -961,16 +1003,17 @@ function PlayerScreen({ v, act }) {
     ${ph === 'hunter' && (v.amHunter
       ? html`<${Pick} title="🏹 Öldün — son okunu kime atacaksın?" players=${v.aliveList} onPick=${(id) => confirm('Ok bu kişiye mi?') && act({ type: 'hunt', target: id })} />`
       : html`<${Banner} kind="warn">🏹 Avcı ${v.hunterName} son okunu atıyor…<//>`)}
-    ${(ph === 'dawn' || ph === 'mayor' || ph === 'day' || ph === 'lynched') && html`<${Dawn} v=${v} />`}
+    ${(ph === 'dawn' || ph === 'mayor' || ph === 'day') && html`<${Dawn} v=${v} />`}
     ${ph === 'mayor' && !dead && (v.myVote
       ? html`<${Banner}>Muhtar oyun verildi ✓ (${v.voteCount}/${v.voters})<//>`
       : html`<${Pick} title="🎖️ Muhtar seçimi: kim olsun?" players=${v.aliveList} onPick=${(id) => act({ type: 'mayorVote', target: id })} />`)}
     ${ph === 'day' && v.mayorText && html`<${Banner}>${v.mayorText}<//>`}
+    ${v.timeUp && html`<${Banner} kind="warn">⏰ Tartışma bitti — son oylar!<//>`}
     ${ph === 'day' && !dead && (v.noVote || v.silenced
       ? html`<${Banner} kind="warn">${v.silenced ? '🪄 Büyücü seni susturdu: bugün oy kullanamazsın (ve konuşmamalısın).' : '🤡 Köy Delisi olduğun ortaya çıktı, oy kullanamazsın.'}<//>`
       : html`<${Pick} title=${v.myVote ? 'Oyunu değiştirebilirsin' : '⚖️ Kim linç edilsin?'} players=${[...v.aliveList.filter((p) => p.id !== v.me), { id: 'pas', name: '🙅 Kimse' }]} selected=${v.myVote} onPick=${(id) => act({ type: 'vote', target: id })} />`)}
     ${ph === 'day' && html`<${VoteBoard} v=${v} />`}
-    ${ph === 'lynched' && html`<div class="card center"><h3>${v.lynch}</h3>${v.hunted && html`<p>${v.hunted}</p>`}</div>`}
+    ${ph === 'lynched' && html`<div class="card center"><h3>${v.lynch}</h3><${Fallen} v=${v} />${v.hunted && html`<p>${v.hunted}</p>`}</div>`}
     <${Log} v=${v} />
     <${Graveyard} v=${v} />
   </div>`;
@@ -994,21 +1037,22 @@ function TableScreen({ v, act, local }) {
     <div class="row between"><span class="tag">${ph === 'night' || ph === 'witch' ? `🌙 ${v.day + 1}. gece` : `☀️ ${v.day}. gün`}</span><span class="tag">Hayatta: ${v.aliveCount}/${v.total}</span></div>
     <div class=${`card center wolf-narr ${ph === 'night' || ph === 'witch' ? 'night' : 'dayc'}`}><h2>${narr}</h2>
       ${ph === 'reveal' && html`<p>${v.seenCount}/${v.total} kişi rolünü gördü.</p><button class="btn primary" onClick=${() => act({ type: 'start' })}>Geceyi başlat 🌙</button>`}
-      ${ph === 'night' && html`<p>${v.actedCount}/${v.aliveCount} kişi işini yaptı.</p>`}
+      ${ph === 'night' && html`<p>${v.actedCount}/${v.aliveCount} kişi işini yaptı.</p>${v.waiting.length > 0 && html`<p class="muted small">Bekleniyor: ${v.waiting.join(', ')}</p>`}`}
+      ${!local && ['night', 'witch', 'hunter'].includes(ph) && html`<button class="btn xs ghost" onClick=${() => confirm('Bekleneni atlayalım mı? Hamlesini yapmayan bu turu boş geçer.') && act({ type: 'skipWait' })}>Beklemeyi bitir</button>`}
     </div>
-    ${(ph === 'dawn' || ph === 'mayor' || ph === 'day' || ph === 'lynched') && html`<${Dawn} v=${v} />`}
+    ${(ph === 'dawn' || ph === 'mayor' || ph === 'day') && html`<${Dawn} v=${v} />`}
     ${ph === 'dawn' && html`<button class="btn primary big block" onClick=${() => act({ type: 'toDay' })}>Güne başla ☀️</button>`}
     ${ph === 'mayor' && (local
       ? html`<${Pick} title="Köy kimi muhtar seçti?" players=${v.aliveList} onPick=${(id) => act({ type: 'closeMayor', target: id })} />`
       : html`<${VoteBoard} v=${v} /><button class="btn ghost" onClick=${() => act({ type: 'closeMayor' })}>Seçimi bitir</button>`)}
-    ${ph === 'day' && html`${v.mayorText && html`<${Banner}>${v.mayorText}<//>`}${v.silencedName && html`<${Banner} kind="warn">🪄 ${v.silencedName} bugün susturuldu.<//>`}<${Timer} t=${v.timer} big label="Tartışma" />
+    ${ph === 'day' && html`${v.mayorText && html`<${Banner}>${v.mayorText}<//>`}${v.silencedName && html`<${Banner} kind="warn">🪄 ${v.silencedName} bugün susturuldu.<//>`}${v.timeUp && html`<${Banner} kind="warn">⏰ Tartışma süresi doldu. ${local ? 'Köy kararını versin.' : 'Son oylarınızı verin!'}<//>`}<${Timer} t=${v.timer} big label=${v.timeUp ? 'Son oylar' : 'Tartışma'} />
       ${local
         ? html`${pickL
             ? html`<${Pick} title="Köy kimi linç etti? (oylamayı sesli yapın)" players=${v.aliveList} onPick=${(id) => confirm('Bu kişi linç edilsin mi?') && act({ type: 'closeVote', decide: id })} />
                 <button class="btn ghost block" onClick=${() => act({ type: 'closeVote', decide: null })}>Kimse linç edilmedi</button>`
             : html`<button class="btn primary big block" onClick=${() => setPickL(true)}>⚖️ Linç oylaması sonucu</button>`}`
         : html`<${VoteBoard} v=${v} /><button class="btn primary block" onClick=${() => confirm('Oylama kapatılsın mı?') && act({ type: 'closeVote' })}>Oylamayı bitir ⚖️</button>`}`}
-    ${ph === 'lynched' && html`<div class="card center"><h2>${v.lynch}</h2>${v.hunted && html`<p>${v.hunted}</p>`}
+    ${ph === 'lynched' && html`<div class="card center"><h2>${v.lynch}</h2><${Fallen} v=${v} />${v.hunted && html`<p>${v.hunted}</p>`}
       ${v.lastTally.length > 0 && html`<p class="muted">${v.lastTally.map((t) => `${t.t}: ${t.c}`).join(' · ')}</p>`}</div>
       <button class="btn primary big block" onClick=${() => act({ type: 'toNight' })}>Geceye geç 🌙</button>`}
     <div class="card"><h3>Köy</h3><div class="chips">${v.players.map((p) => html`<span class=${`chip static ${p.alive ? '' : 'off'}`}>${p.alive ? '' : '💀 '}${p.name}</span>`)}</div>

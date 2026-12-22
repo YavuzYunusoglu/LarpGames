@@ -32,7 +32,7 @@ function keyOf(type, item) {
     (item.a && item.b ? item.a + '|' + item.b : JSON.stringify(item));
   const text = trLower(raw.normalize('NFC')).trim().replace(/\s+/g, ' ');
   if (type === 'scale') return text.split('|').map(s => s.trim()).sort().join('|');
-  return ['clue', 'mime', 'tabu'].includes(type) ? fold(text) || text : text;
+  return ['clue', 'mime', 'tabu', 'head'].includes(type) ? fold(text) || text : text;
 }
 
 export function uniqueCards(type, items) {

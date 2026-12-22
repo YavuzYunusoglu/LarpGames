@@ -1,7 +1,8 @@
 // P2P bağlantı: moderatör cihazı sunucu gibi davranır (WebRTC, PeerJS ücretsiz eşleştirme sunucusu)
 import { loadScript } from '../core/util.js';
+import { PEER_SERVER } from '../../config.js';
 
-const PEER_URL = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+const PEER_URL = 'vendor/peerjs.min.js'; // PeerJS 1.5.4
 const PREFIX = 'larrpgames-v1-';
 
 // PeerJS'in JSON kanalı ~16 KB'tan büyük mesajı göndermez ve bağlantıyı hata ile düşürür
@@ -40,6 +41,7 @@ function joinChunk(store, msg) {
 }
 
 const ICE = {
+  ...(PEER_SERVER || {}),
   config: {
     iceServers: [
       { urls: 'stun:stun.l.google.com:19302' },
@@ -51,39 +53,74 @@ const ICE = {
 
 /**
  * Moderatör tarafı.
- * h: { onMessage(pid, msg), onPresence(pid, online), onStatus(status, detail) }
+ * h: { auth(pid, key), onMessage(pid, msg), onPresence(pid, online), onStatus(status, detail) }
  */
+const NO_SERVER = 'Eşleştirme sunucusuna ulaşılamıyor.';
+const wait = (n) => Math.min(15000, 1500 * n);
 export async function hostP2P(code, h) {
   await loadScript(PEER_URL);
   const conns = new Map(); // pid -> DataConnection
   let peer = null;
   let destroyed = false;
   let attempt = 0;
+  let retry = null; // tek seferde yalnız bir yeniden deneme beklesin
+
+  const later = (fn, ms) => {
+    clearTimeout(retry);
+    retry = setTimeout(() => { if (!destroyed) fn(); }, ms);
+  };
+  // İlk bağlantı hiç kurulamadıysa sıfırdan dene
+  const reopen = (ms) => {
+    try { peer.destroy(); } catch {}
+    later(open, ms);
+  };
 
   function open() {
     if (destroyed) return;
-    h.onStatus('connecting');
-    peer = new window.Peer(PREFIX + code, { debug: 1, ...ICE });
-    peer.on('open', () => {
+    if (attempt) h.onStatus('reconnecting', attempt > 2 ? NO_SERVER : '');
+    else h.onStatus('connecting');
+    const me = new window.Peer(PREFIX + code, { debug: 1, ...ICE });
+    peer = me;
+    let opened = false;
+    // sunucu ne açılır ne hata verirse sonsuza kadar bekleme
+    const slow = setTimeout(() => {
+      if (destroyed || opened || peer !== me) return;
+      attempt++;
+      h.onStatus('reconnecting', NO_SERVER);
+      reopen(wait(attempt));
+    }, 12000);
+    me.on('open', () => {
+      opened = true;
+      clearTimeout(slow);
+      clearTimeout(retry);
       attempt = 0;
       h.onStatus('online');
     });
-    peer.on('connection', (conn) => {
+    me.on('connection', (conn) => {
       const parts = new Map();
       conn.on('data', (raw) => {
         const msg = joinChunk(parts, raw);
         if (!msg || typeof msg !== 'object') return;
         if (msg.t === 'hello' && msg.pid) {
+          if (!h.auth(msg.pid, msg.key)) {
+            try { conn.send({ t: 'denied' }); } catch {}
+            setTimeout(() => { try { conn.close(); } catch {} }, 400);
+            return;
+          }
           const old = conns.get(msg.pid);
           if (old && old !== conn) {
-            try { old.close(); } catch {}
+            // aynı oyuncu başka sekmede açıldıysa eskisine söyle ki geri bağlanmaya çalışmasın
+            const other = old.sid && old.sid !== msg.sid;
+            if (other && old.open) try { old.send({ t: 'replaced' }); } catch {}
+            setTimeout(() => { try { old.close(); } catch {} }, other ? 400 : 0);
           }
           conn.pid = msg.pid;
+          conn.sid = msg.sid;
           conns.set(msg.pid, conn);
-          h.onMessage(msg.pid, { t: 'join', name: msg.name });
+          h.onMessage(msg.pid, { t: 'join', name: msg.name, av: msg.av, bk: msg.bk, ep: msg.ep });
           return;
         }
-        if (conn.pid) h.onMessage(conn.pid, msg);
+        if (conn.pid && conns.get(conn.pid) === conn) h.onMessage(conn.pid, msg);
       });
       const gone = () => {
         if (conn.pid && conns.get(conn.pid) === conn) {
@@ -94,31 +131,31 @@ export async function hostP2P(code, h) {
       conn.on('close', gone);
       conn.on('error', gone);
     });
-    peer.on('disconnected', () => {
+    me.on('disconnected', () => {
       // eşleştirme sunucusundan koptu; mevcut bağlantılar sürer, yeni katılım için yeniden bağlan
-      if (destroyed) return;
-      h.onStatus('reconnecting');
-      setTimeout(() => {
-        try { if (!destroyed && peer && !peer.destroyed) peer.reconnect(); } catch {}
-      }, 1500);
+      if (destroyed || peer !== me || me.destroyed || !opened) return;
+      attempt++;
+      h.onStatus('reconnecting', 'Yeni katılım bekliyor; odadaki oyuncular oynamaya devam edebilir.');
+      later(() => { try { if (peer === me && !me.destroyed && me.disconnected) me.reconnect(); } catch {} }, wait(attempt));
     });
-    peer.on('error', (err) => {
-      if (destroyed) return;
+    me.on('error', (err) => {
+      if (destroyed || peer !== me) return;
       const t = err && err.type;
       if (t === 'peer-unavailable') return;
+      // bir kez açıldıysa peer'i yok etme: oyuncu bağlantıları onun üstünde yaşıyor ('disconnected' yeniden dener)
+      if (opened) return;
+      clearTimeout(slow);
       if (t === 'unavailable-id') {
         // sayfa yenilendiyse eski kimlik birkaç saniye meşgul kalabilir
         h.onStatus('reconnecting', 'Oda kimliği serbest kalması bekleniyor…');
-        try { peer.destroy(); } catch {}
-        if (++attempt > 40) return h.onStatus('error', 'Bu oda kodu başka bir cihazda açık.');
-        setTimeout(open, 1000);
+        if (++attempt > 40 && !(h.patient && h.patient())) return h.onStatus('taken', 'Bu oda kodu başka bir cihazda açık.');
+        reopen(1000);
         return;
       }
       if (['network', 'server-error', 'socket-error', 'socket-closed', 'browser-incompatible'].includes(t)) {
-        h.onStatus('reconnecting', 'Bağlantı yeniden kuruluyor…');
-        try { peer.destroy(); } catch {}
         attempt++;
-        setTimeout(open, Math.min(10000, 1500 * attempt));
+        h.onStatus('reconnecting', attempt > 1 ? NO_SERVER : 'Bağlantı yeniden kuruluyor…');
+        reopen(wait(attempt));
         return;
       }
       console.warn('peer error', err);
@@ -128,6 +165,7 @@ export async function hostP2P(code, h) {
 
   // sayfa yenilenirken/kapanırken oda kimliğini hemen bırak ki yeniden açılınca beklemesin
   const onHide = () => {
+    clearTimeout(retry);
     try { peer && peer.destroy(); } catch {}
   };
   const onShow = (e) => {
@@ -160,6 +198,7 @@ export async function hostP2P(code, h) {
     close() {
       destroyed = true;
       clearInterval(hb);
+      clearTimeout(retry);
       window.removeEventListener('pagehide', onHide);
       window.removeEventListener('pageshow', onShow);
       try { peer && peer.destroy(); } catch {}
@@ -171,14 +210,21 @@ export async function hostP2P(code, h) {
  * Oyuncu tarafı. Kopunca kendiliğinden yeniden bağlanır.
  * h: { onMessage(msg), onStatus(status) }
  */
-export async function joinP2P(code, pid, getName, h) {
+export async function joinP2P(code, me, getHello, h) {
   await loadScript(PEER_URL);
   let peer = null;
   let conn = null;
   let closed = false;
   let connecting = false;
   let lastSeen = 0;
-  const queue = [];
+  // sunucu yanıt vermiyorsa denemeleri seyrelt (art arda istek, sunucunun bizi engellemesine yol açar)
+  let fails = 0;
+  let nextTry = 0;
+  const failed = () => {
+    fails++;
+    nextTry = Date.now() + wait(fails);
+    h.onStatus(fails > 1 ? 'noserver' : 'offline');
+  };
 
   function newPeer() {
     return new Promise((res, rej) => {
@@ -186,8 +232,10 @@ export async function joinP2P(code, pid, getName, h) {
       const p = new window.Peer({ debug: 1, ...ICE });
       peer = p;
       const to = setTimeout(() => rej(new Error('timeout')), 12000);
+      let lost = 0;
       p.on('open', () => {
         clearTimeout(to);
+        lost = 0;
         res();
       });
       p.on('error', (e) => {
@@ -206,7 +254,10 @@ export async function joinP2P(code, pid, getName, h) {
         }
       });
       p.on('disconnected', () => {
-        try { if (!closed && !p.destroyed) p.reconnect(); } catch {}
+        // oyun bağlantısı sürer; eşleştirme sunucusuna artan aralıklarla geri dön
+        setTimeout(() => {
+          try { if (!closed && peer === p && !p.destroyed && p.disconnected) p.reconnect(); } catch {}
+        }, wait(++lost));
       });
     });
   }
@@ -217,11 +268,13 @@ export async function joinP2P(code, pid, getName, h) {
     if (!conn || !conn.open) h.onStatus('connecting');
     try {
       if (!peer || peer.destroyed || !peer.open) await newPeer();
+      fails = 0;
     } catch {
       connecting = false;
-      h.onStatus('offline');
+      if (!closed) failed();
       return;
     }
+    if (closed) return;
     const c = peer.connect(PREFIX + code, { reliable: true, serialization: 'json' });
     conn = c;
     const to = setTimeout(() => {
@@ -235,8 +288,7 @@ export async function joinP2P(code, pid, getName, h) {
       clearTimeout(to);
       connecting = false;
       lastSeen = Date.now();
-      c.send({ t: 'hello', pid, name: getName() });
-      while (queue.length) sendBig(c, queue.shift());
+      c.send({ ...getHello(), t: 'hello', ...me });
       h.onStatus('online');
     });
     const parts = new Map();
@@ -260,7 +312,7 @@ export async function joinP2P(code, pid, getName, h) {
   const alive = () => conn && conn.open && Date.now() - lastSeen < 13000;
   const loop = setInterval(() => {
     if (closed) return;
-    if (!alive() && !connecting) {
+    if (!alive() && !connecting && Date.now() >= nextTry) {
       if (conn) {
         try { conn.close(); } catch {}
         conn = null;
@@ -277,15 +329,14 @@ export async function joinP2P(code, pid, getName, h) {
   return {
     send(msg) {
       if (conn && conn.open) {
-        try { sendBig(conn, msg); return; } catch {}
+        try { sendBig(conn, msg); } catch {}
       }
-      queue.push(msg);
-      if (queue.length > 20) queue.shift();
     },
     reconnect() {
       if (conn) try { conn.close(); } catch {}
       conn = null;
       connecting = false;
+      nextTry = 0;
       connect();
     },
     close() {

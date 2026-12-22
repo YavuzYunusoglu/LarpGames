@@ -17,9 +17,12 @@ function nextCard(st) {
   st.card = drawFrom(st, 'pool', 'tabu');
   st.cardId = (st.cardId || 0) + 1;
 }
+// Anlatıcı oyunda mı ve (takım modunda) tahmin edecek takım arkadaşı var mı?
+const canAct = (st, p) => st.players.includes(p) && ( st.players.some((x) => x !== p && st.teamOf[x] === st.teamOf[p]));
+const lonely = (st) => TEAMS.filter((t) => st.players.filter((p) => st.teamOf[p] === t.id).length < 2).map((t) => t.name);
 function nextTurn(st) {
   st.turnNo++;
-  while (st.turnNo < st.order.length && !st.players.includes(st.order[st.turnNo])) st.turnNo++;
+  while (st.turnNo < st.order.length && !canAct(st, st.order[st.turnNo])) st.turnNo++;
   if (st.turnNo >= st.order.length) {
     st.phase = 'end';
     st.timer = null;
@@ -76,6 +79,8 @@ const game = {
     { key: 'penalty', type: 'select', label: 'Tabu cezası', options: [[0, '0 (kart gider)'], [1, '−1 puan'], [2, '−2 puan']] },
     { key: 'rivalsSee', type: 'toggle', label: 'Rakipler kartı telefonda görsün' },
   ],
+  warn: (st) => lonely(st).length
+      ? `${lonely(st).join(' ve ')} tarafında tahmin edecek kimse kalmadı; o takımın turları atlanıyor. Oyunu bitirip takımları yeniden kurabilirsin.` : null,
   defaults: { teamMap: {}, randomTeams: false, packs: ['esya', 'yemek', 'hayvan', 'meslek', 'yer', 'eglence', 'oyun', 'spor', 'bizden'], level: 'kolay+', turnTime: 60, turns: 1, passLimit: 3, penalty: 1, rivalsSee: true },
   validate(s) {
     return buildPool(s).length < 10 ? 'Seçili paket ve zorlukta yeterli kart yok.' : null;
@@ -150,7 +155,7 @@ const game = {
   },
   removePlayer(st, pid) {
     st.players = st.players.filter((p) => p !== pid);
-    if (st.actor === pid && (st.phase === 'ready' || st.phase === 'act')) endTurn(st);
+    if ((st.phase === 'ready' || st.phase === 'act') && !canAct(st, st.actor)) endTurn(st);
   },
   common(st) {
     const N = st.names;
@@ -164,7 +169,7 @@ const game = {
       passesLeft: st.s.passLimit >= 99 ? '∞' : st.s.passLimit - (st.passes || 0),
       // son TABU'yu kimin bastığı kısa süre gösterilir (herkes görsün, tekrar basmasın)
       flash: st.phase === 'act' && st.lastTabu && Date.now() - st.lastTabu.at < TABU_COOLDOWN ? st.lastTabu : null,
-      nextUp: (() => { for (let i = st.turnNo + 1; i < st.order.length; i++) if (st.players.includes(st.order[i])) return N[st.order[i]]; return null; })(),
+      nextUp: (() => { for (let i = st.turnNo + 1; i < st.order.length; i++) if (canAct(st, st.order[i])) return N[st.order[i]]; return null; })(),
       ranking: ranked(st),
     };
   },
@@ -199,7 +204,7 @@ function Scores({ v }) {
 function TurnLog({ v }) {
   if (!v.turnLog.length) return null;
   const ic = { ok: '✅', pass: '⏭️', tabu: '🚫' };
-  return html`<div class="card"><h3>Bu tur: ✅ ${v.okCount} · 🚫 ${v.tabuCount}</h3>${v.turnLog.slice().reverse().map((l) => html`<div class="kv"><span>${ic[l.kind]} ${l.w}</span><small class="muted">${l.kind === 'tabu' && l.by ? `${l.by} bastı` : ''}</small><b>${l.d > 0 ? '+' : ''}${l.d || ''}</b></div>`)}</div>`;
+  return html`<div class="card"><h3>Bu tur: ✅ ${v.okCount} · 🚫 ${v.tabuCount}</h3>${v.turnLog.slice().reverse().map((l) => html`<div class="kv"><span>${ic[l.kind]} ${[l.w]}</span><small class="muted">${l.kind === 'tabu' && l.by ? `${l.by} bastı` : ''}</small><b>${l.d > 0 ? '+' : ''}${l.d || ''}</b></div>`)}</div>`;
 }
 
 function PlayerScreen({ v, act }) {
@@ -220,7 +225,7 @@ function PlayerScreen({ v, act }) {
         <button class="btn danger grow" onClick=${() => act({ type: 'tabu', cardId: v.cardId })}>🚫 Tabu</button>
       </div>
       <small class="muted center">Bu tur ✅ ${v.okCount} · 🚫 ${v.tabuCount}</small>`}
-    ${ph === 'act' && v.flash && html`<div class="tabu-flash">🚫 TABU! <small>${v.flash.by} bastı · ${v.flash.w}</small></div>`}
+    ${ph === 'act' && v.flash && html`<div class="tabu-flash">🚫 TABU! <small>${v.flash.by} bastı · ${[v.flash.w]}</small></div>`}
     ${ph === 'act' && v.role === 'rival' && html`
       ${v.card
         ? html`<${TabuCard} card=${v.card} hidden=${hide} />
@@ -250,7 +255,7 @@ function TableScreen({ v, act, local }) {
     ${ph === 'ready' && html`<div class="card center"><h2>🚫 Anlatıcı: ${v.actor}</h2>
       <p class="muted">${local ? 'Telefonu anlatıcı alsın; rakip takım yanından yasaklı kelimelere baksın.' : 'Anlatıcı telefonundan “Başla”ya bassın.'}</p>
       <div class="row gap center"><button class="btn primary" onClick=${() => act({ type: 'go' })}>▶ Başlat</button><button class="btn ghost" onClick=${() => act({ type: 'skipActor' })}>Bu kişiyi atla</button></div></div>`}
-    ${ph === 'act' && v.flash && html`<div class="tabu-flash big">🚫 TABU! <small>${v.flash.by} bastı · ${v.flash.w}</small></div>`}
+    ${ph === 'act' && v.flash && html`<div class="tabu-flash big">🚫 TABU! <small>${v.flash.by} bastı · ${[v.flash.w]}</small></div>`}
     ${ph === 'act' && html`<${Timer} t=${v.timer} big />
       <div class="center"><h2>${v.actor} anlatıyor — ✅ ${v.okCount} · 🚫 ${v.tabuCount}</h2></div>
       <${TurnLog} v=${v} />`}

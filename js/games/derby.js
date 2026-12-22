@@ -1,8 +1,8 @@
 // SALLAMA DERBİSİ — Telefonlar kumanda olur; salladıkça (ya da dokundukça) ekrandaki yarışçın koşar.
 import { html, useState, useEffect, useRef } from '../lib.js';
-import { shuffle, pick, vibrate } from '../core/util.js';
+import { shuffle, pick, vibrate, clock } from '../core/util.js';
 import { Banner, useMotion } from '../ui.js';
-import { isAdmin, names, zeros, ranked, Podium, DoneList } from './common.js';
+import { isAdmin, names, zeros, ranked, Podium, DoneList, champion } from './common.js';
 
 const THEMES = {
   at: { name: 'At yarışı', racers: ['🐎'], flip: true, track: 'çim' },
@@ -14,8 +14,11 @@ const THEMES = {
 const POINTS = [5, 3, 2];
 const LEN = { kisa: 60, normal: 100, uzun: 150 };
 const MAX_RACE_MS = 75000;
+// Telefon en çok 180 ms'de 2 güç gönderir; bunun üstü sayılmaz (hileli istemci anında kazanmasın)
+const POWER_PER_MS = 2 / 170;
+const POWER_BURST = 6; // ağda biriken birkaç mesaja izin
 const EVENTS = [
-  { t: '🌪️ Kasırga! Herkes biraz geri savruldu', f: (st) => st.players.forEach((p) => (st.pos[p] = Math.max(0, st.pos[p] - 4))) },
+  { t: '🌪️ Kasırga! Herkes biraz geri savruldu', f: (st) => st.players.filter((p) => !st.finish.includes(p)).forEach((p) => (st.pos[p] = Math.max(0, st.pos[p] - 4))) }, // bitirenler etkilenmez
   { t: '🍀 Şans rüzgârı: en sondaki öne fırladı', f: (st) => { const last = [...st.players].filter((p) => !st.finish.includes(p)).sort((a, b) => st.pos[a] - st.pos[b])[0]; if (last) st.pos[last] += 10; } },
   { t: '🍌 Muz kabuğu: lider kaydı', f: (st) => { const lead = [...st.players].filter((p) => !st.finish.includes(p)).sort((a, b) => st.pos[b] - st.pos[a])[0]; if (lead) st.pos[lead] = Math.max(0, st.pos[lead] - 7); } },
   { t: '⚡ Turbo! 3 saniye boyunca güç iki katı', f: (st) => (st.turboUntil = Date.now() + 3000) },
@@ -27,6 +30,7 @@ function newRace(st) {
   st.pos = Object.fromEntries(st.players.map((p) => [p, 0]));
   st.finish = [];
   st.ready = {};
+  st.budget = {};
   st.power = Object.fromEntries(st.players.map((p) => [p, 0]));
   st.event = null;
   st.nextEvent = 0;
@@ -93,7 +97,13 @@ const game = {
         break;
       case 'power': {
         if (st.phase !== 'race' || !inGame || st.finish.includes(me)) break;
-        let v = Math.max(0, Math.min(2, +a.v || 0));
+        const now = Date.now();
+        const b = st.budget[me] || { left: POWER_BURST, at: now };
+        b.left = Math.min(POWER_BURST, b.left + (now - b.at) * POWER_PER_MS);
+        b.at = now;
+        let v = Math.max(0, Math.min(2, b.left, +a.v || 0));
+        b.left -= v;
+        st.budget[me] = b;
         if (Date.now() < st.turboUntil) v *= 2;
         st.power[me] += v;
         st.pos[me] += v * (100 / LEN[st.s.length]);
@@ -249,17 +259,18 @@ function Countdown({ at }) {
     const t = setInterval(() => set((x) => x + 1), 100);
     return () => clearInterval(t);
   }, []);
-  const left = Math.ceil((at - Date.now()) / 1000);
+  const left = Math.ceil((at - clock.now()) / 1000); // moderatörün saatine göre
   return html`<div class="countdown">${left > 0 ? left : 'KOŞ!'}</div>`;
 }
 
 // Telefon sensörü → güç
-function useShake(active, onPower, tapOnly) {
+// listen: sensörü önceden dinle (yarış başlamadan var mı yok mu bilinsin), active: gücü say
+function useShake(listen, active, onPower, tapOnly) {
   const acc = useRef(0);
   const prev = useRef(null);
   const [sensor, setSensor] = useState(null); // null: bilinmiyor, true/false
   useEffect(() => {
-    if (!active || tapOnly) return;
+    if (!listen || tapOnly) return;
     const onMotion = (e) => {
       const g = e.accelerationIncludingGravity || e.acceleration;
       if (!g || g.x == null) return;
@@ -276,9 +287,10 @@ function useShake(active, onPower, tapOnly) {
       window.removeEventListener('devicemotion', onMotion);
       clearTimeout(t);
     };
-  }, [active, tapOnly]);
+  }, [listen, tapOnly]);
   useEffect(() => {
     if (!active) return;
+    acc.current = 0; // geri sayımdaki sallama sayılmaz
     const t = setInterval(() => {
       if (acc.current > 0.02) {
         onPower(Math.min(2, acc.current));
@@ -287,7 +299,7 @@ function useShake(active, onPower, tapOnly) {
     }, 180);
     return () => clearInterval(t);
   }, [active]);
-  return { sensor, tap: () => (acc.current += 0.75) };
+  return { sensor, deny: () => setSensor(false), tap: () => (acc.current += 0.75) };
 }
 
 async function askMotion() {
@@ -296,7 +308,7 @@ async function askMotion() {
       const r = await DeviceMotionEvent.requestPermission();
       return r === 'granted';
     }
-  } catch {}
+  } catch { return false; }
   return true;
 }
 
@@ -304,15 +316,16 @@ function PlayerScreen({ v, act }) {
   const ph = v.phase;
   const tapOnly = v.input === 'tap';
   const running = ph === 'race' && !v.place;
-  const { sensor, tap } = useShake(running, (p) => act({ type: 'power', v: p }), tapOnly);
+  const listen = running || ph === 'countdown' || (ph === 'ready' && v.ready);
+  const { sensor, tap, deny } = useShake(listen, running, (p) => act({ type: 'power', v: p }), tapOnly);
   const useTap = tapOnly || sensor === false;
 
   if (ph === 'end') return html`<${Podium} list=${v.ranking} title="🏆 Derbi şampiyonası" />`;
   return html`<div class="stack derby-phone">
     <div class="row between"><span class="tag">Yarış ${v.race}/${v.races}</span><span class="racer-big">${v.racer}</span></div>
     ${ph === 'ready' && (v.ready
-      ? html`<div class="card center"><h2>Hazırsın ✓</h2><p>Diğerleri bekleniyor (${v.readyCount}/${v.total})</p><p class="muted">${tapOnly ? 'Yarışta ekrana hızlı hızlı dokun!' : 'Yarışta telefonu sıkıca tutup salla!'}</p></div>`
-      : html`<button class="btn primary block big" onClick=${async () => { if (!tapOnly) await askMotion(); act({ type: 'ready' }); }}>Hazırım ✋</button>
+      ? html`<div class="card center"><h2>Hazırsın ✓</h2><p>Diğerleri bekleniyor (${v.readyCount}/${v.total})</p><p class="muted">${useTap ? 'Yarışta ekrana hızlı hızlı dokun!' : 'Yarışta telefonu sıkıca tutup salla!'}</p></div>`
+      : html`<button class="btn primary block big" onClick=${async () => { if (!tapOnly && !(await askMotion())) deny(); act({ type: 'ready' }); }}>Hazırım ✋</button>
           <p class="muted center">${tapOnly ? 'Bu yarışta herkes dokunarak oynuyor.' : 'Telefonun hareket izni isterse izin ver.'}</p>`)}
     ${ph === 'countdown' && html`<${Countdown} at=${v.startAt} />`}
     ${ph === 'race' && (v.place
@@ -328,7 +341,7 @@ function PlayerScreen({ v, act }) {
 function TableScreen({ v, act }) {
   const ph = v.phase;
   if (ph === 'end') {
-    return html`<div class="stack tv"><div class="result townwin"><div class="result-emoji">🏆</div><h2>${v.ranking[0].name} derbinin şampiyonu!</h2></div>
+    return html`<div class="stack tv"><div class="result townwin"><div class="result-emoji">🏆</div><h2>${champion(v.ranking, (n) => `${n} derbinin şampiyonu!`)}</h2></div>
       <${Podium} list=${v.ranking} title="Final" /><button class="btn primary block" onClick=${() => act({ type: 'again' })}>Yeniden oyna</button></div>`;
   }
   return html`<div class="stack tv">
