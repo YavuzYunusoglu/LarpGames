@@ -49,7 +49,7 @@ export function Icon({ name, size = 20 }) {
 export function Face({ id, name, av, big }) {
   const f = av ? okAvatar(av) : faceOf(id, name);
   if (!f) return null;
-  return html`<svg class=${big ? 'face big' : 'face'} viewBox="0 0 64 64" aria-hidden="true" data-trim=${winter ? f.trim : undefined}
+  return html`<svg class=${big ? 'face big' : 'face'} viewBox="0 0 64 64" aria-hidden="true" data-face=${f.e} data-trim=${winter ? f.trim : undefined}
     focusable="false" style=${{ color: f.c }} stroke-linejoin="round" stroke-linecap="round">
     ${printLayers(badgeLayers(f.e, winter && f.trim))}
   </svg>`;
@@ -90,7 +90,10 @@ export function AvatarPicker({ value, onChange, player }) {
       <div class="avatar-chooser">
         <div class="face-preview" aria-live="polite" aria-atomic="true" style=${{ '--fc': draft.c }}>
           <${Face} av=${draft} big />
-          <div><b>${BADGES[draft.e].name}</b><small>${hueName(draft.c)}${trimName(draft)}</small></div>
+          <div><b>${BADGES[draft.e].name}</b>
+            ${draft.e === 'palyacos' && html`<span class="face-story">Kendini robot sanan palyaço.</span>`}
+            <small>${hueName(draft.c)}${trimName(draft)}</small>
+          </div>
         </div>
         <div class="hue-grid" role="group" aria-label="Renk">
           ${HUES.map((c, i) => html`<button type="button" key=${c} title=${HUE_NAMES[i]} aria-label=${HUE_NAMES[i]}

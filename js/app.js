@@ -221,10 +221,16 @@ function takeRoom(r) {
   go('#/room');
 }
 
+// Oda açılmadan veya bağlantı kurulmadan da onaylanan seçim cihazda kalır.
+function useSavedAvatar() {
+  const [av, setAv] = useState(myAvatar);
+  return [av, a => { setMyAvatar(a); setAv(a); }];
+}
+
 function HostSetup() {
   const [device, setDevice] = useState(store.get('larrp.hostDevice', null));
   const [name, setName] = useState(store.get('larrp.name', ''));
-  const [av, setAv] = useState(myAvatar);
+  const [av, setAv] = useSavedAvatar();
   const fb = !!getFbConfig();
   const [net, setNet] = useState(store.get('larrp.net', 'p2p') === 'fb' && fb ? 'fb' : 'p2p');
   const existing = Room.saved('net');
@@ -237,10 +243,7 @@ function HostSetup() {
     if (room) room.close();
     Room.clearSaved('net');
     room = new Room({ mode: 'net', origin: 'net', hostMode: device === 'player' ? 'player' : 'screen', net });
-    if (device === 'player') {
-      setMyAvatar(av);
-      room.setHostPlayer(name, av, myKey());
-    }
+    if (device === 'player') room.setHostPlayer(name, av, myKey());
     room.save();
     room.goOnline();
     go('#/room');
@@ -603,12 +606,11 @@ function JoinPage({ code, net }) {
   const saved = Client.saved();
   const [fb] = useState(linkFbConfig); // adres değişmeden önce oku
   const [name, setName] = useState(store.get('larrp.name', ''));
-  const [av, setAv] = useState(myAvatar);
+  const [av, setAv] = useSavedAvatar();
   const valid = /^[A-Z0-9]{4}$/.test(code);
   const connect = (nm) => {
     if (client && client.t) client.t.close();
     store.set('larrp.name', nm);
-    setMyAvatar(av);
     client = newClient({ code, net, name: nm, fb: fb || (saved && saved.code === code && saved.fb) || null });
     client.connect();
     go('#/play');

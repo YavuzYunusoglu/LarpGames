@@ -6,6 +6,8 @@ Arkadaşlarla yüz yüze oynanan gizli rol ve kelime oyunları. Uygulama kurulma
 
 **Ayarlar → Tema** bölümünde Yılbaşı ve Klasik arasında geçiş yapabilirsin. Tercih bu cihazda kalır. Sezon sonunda herkes için eski kapaklara ve renklere dönmek için `config.js` içindeki `NEW_YEAR` değerini `false` yapıp siteyi güncelle. Kayıtlı simgeler, setler ve oyunlar korunur. SVG arayüz simgeleri iki temada da kullanılır.
 
+Lobide simgene dokunarak karakterini değiştirebilirsin. Her iki temada da sol üstte kendini robot sanan palyaço **PalyaçOS** var. Klasik temada 31 karakter, Yılbaşı temasında 6 ek karakterle toplam 37 seçenek bulunur. Daha önce bir oyun simgesi seçtiysen rengin ve aksesuarın korunarak sana bir karakter atanır.
+
 Kar yalnızca ana menüde yağar. Simge seçiminde renklerin altındaki sıradan Noel şapkası, geyik boynuzu, çobanpüskülü, kırmızı fiyonk veya altın taç seçebilirsin. İlk düğme süsü kaldırır. Seçimi **Tamam** ile kaydet. Klasik temada süsler gizlenir.
 
 **Kartopu** çok telefonlu odanın lobisinde oynanır. Oda sahibi ve katılan cihazlarda Yılbaşı teması açık olmalı. Kartopu at bölümünden bir oyuncuya dokun. Kartopu ekranın ortasına çarpıp dağılır. Kenarlar açık kalır. Hareket kapalıyken kısa bir süre sabit bir kar izi görünür. Aynı oyuncu dört saniyede bir kartopu atabilir ve dört saniyede bir isabet alabilir. Oda sahibi ve moderatörler kartopu atabilir, hedef olamaz. Anlatım ya da oyun başlayınca efekt kalkar.

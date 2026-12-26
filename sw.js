@@ -1,6 +1,6 @@
 // Çevrimdışı destek: tek telefon modu internetsiz çalışsın diye dosyaları önbelleğe alır.
 // Site dosyaları için önce ağ (güncel sürüm), sürümlü CDN dosyaları için önce önbellek.
-const CACHE = 'larp-winter-v8';
+const CACHE = 'larp-winter-v9';
 const COVERS = [
   'spy','wolf','clue','head','tabu','city','agents','mime','truth','fake',
   'herd','fib','who','stock','draw','quip','clash','wave','bomb','derby',

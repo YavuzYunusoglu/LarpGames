@@ -473,12 +473,16 @@ test('İngilizce: sözlükte değer yerleri eksiksiz; şablon, kalıp ve birleş
   template.on = null;
 });
 
-test('Oyuncu rozetleri: her oyunun kendi çizimi, tüm renkler ve iki dil', async () => {
+test('Oyuncu rozetleri: oyun çizimleri seçimden ayrı, karakterler tüm renklerde ve iki dilde', async () => {
   const { GAMES } = await import('../js/games/index.js');
-  const { BADGES, badgeLayers } = await import('../js/core/badges.js');
+  const { BADGES, GAME_BADGES, badgeLayers } = await import('../js/core/badges.js');
   const { FACES, HUES, HUE_NAMES, okAvatar } = await import('../js/core/avatar.js');
   const { EN } = await import('../js/en.js');
-  for (const g of GAMES) assert.equal(BADGES[g.id]?.name, g.name);
+  for (const g of GAMES) {
+    assert.equal(GAME_BADGES[g.id]?.name, g.name);
+    assert.ok(!FACES.includes(g.id));
+    assert.ok(!Object.hasOwn(BADGES, g.id));
+  }
   assert.equal(new Set(FACES.map(id => JSON.stringify(badgeLayers(id)))).size, FACES.length);
   assert.equal(HUE_NAMES.length, HUES.length);
   for (const name of HUE_NAMES) assert.ok(EN[name], name);
@@ -491,11 +495,38 @@ test('Oyuncu rozetleri: her oyunun kendi çizimi, tüm renkler ve iki dil', asyn
   assert.equal(okAvatar({ e: 'spy', c: 'red' }), null);
 });
 
+test('Eski oyun simgeleri her cihazda aynı karaktere taşınır, renk ve süs korunur', async () => {
+  const { GAMES } = await import('../js/games/index.js');
+  const { availableFaces, myAvatar, okAvatar, setFaces, faceOf } = await import('../js/core/avatar.js');
+  const old = GAMES.map(({id}) => ({e:id, c:'#14b8a6', trim:'bow'}));
+  const avatars = old.map(okAvatar);
+  assert.equal(new Set(avatars.map(a => a.e)).size, old.length);
+  const r = new Room({ players:old.map((av,i) => ({id:'p'+i, name:'P'+i, av, connected:true})) });
+  try {
+    setFaces(r.viewFor('p0').players);
+    for (const [i, a] of avatars.entries()) {
+      assert.ok(availableFaces().includes(a.e));
+      assert.deepEqual(a, { ...old[i], e:a.e });
+      assert.deepEqual(okAvatar(a), a);
+      assert.deepEqual(faceOf('p'+i), a);
+      assert.deepEqual(r.toJSON().players[i].av, a);
+      mem.set('larrp.avatar', JSON.stringify(old[i]));
+      assert.deepEqual(myAvatar(), a);
+      assert.deepEqual(JSON.parse(mem.get('larrp.avatar')), a);
+    }
+    assert.equal(okAvatar({ ...old[0], e:String.fromCodePoint(0x1f921) }).e, 'palyacos');
+  } finally {
+    r.close();
+    setFaces([]);
+    mem.delete('larrp.avatar');
+  }
+});
+
 test('Oyuncu rozeti: eski cihaz, eski oda, seçim değişikliği ve oyunlar arası aktarım', async () => {
   const { GAMES } = await import('../js/games/index.js');
   const { myAvatar, setFaces, faceOf, okAvatar } = await import('../js/core/avatar.js');
   const old = { e: String.fromCodePoint(0x1f98a), c: '#14b8a6' }, fox = { e: 'fox', c: old.c };
-  const selected = { e: 'derby', c: '#a855f7' };
+  const selected = { e: 'palyacos', c: '#a855f7' };
   mem.set('larrp.avatar', JSON.stringify(old));
   assert.deepEqual(myAvatar(), fox);
   assert.deepEqual(JSON.parse(mem.get('larrp.avatar')), fox);

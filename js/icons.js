@@ -2,7 +2,7 @@
 // Yazı tipinden bağımsız, 24 birimlik Larp çizimleri. Birleştirilmiş işaretleri tek parça oku.
 import { h } from '../vendor/preact-htm.js';
 import { t } from './i18n.js';
-import { BADGES, INK } from './core/badges.js';
+import { BADGES, GAME_BADGES, INK } from './core/badges.js';
 
 const ring = (x=12,y=12,r=9) => `M${x-r} ${y}a${r} ${r} 0 1 0 ${r*2} 0a${r} ${r} 0 1 0 -${r*2} 0`;
 const heart = 'M12 21C-7 9 6-1 12 7 18-1 31 9 12 21Z';
@@ -178,7 +178,7 @@ export function packSign(value) {
 
 export function Sign({ code, label }) {
   const id = key(code), k = alias[id] || id;
-  const badge = BADGES[badges[k]];
+  const badge = BADGES[badges[k]] || GAME_BADGES[badges[k]];
   const props = {
     class: ['sign', badge && 'emblem', tones[k]].filter(Boolean).join(' '), focusable:false,
     ...(label ? { role:'img', 'aria-label': t(label) } : { 'aria-hidden':'true' }),

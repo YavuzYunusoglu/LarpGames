@@ -99,8 +99,12 @@ test('Klasik tema seçilince etkinlik kapanır ve daha önce seçilmiş rozet ko
   const { room:r } = lobby(t);
   const avatar = { e:'uncle', c:'#ef4444' };
   assert.equal(availableFaces().includes('uncle'), NEW_YEAR);
+  assert.equal(availableFaces()[0], 'palyacos');
+  assert.equal(availableFaces().length, NEW_YEAR ? 37 : 31);
   try {
     setWinter(false);
+    assert.equal(availableFaces()[0], 'palyacos');
+    assert.equal(availableFaces().length, 31);
     assert.ok(!availableFaces().includes('uncle'));
     assert.deepEqual(okAvatar(avatar),avatar);
     assert.equal(r.viewFor('Ada').snow, undefined);
