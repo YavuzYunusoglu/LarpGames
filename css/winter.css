@@ -81,6 +81,8 @@
 [data-winter] .topbar {
   background:#061a22f5; box-shadow:0 0 0 100vmax #061a22f5; border-bottom-color:var(--line);
 }
+/* ışıklar ekranın iki yanından taşar; clip yana kaydırmayı önler, yapışkan üst çubuğu bozmaz */
+[data-winter] #app { overflow-x:clip; }
 [data-winter] .topbar::after { content:""; position:absolute; top:100%; left:-100vw; right:-100vw; height:14px; background:url(../img/lights.svg) center top / 128px 17px repeat-x; pointer-events:none; }
 [data-winter] .topbar { clip-path:inset(0 -100vmax -15px); }
 [data-winter] .topbar-title .winter-icon { margin:-4px 7px 0 0; }
