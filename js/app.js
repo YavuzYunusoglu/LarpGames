@@ -43,7 +43,7 @@ function Rules({ game }) {
     : html`<button class="btn ghost block" onClick=${() => setDemo(true)}>▶ 30 saniyede öğren</button>`} />`;
 }
 
-// Sıra sana gelince, süre bitince ve oyun bitince ses/titreşim
+// Sıra sana gelince, aşama değişince, süre bitince ve oyun bitince ses/titreşim
 const OVER = ['end', 'over', 'won', 'boom'];
 function useCues(key, turn, phase, tick) {
   const was = useRef({});
@@ -51,9 +51,10 @@ function useCues(key, turn, phase, tick) {
   useEffect(() => {
     const p = was.current;
     was.current = { key, turn, phase };
-    if (p.key !== key || !key) { if (key && turn) sound('turn'); return; }
+    if (p.key !== key || !key) { if (key) sound(turn ? 'turn' : 'step'); return; }
     if (OVER.includes(phase) && phase !== p.phase) sound('end');
     else if (turn && (!p.turn || p.phase !== phase)) sound('turn');
+    else if (p.phase !== phase) sound('step'); // sırası olmayanlar da yeni aşamayı duysun
   }, [key, turn, phase]);
 }
 
@@ -294,7 +295,7 @@ function HostRoomPage() {
   const playing = !!(room && room.game);
   const asPlayer = playing && room.hostPid && room.inGame(room.hostPid);
   const turn = !!asPlayer && room.turnOf(room.hostPid);
-  useCues(playing && room.code + room.game.id, turn, playing && room.game.state.phase, playing && (room.hostMode === 'screen' || turn));
+  useCues(playing && room.code + room.game.id, turn, playing && room.game.state.phase, playing); // son saniyeler en az bir cihazda (moderatörde) duyulsun
   // devirden sonra kendi oyuncumuzla odaya dön
   const handed = !!(room && room.handed);
   useEffect(() => { if (handed && room.hostPid) joinAsPlayer(room); }, [handed]);

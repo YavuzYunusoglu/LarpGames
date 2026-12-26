@@ -3,6 +3,7 @@
 import { html, useState, useEffect } from '../lib.js';
 import { shuffle, pick, rand, fmtTime, vibrate, clock, halfStep } from '../core/util.js';
 import { Banner, useTick } from '../ui.js';
+import { sound } from '../core/sound.js';
 import { isAdmin, names } from './common.js';
 
 // ---------- sabitler ----------
@@ -570,7 +571,7 @@ function Control({ c, act, who }) {
 function PlayerScreen({ v, act }) {
   const [tab, setTab] = useState(null);
   useEffect(() => {
-    if (v.flashAt) vibrate([120, 60, 120]);
+    if (v.flashAt) sound('bad');
   }, [v.flashAt]);
   const hasPages = v.pages.length > 0 || v.edge;
   const cur = tab || (v.ctrls.length ? 'ctrl' : 'manual');

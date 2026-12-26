@@ -205,7 +205,8 @@ export function ticker(fn, ms) {
 export function vibrate(p = 30) {
   try {
     const off = (store.get('larrp.sound') || {}).vibrate === false;
-    if (!off && navigator.vibrate) navigator.vibrate(p);
+    // 8–25 ms'lik titreşimi çoğu telefonun motoru hissettirmez
+    if (!off && navigator.vibrate) navigator.vibrate(typeof p === 'number' ? Math.max(40, p) : p);
   } catch {}
 }
 

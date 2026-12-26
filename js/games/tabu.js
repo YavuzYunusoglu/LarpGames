@@ -1,6 +1,7 @@
 // TABU — Anlatıcı kelimeyi yasaklı kelimeleri kullanmadan anlatır. Rakip takım kartı görür ve “TABU!” diye basar.
-import { html, useState } from '../lib.js';
-import { trUpper, vibrate } from '../core/util.js';
+import { html, useState, useEffect } from '../lib.js';
+import { trUpper } from '../core/util.js';
+import { sound } from '../core/sound.js';
 import { Timer, Banner } from '../ui.js';
 import { isAdmin, timerFor, expired, poolFrom, drawFrom, names, zeros, ranked, TEAMS, resolveTeams, teamField, teamsForStart, FixList } from './common.js';
 
@@ -223,6 +224,8 @@ function TurnLog({ v }) {
 
 function PlayerScreen({ v, act }) {
   const [hide, setHide] = useState(false);
+  // TABU'ya basılınca basan dahil herkes duysun
+  useEffect(() => { if (v.flash) sound('bad'); }, [v.flash && v.flash.at]);
   const ph = v.phase;
   if (ph === 'end') return html`<div class="stack"><${Scores} v=${v} /><${Podium2} v=${v} /></div>`;
   return html`<div class="stack">
@@ -233,9 +236,9 @@ function PlayerScreen({ v, act }) {
       : html`<div class="card center"><h2>Anlatıcı: ${v.actor}</h2><p style=${`color:${v.team.color}`}>${v.team.name}</p><p class="muted">${v.role === 'rival' ? 'Rakip takım: kural ihlallerini yakala!' : 'Takımın anlatacak — tahmine hazırlan!'}</p></div>`)}
     ${ph === 'act' && v.role === 'actor' && html`
       <${TabuCard} card=${v.card} />
-      <button class="btn good block big" onClick=${() => { vibrate(25); act({ type: 'ok', cardId: v.cardId }); }}>✅ Doğru</button>
+      <button class="btn good block big" onClick=${() => { sound('good'); act({ type: 'ok', cardId: v.cardId }); }}>✅ Doğru</button>
       <div class="row gap">
-        <button class="btn ghost grow" disabled=${v.passesLeft === 0} onClick=${() => act({ type: 'pass', cardId: v.cardId })}>⏭ Pas (${v.passesLeft})</button>
+        <button class="btn ghost grow" disabled=${v.passesLeft === 0} onClick=${() => { sound('pass'); act({ type: 'pass', cardId: v.cardId }); }}>⏭ Pas (${v.passesLeft})</button>
         <button class="btn danger grow" onClick=${() => act({ type: 'tabu', cardId: v.cardId })}>🚫 Tabu</button>
       </div>
       <small class="muted center">Bu tur ✅ ${v.okCount} · 🚫 ${v.tabuCount}</small>`}
@@ -245,7 +248,7 @@ function PlayerScreen({ v, act }) {
         ? html`<${TabuCard} card=${v.card} hidden=${hide} />
             <button class="btn ghost block" onClick=${() => setHide(!hide)}>${hide ? '👁️ Kartı göster' : '🙈 Kartı gizle (yanımdakiler görmesin)'}</button>`
         : html`<${Banner}>Anlatıcıyı dikkatle dinle!<//>`}
-      <button class="btn danger block tabu-btn" disabled=${!!v.flash} onClick=${() => { vibrate([80, 40, 80]); act({ type: 'tabu', cardId: v.cardId }); }}>🚫 TABU!</button>
+      <button class="btn danger block tabu-btn" disabled=${!!v.flash} onClick=${() => act({ type: 'tabu', cardId: v.cardId })}>🚫 TABU!</button>
       <small class="muted center">${v.actor} anlatıyor · ✅ ${v.okCount} · 🚫 ${v.tabuCount}</small>`}
     ${ph === 'act' && v.role === 'guesser' && html`<div class="card center"><div class="result-emoji">🗣️</div><h2>Tahmin et!</h2><p>${v.actor} anlatıyor</p><div class="big-txt">✅ ${v.okCount}</div></div>`}
     ${ph === 'turnEnd' && html`<${TurnLog} v=${v} /><${Scores} v=${v} />${v.nextUp && html`<p class="muted center">Sıradaki: ${v.nextUp}</p>`}`}

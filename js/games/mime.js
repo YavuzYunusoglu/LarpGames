@@ -1,7 +1,8 @@
 // SESSİZ SİNEMA — Anlatıcı kelimeyi sadece kendi telefonunda görür, konuşmadan anlatır. Takımlı ya da herkes tek.
 import { packSign } from '../icons.js';
 import { html, useState } from '../lib.js';
-import { shuffle, trUpper, vibrate } from '../core/util.js';
+import { shuffle, trUpper } from '../core/util.js';
+import { sound } from '../core/sound.js';
 import { Timer, Banner, PlayerGrid } from '../ui.js';
 import { packsFor } from '../content/index.js';
 import { drawCards, uniqueCards } from '../content/fresh.js';
@@ -276,9 +277,9 @@ function ActorPanel({ v, act }) {
     ${pick
       ? html`<div class="card"><h3>Kim bildi?</h3><${PlayerGrid} players=${v.players.filter((p) => p.id !== v.actorId)} onPick=${(id) => { act({ type: 'got', guesser: id, n: v.wordNo }); setPick(false); }} />
           <button class="btn ghost block" onClick=${() => setPick(false)}>Vazgeç</button></div>`
-      : html`<button class="btn good block big" onClick=${() => { vibrate(30); v.mode === 'bireysel' ? setPick(true) : act({ type: 'got', n: v.wordNo }); }}>✅ Bildiler!</button>
+      : html`<button class="btn good block big" onClick=${() => { sound('good'); v.mode === 'bireysel' ? setPick(true) : act({ type: 'got', n: v.wordNo }); }}>✅ Bildiler!</button>
           <div class="row gap">
-            <button class="btn ghost grow" disabled=${v.passesLeft <= 0} onClick=${() => act({ type: 'pass', n: v.wordNo })}>⏭ Pas (${v.passesLeft})</button>
+            <button class="btn ghost grow" disabled=${v.passesLeft <= 0} onClick=${() => { sound('pass'); act({ type: 'pass', n: v.wordNo }); }}>⏭ Pas (${v.passesLeft})</button>
             <button class="btn ghost grow" onClick=${() => confirm('Tur bitirilsin mi?') && act({ type: 'giveUp', n: v.wordNo })}>🏳️ Bitir</button>
           </div>`}
   </div>`;

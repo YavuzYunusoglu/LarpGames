@@ -2,7 +2,7 @@
 //  alin    → kelime yalnız tahmincinin alnındaki telefonda (eğ: bildi, kaldır: pas)
 //  telefon → kimse alnına telefon koymaz; kelime tahminci DIŞINDAKİ herkesin telefonunda
 import { html, useState, useEffect, useRef } from '../lib.js';
-import { shuffle, trUpper, vibrate, clock, fmtTime } from '../core/util.js';
+import { shuffle, trUpper, clock, fmtTime } from '../core/util.js';
 import { Timer, Banner, Icon, useTick, timeLeft } from '../ui.js';
 import { isAdmin, timerFor, expired, poolFrom, drawFrom, names, zeros, ranked, restart, champion, Podium, FixList, TEAMS, teamField, teamsForStart } from './common.js';
 import { sound } from '../core/sound.js';
@@ -220,7 +220,6 @@ function Forehead({ v, act }) {
     setFlash(type);
     setTimeout(() => setFlash(null), 700);
     sound(type === 'ok' ? 'good' : 'pass');
-    vibrate(type === 'ok' ? [60, 40, 60] : 40);
     act({ type, cardId: cur.current.v.cardId });
   };
   cur.current = { v, mark, busy: () => Date.now() < busy.current };
@@ -291,11 +290,11 @@ function PlayerScreen({ v, act }) {
           <button class="btn primary block big" onClick=${async () => { if (!v.forehead) return act({ type: 'go' }); await askTilt(); setPutting(true); }}>▶ Başla (${v.turnTime} sn)</button></div>`
       : html`<div class="card center"><h2>Tahminci: ${v.actor}</h2><p class="muted">${v.role === 'rival' ? 'Rakip takım oynuyor; kural ihlallerini yakala.' : v.forehead ? 'Kelime onun alnındaki telefonda çıkacak. Anlatmaya hazır ol!' : 'Kelime senin telefonunda çıkacak. Anlatmaya hazır ol!'}</p></div>`)}
     ${ph === 'act' && !v.forehead && actor && html`<div class="card center head-guess"><div class="result-emoji">🤔</div><h2>Tahmin et!</h2><p>Bildiğini söyleyince anlatanlar düğmeye basar.</p><div class="big-txt">✅ ${v.ok}</div>
-      <button class="btn ghost block" disabled=${v.passesLeft === 0} onClick=${() => act({ type: 'pass', cardId: v.cardId })}>⏭ Pas geç (${v.passesLeft})</button></div>`}
+      <button class="btn ghost block" disabled=${v.passesLeft === 0} onClick=${() => { sound('pass'); act({ type: 'pass', cardId: v.cardId }); }}>⏭ Pas geç (${v.passesLeft})</button></div>`}
     ${ph === 'act' && !v.forehead && !actor && html`<div class="tabu-card head-card" key=${v.cardId}><small>${v.actor} bunu bilmiyor</small><div class="tabu-word">${[trUpper(v.word)]}</div></div>
       ${v.role === 'helper'
-        ? html`<button class="btn good block big head-ok" onClick=${() => { vibrate(25); act({ type: 'ok', cardId: v.cardId }); }}>✅ Bildi!</button>
-            <button class="btn ghost block" disabled=${v.passesLeft === 0} onClick=${() => act({ type: 'pass', cardId: v.cardId })}>⏭ Pas (${v.passesLeft})</button>`
+        ? html`<button class="btn good block big head-ok" onClick=${() => { sound('good'); act({ type: 'ok', cardId: v.cardId }); }}>✅ Bildi!</button>
+            <button class="btn ghost block" disabled=${v.passesLeft === 0} onClick=${() => { sound('pass'); act({ type: 'pass', cardId: v.cardId }); }}>⏭ Pas (${v.passesLeft})</button>`
         : html`<${Banner}>Rakip takım tahmin ediyor. Kelimeyi söylerlerse uyar!<//>`}
       <p class="muted center">✅ ${v.ok}</p>`}
     ${ph === 'act' && v.forehead && !actor && html`<div class="card center"><div class="result-emoji">🗣️</div><h2>${v.role === 'rival' ? 'Rakip takım oynuyor' : 'Anlat!'}</h2><p>${v.actor} adlı oyuncunun alnındaki ekrana bak.</p><div class="big-txt">✅ ${v.ok}</div></div>`}

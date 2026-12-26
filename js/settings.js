@@ -6,7 +6,7 @@ import { store } from './core/util.js';
 import { parseFbConfig, fbFromRepo } from './net/index.js';
 import { Banner, Icon, TopBar } from './ui.js';
 import { access, setAccess, SIZES, lang } from './core/prefs.js';
-import { soundPrefs, setSoundPrefs, sound } from './core/sound.js';
+import { soundPrefs, setSoundPrefs, sound, canVibrate } from './core/sound.js';
 
 export function SettingsPage() {
   const [motion, setMotion] = useState(document.documentElement.dataset.motion || 'system');
@@ -59,8 +59,10 @@ export function SettingsPage() {
     </section>
     <section class="card settings">
       <h2>🔊 Ses ve titreşim</h2>
-      ${sw('Sesler', 'Sıra sana gelince, son 10 saniyede ve oyun bitince', sp.sound, () => upd(() => { setSoundPrefs({ sound: !sp.sound }); if (!sp.sound) sound('good'); }))}
-      ${sw('Titreşim', 'Telefonun destekliyorsa', sp.vibrate, () => upd(() => { setSoundPrefs({ vibrate: !sp.vibrate }); if (!sp.vibrate) sound('turn'); }))}
+      ${sw('Sesler', 'Sıra sana gelince, yeni aşamada, son 10 saniyede ve oyun bitince', sp.sound, () => upd(() => { setSoundPrefs({ sound: !sp.sound }); if (!sp.sound) sound('good'); }))}
+      ${sw('Titreşim', canVibrate() ? 'Telefon sessizdeyken ya da pil tasarrufundayken çalışmayabilir' : 'Bu tarayıcı titreşimi desteklemiyor (iPhone’da hiç yok)', sp.vibrate, () => upd(() => { setSoundPrefs({ vibrate: !sp.vibrate }); if (!sp.vibrate) sound('turn'); }))}
+      <button class="btn ghost block" onClick=${() => sound('end')}>🔊 Sesi ve titreşimi dene</button>
+      <small class="muted">Ses gelmiyorsa medya sesini aç. iPhone’da sessiz mod da kapalı olmalı.</small>
     </section>
     <section class="card settings">
       <h2><${Icon} name="eye" /> Erişilebilirlik</h2>
