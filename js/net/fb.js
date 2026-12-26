@@ -50,7 +50,7 @@ export async function hostFB(code, cfg, h) {
       const old = known.get(m.pid);
       if (old && old.sid && old.sid !== m.sid) set(ref(db, `${base}/out/${old.key}`), { s: JSON.stringify({ t: 'replaced', sid: old.sid }) }).catch(() => {});
       known.set(m.pid, { key: m.k || m.pid, sid: m.sid });
-      h.onMessage(m.pid, { t: 'join', name: msg.name, av: msg.av, bk: msg.bk, ep: msg.ep });
+      h.onMessage(m.pid, { t: 'join', name: msg.name, av: msg.av, snow: msg.snow, bk: msg.bk, ep: msg.ep });
     } else {
       const who = known.get(m.pid);
       if (who && who.key === (m.k || m.pid) && who.sid === m.sid) h.onMessage(m.pid, msg);

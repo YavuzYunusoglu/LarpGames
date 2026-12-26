@@ -1,4 +1,7 @@
-import { html, render, useState, useEffect, useReducer, useRef } from './lib.js';
+import { GameArt } from './art.js';
+import { html, render, useState, useEffect, useLayoutEffect, useReducer, useRef } from './lib.js';
+import { winter, applyTheme } from './core/season.js';
+import { SnowFight, SnowHit, Snowfall, SnowCap } from './snow.js';
 import { GAMES, PHONE_GAMES, SCREEN_GAMES, getGame } from './games/index.js';
 import { Room } from './core/room.js';
 import { Client } from './core/client.js';
@@ -65,7 +68,7 @@ window.addEventListener('larrp:clear', () => {
 // ---------- uygulama ----------
 function App() {
   const [route, setRoute] = useState(parseHash());
-  useEffect(() => {
+  useLayoutEffect(() => {
     const f = () => {
       setRoute(parseHash());
       window.scrollTo(0, 0);
@@ -103,10 +106,11 @@ function Home() {
   const search = fold(query.trim());
   const visible = games.filter(g => fold(g.name).includes(search));
   return html`<div class="home">
+    ${winter && html`<${Snowfall} paused=${!!(rules || what || joining)} />`}
     <header class="mast">
       <div class="home-width">
         <a href="#/" class="brand" aria-label="Larp Games ana sayfa">
-          <img src="img/mask.png" width="42" height="42" alt="" />
+          <img src=${winter ? 'img/frost.svg' : 'img/mask.png'} width="42" height="42" alt="" />
           <span>LARP <em>GAMES</em></span>
         </a>
         <nav aria-label="Ana menü">
@@ -117,20 +121,20 @@ function Home() {
           }}><${Icon} name="game" /> Oyunlar</a>
           <a href="#/packs" aria-label="Oyun setlerim" title="Oyun setlerim"><${Icon} name="layers" /> <span>Oyun setlerim</span></a>
         </nav>
-        <a class="nav-settings" href="#/settings" aria-label="Ayarlar" title="Ayarlar"><${Icon} name="settings" /> <span>Ayarlar</span></a>
+        <a class="nav-settings" href="#/settings" aria-label="Ayarlar" title="Ayarlar">${winter && html`<${SnowCap} kind="tuft" />`}<${Icon} name="settings" /> <span>Ayarlar</span></a>
       </div>
     </header>
     <main class="home-width">
       <section class="hero">
-        <img class="night" src="img/night.webp" srcset="img/night-m.webp 1300w, img/night.webp 2098w" sizes="(max-width: 700px) 430px, 100vw" fetchpriority="high" alt="" />
-        <div class="sparks" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => html`<i style=${`left:${(i * 37) % 98}%;bottom:${(i * 23) % 65}%;animation-delay:-${i * .67}s;animation-duration:${4 + i % 5}s`}></i>`)}</div>
+        ${winter ? html`<img class="night" src="img/midnight.svg" fetchpriority="high" alt="" />` : html`<img class="night" src="img/night.webp" srcset="img/night-m.webp 1300w, img/night.webp 2098w" sizes="(max-width: 700px) 430px, 100vw" fetchpriority="high" alt="" />`}
+        ${!winter && html`<div class="sparks" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => html`<i style=${`left:${(i * 37) % 98}%;bottom:${(i * 23) % 65}%;animation-delay:-${i * .67}s;animation-duration:${4 + i % 5}s`}></i>`)}</div>`}
         <div class="hero-copy">
-          <h1>Oyun gecesi<br/><em>başlasın!</em></h1>
-          <p>Gizli roller, kelime oyunları ve bolca blöf.</p>
+          <h1>${winter ? 'Bir el daha,' : 'Oyun gecesi'}<br/><em>${winter ? 'sonra seneye!' : 'başlasın!'}</em></h1>
+          <p>${winter ? 'Yeni yıla kadar kaç el sığar?' : 'Gizli roller, kelime oyunları ve bolca blöf.'}</p>
           <div class="actions">
-            <a class="btn primary" href="#/host"><${Icon} name="plus" /> Oda kur</a>
+            <a class="btn primary" href="#/host">${winter && html`<${SnowCap} kind="drift" />`}<${Icon} name="plus" /> Oda kur</a>
             <button class="btn" onClick=${() => setJoining(true)}><${Icon} name="join" /> Odaya katıl</button>
-            <a class="btn" href="#/local"><${Icon} name="phone" /> Tek telefon</a>
+            <a class="btn" href="#/local">${winter && html`<${SnowCap} kind="tuft" />`}<${Icon} name="phone" /> Tek telefon</a>
           </div>
         </div>
       </section>
@@ -147,13 +151,13 @@ function Home() {
           <h2>Oyunlar <small aria-live="polite">${visible.length}</small></h2>
           <div class="filters" role="group" aria-label="Oyun türü">
             ${[['all', 'grid', 'Tümü'], ['phone', 'phone', 'Telefon'], ['screen', 'screen', 'Ekran']].map(([k, icon, label]) => html`<button
-              aria-pressed=${filter === k} onClick=${() => setFilter(k)}><${Icon} name=${icon} size=${16} />${label}</button>`)}
+              aria-pressed=${filter === k} onClick=${() => setFilter(k)}>${winter && k === 'phone' && html`<${SnowCap} kind="dust" />`}<${Icon} name=${icon} size=${16} />${label}</button>`)}
           </div>
           <label class="game-search"><${Icon} name="search" size=${18} />
             <input type="search" aria-label="Oyun ara" placeholder="Oyun ara" value=${query} onInput=${e => setQuery(e.target.value)} />
           </label>
         </div>
-        <button class="btn what-play" onClick=${() => setWhat(true)}>🎲 Ne oynasak? <small>Kişi sayısı ve süreye göre öneri</small></button>
+        <button class="btn what-play" onClick=${() => setWhat(true)}>${winter && html`<${SnowCap} kind="drift" />`}${'🎲 Ne oynasak?'} <small>Kişi sayısı ve süreye göre öneri</small></button>
         ${filter === 'screen' && html`<p class="catalog-tip">Bu oyunlarda odayı bir bilgisayar veya TV üzerinden kurmalısın.</p>`}
         ${filter === 'phone' && html`<p class="catalog-tip">Herkes kendi telefonundan katılabilir. Kartında tek telefon simgesi olan oyunlarda bir telefonu sırayla kullanabilirsiniz.</p>`}
         <div class="games" key=${filter}>${visible.map((g, i) => html`<${GameCard} key=${g.id} g=${g} onRules=${setRules} index=${i} />`)}</div>
@@ -177,7 +181,7 @@ function GameCard({ g, onRules, index }) {
   const mode = g.screen ? 'Ortak ekran' : g.noLocal ? 'Ayrı telefonlar' : 'Tek telefonla da oynanır';
   return html`<button class="game-card" style=${`--order:${index % 5}`} onClick=${() => onRules(g)}
       aria-haspopup="dialog" aria-label=${`${g.name}, ${g.min}–${g.max} oyuncu. ${mode}. Kurallar`}>
-    <img src=${`img/${g.id}.webp`} alt="" loading=${index < 5 ? 'eager' : 'lazy'} />
+    <${GameArt} id=${g.id} eager=${index < 5} />
     <span class="device" title=${mode}><${Icon} name=${g.screen ? 'screen' : g.noLocal ? 'users' : 'phone'} size=${16} /></span>
     <span class="game-copy"><b>${g.name}</b><small><${Icon} name="users" size=${15} /> ${g.min}–${g.max} oyuncu</small></span>
     <span class="rule-icon"><${Icon} name="info" size=${19} /></span>
@@ -328,7 +332,7 @@ function HostRoomPage() {
   // Tek telefon moduna geçildiyse
   if (inGame && r.mode === 'local') {
     return html`<div class="screen">
-      <${TopBar} title=${`${G.emoji} ${G.name} · Tek telefon`} right=${right} />
+      <${TopBar} game=${G} title=${`${G.name} · Tek telefon`} right=${right} />
       <${Banner} kind="warn">Tek telefon modundasın. <button class="btn xs ghost" onClick=${() => r.setMode('net')}>Çok telefona dön</button><//>
       ${warn && html`<${Banner} kind="warn">⚠️ ${warn}<//>`}
       <${LocalPlay} r=${r} footer=${html`<${GameMenu} r=${r} />`} />
@@ -343,11 +347,11 @@ function HostRoomPage() {
 
   if (r.hostMode === 'screen') {
     return html`<div class="screen wide" style=${`--gc:${(inGame ? G : getGame(r.gameId)).color}`}>
-      <${TopBar} title=${`Oda ${r.code}`} right=${html`${right}<button class="btn xs ghost" onClick=${closeRoom}>Kapat</button>`} />
+      <${TopBar} game=${inGame && G} title=${`Oda ${r.code}`} right=${html`${right}<button class="btn xs ghost" onClick=${closeRoom}>Kapat</button>`} />
       <div class="host-grid">
         <main>
           ${inGame
-            ? html`<div class="game-head"><h2>${G.emoji} ${G.name}</h2></div>
+            ? html`<div class="game-head"><h2>${winter ? G.name : html`${G.emoji} ${G.name}`}</h2></div>
                 ${warn && html`<${Banner} kind="warn">⚠️ ${warn}<//>`}
                 <${G.TableScreen} v=${r.tableView()} act=${(a) => r.act('host', a)} local=${false} />`
             : html`<div class="stack"><${EveningCard} ev=${r.baseView().evening} onReset=${() => r.resetEvening()} /><${LobbyPanel} r=${r} /></div>`}
@@ -366,7 +370,7 @@ function HostRoomPage() {
   const tabs = inGame ? [['me', '🎴 Ben'], ['table', '🧭 Masa'], ['room', '👥 Oda']] : [['room', '👥 Oda'], ['me', '🎮 Oyun']];
   const cur = tabs.some(([k]) => k === tab) ? tab : inGame ? 'me' : 'room';
   return html`<div class="screen" style=${`--gc:${(inGame ? G : getGame(r.gameId)).color}`}>
-    <${TopBar} title=${`Oda ${r.code}`} right=${html`${right}<button class="btn xs ghost" onClick=${closeRoom}>Kapat</button>`} />
+    <${TopBar} game=${inGame && G} title=${`Oda ${r.code}`} right=${html`${right}<button class="btn xs ghost" onClick=${closeRoom}>Kapat</button>`} />
     <div class="tabs">${tabs.map(([k, l]) => html`<button aria-pressed=${cur === k} class=${cur === k ? 'on' : ''} onClick=${() => setTab(k)}>${l}</button>`)}</div>
     ${warn && html`<${Banner} kind="warn">⚠️ ${warn}<//>`}
     ${!inGame && cur === 'room' && html`<div class="stack"><${EveningCard} ev=${r.baseView().evening} onReset=${() => r.resetEvening()} /><${JoinPanel} r=${r} /><${PlayersPanel} r=${r} /><${GameMenu} r=${r} /></div>`}
@@ -460,6 +464,7 @@ function PlayersPanel({ r, local }) {
         </span>
       </div>`)}
     </div>
+    ${!local && winter && !r.game && !r.intro && html`<${SnowFight} targets=${r.snowTargets(r.hostPid)} send=${to => r.throwSnow(r.hostPid, to)} />`}
     ${!local && count > 0 && html`<small class="muted">☆ ile bir oyuncuyu moderatör yapabilirsin: kendi telefonundan ayarları değiştirir, oyunu başlatır ve turları geçer.</small>`}
     ${local && html`<form class="row gap-s mt" onSubmit=${add}><input aria-label="Oyuncu adı" placeholder="Oyuncu adı" maxlength="18" value=${name} onInput=${(e) => setName(e.target.value)} /><button class="btn primary" type="submit"><${Icon} name="plus" size=${17} /> Ekle</button></form>`}
     ${!local && r.status !== 'online' && r.status !== 'connecting' && html`<${Banner} kind="warn">${r.statusDetail ? r.statusDetail + ' ' : ''}Bağlantı sorunu varsa: aynı Wi-Fi'a bağlanın veya Ayarlar'dan Firebase'i kurun. Tek telefon modu her zaman çalışır.<//>`}
@@ -492,7 +497,7 @@ function LobbyCore({ gameId, settings, players, local, screenOk, err, onSelect, 
   const pickBtn = (g, off) => html`<button aria-pressed=${gameId === g.id} class=${`gp ${gameId === g.id ? 'on' : ''} ${off ? 'locked' : ''}`} style=${`--gc:${g.color}`}
     title=${off ? 'Bu oyun için odayı bilgisayar/TV moderatörle kur' : ''}
     onClick=${() => onSelect(g.id)}>
-    <img src=${`img/s/${g.id}.webp`} alt="" /><b>${g.name}</b><small>${off ? '🔒 ekran gerekir' : `${g.min}–${g.max} kişi`}</small>
+    <${GameArt} id=${g.id} small /><b>${g.name}</b><small>${off ? '🔒 ekran gerekir' : `${g.min}–${g.max} kişi`}</small>
   </button>`;
   return html`<div class="stack">
     <div class="card">
@@ -586,7 +591,7 @@ function LocalPage() {
   }, []);
   const G = r.G;
   return html`<div class=${r.game ? 'screen' : 'screen local-setup'} style=${`--gc:${G.color}`}>
-    <${TopBar} title=${r.game ? G.name : 'Tek telefon'} />
+    <${TopBar} game=${r.game && G} title=${r.game ? G.name : 'Tek telefon'} />
     ${r.intro ? html`<${IntroScreen} v=${r.introView(null)} length=${INTRO_MS} onStart=${() => r.launch()} />` : r.game
       ? html`<${LocalPlay} r=${r} footer=${html`<div class="card"><button class="btn danger block" onClick=${() => confirm('Oyun bitirilip lobiye dönülsün mü?') && r.endGame()}>⏹ Oyunu bitir</button></div>`} />`
       : html`<div class="local-grid"><div class="stack"><${EveningCard} ev=${r.baseView().evening} onReset=${() => r.resetEvening()} /><${PlayersPanel} r=${r} local /></div><${LobbyPanel} r=${r} local /></div>`}
@@ -693,7 +698,7 @@ function ClientPage() {
   const me = v.players.find((p) => p.id === v.me);
   const gone = c.lostAt ? Math.floor((Date.now() - c.lostAt) / 1000) : 0;
   return html`<div class="screen" style=${`--gc:${G.color}`}>
-    <${TopBar} title=${me ? html`<${Face} av=${me.av} />${me.name}` : G.name} right=${right} />
+    <${TopBar} game=${v.stage === 'game' && G} title=${me ? html`<${Face} av=${me.av} />${me.name}` : G.name} right=${right} />
     ${c.status !== 'online' && html`<${Banner} kind="warn">Bağlantı koptu, yeniden bağlanılıyor… Ekrandaki bilgiler güncel olmayabilir.<//>`}
     ${gone >= 15 && html`<div class="card stack host-gone"><h3>Moderatöre ${gone} saniyedir ulaşılamıyor</h3>
       ${c.backup
@@ -703,6 +708,7 @@ function ClientPage() {
           : html`<p>Moderatör sayfasını yeniden açınca kendiliğinden bağlanırsın.</p>`}
       <button class="btn ghost" onClick=${() => c.retry()}>Yeniden dene</button></div>`}
     ${v.stage === 'intro' && html`<${IntroScreen} v=${v.intro} length=${INTRO_MS} onReady=${() => c.send({ t: 'intro' })} onStart=${v.isMod ? () => c.mod('introGo') : null} />`}
+    ${winter && c.fresh && v.stage === 'lobby' && !v.isMod && !v.isHost && html`<${SnowHit} hit=${c.hit} />`}
     ${v.stage === 'lobby' && (v.isMod ? html`<${ModLobby} v=${v} c=${c} />` : html`<${ClientLobby} v=${v} c=${c} />`)}
     ${v.stage === 'game' && v.isMod && html`<${ModGame} v=${v} c=${c} G=${G} />`}
     ${v.stage === 'game' && !v.isMod && (v.spectator
@@ -710,6 +716,11 @@ function ClientPage() {
           <div class="readonly"><${G.TableScreen} v=${v.g} act=${() => {}} local=${false} /></div>`
       : html`<${G.PlayerScreen} v=${{ ...v.g, me: v.me }} act=${(a) => c.act(a)} />`)}
   </div>`;
+}
+
+function LobbySnow({ v, c }) {
+  if (!winter || !c.fresh || !v.snow) return null;
+  return html`<${SnowFight} targets=${v.players.filter(p => v.snow.targets.includes(p.id))} miss=${c.snowMiss} send=${to => c.throwSnow(to)} />`;
 }
 
 function ClientAvatar({ c }) {
@@ -722,6 +733,7 @@ function ModLobby({ v, c }) {
   return html`<div class="stack">
     <${Banner} kind="info"><${PlayerMark} /> Moderatörsün: oyunu seçebilir, ayarları değiştirebilir ve başlatabilirsin.<//>
     <${ClientAvatar} c=${c} />
+    <${LobbySnow} v=${v} c=${c} />
     <${EveningCard} ev=${v.evening} onReset=${() => c.mod('evening')} />
     <${LobbyCore} prefs=${v.prefs} onPref=${(patch) => c.mod('pref', { patch })} played=${v.evening ? v.evening.log.map((l) => l.id) : []}
       gameId=${v.gameId} settings=${v.settings} players=${v.active || v.players.filter((p) => p.connected)}
@@ -761,9 +773,10 @@ function ClientLobby({ v, c }) {
       <p>Moderatör oyunu başlatınca ekranın kendiliğinden değişecek.</p>
       ${me && html`<${ClientAvatar} c=${c} />`}
     </div>
+    <${LobbySnow} v=${v} c=${c} />
     <${EveningCard} ev=${v.evening} />
     <div class="card selected-game" style=${`--gc:${G.color}`}>
-      <img class="tab-art" alt="" src=${`img/s/${G.id}.webp`} />
+      <${GameArt} id=${G.id} tab />
       <div class="gc-body"><b>Seçili oyun: ${G.name}</b><small>${G.tagline}</small></div>
       <button class="btn xs ghost" onClick=${() => setRules(true)}>Kurallar</button>
     </div>
@@ -774,6 +787,7 @@ function ClientLobby({ v, c }) {
   </div>`;
 }
 
+applyTheme();
 applyAccess();
 if (lang() === 'en') {
   // sözlük yalnız gerekince iner; inmezse site Türkçe açılır

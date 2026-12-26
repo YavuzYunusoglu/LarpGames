@@ -1,4 +1,5 @@
 // İSİM ŞEHİR HAYVAN — Harf çıkar, herkes her kategoriye o harfle başlayan bir cevap yazar.
+import { packSign } from '../icons.js';
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { sameWord, trUpper, pick } from '../core/util.js';
 import { Timer, Banner } from '../ui.js';
@@ -222,7 +223,7 @@ function CatPicker({ settings, onChange }) {
   const on = settings.cats || [];
   const flip = (c) => onChange({ cats: on.includes(c) ? on.filter((x) => x !== c) : [...on, c] });
   return html`<div class="stack-s">
-    ${packsFor('city').map((p) => html`<div><small class="muted">${p.emoji || '📦'} ${p.name}</small>
+    ${packsFor('city').map((p) => html`<div><small class="muted">${packSign(p.emoji)} ${p.name}</small>
       <div class="chips">${p.items.map((c) => html`<button class=${`chip ${on.includes(c) ? 'on' : ''}`} aria-pressed=${on.includes(c)} onClick=${() => flip(c)}>${c}</button>`)}</div></div>`)}
     <a class="btn xs ghost" href="#/packs">+ Kendi kategorilerini ekle</a>
   </div>`;

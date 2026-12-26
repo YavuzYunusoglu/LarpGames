@@ -1,4 +1,5 @@
 // Oyuncu istemcisi: moderatöre bağlanır, sadece kendisine gelen görünümü gösterir.
+import { winter, SNOW_DURATION } from './season.js';
 import { clientTransport } from '../net/index.js';
 import { store, rid, clock } from './util.js';
 import { myAvatar, setMyAvatar } from './avatar.js';
@@ -53,7 +54,7 @@ export class Client {
   }
   async connect() {
     try {
-      this.t = await clientTransport(this.net, this.code, { pid: this.pid, key: this.key, sid: this.sid }, () => ({ name: this.name, av: myAvatar(), bk: this.bkKey || undefined }), {
+      this.t = await clientTransport(this.net, this.code, { pid: this.pid, key: this.key, sid: this.sid }, () => ({ name: this.name, av: myAvatar(), snow: winter, bk: this.bkKey || undefined }), {
         onMessage: (m) => this.onMessage(m),
         onStatus: (s) => {
           if (this.ended) return;
@@ -74,6 +75,22 @@ export class Client {
   }
   onMessage(m) {
     if (!m || this.ended) return;
+    if (m.t === 'snowMiss') {
+      if (this.fresh && this.view?.snow?.round === m.round) {
+        this.snowMiss = m.to;
+        this.emit();
+      }
+      return;
+    }
+    if (m.t === 'snow') {
+      const v = this.view;
+      if (winter && this.fresh && v?.stage === 'lobby' && v.snow && m.round === v.snow.round &&
+          !v.isMod && !v.isHost && Math.abs(clock.now() - m.now) < 2500) {
+        this.hit = { from: m.from, until: Date.now() + SNOW_DURATION };
+        this.emit();
+      }
+      return;
+    }
     if (m.now) clock.offset = m.now - Date.now();
     if (m.t === 'bk') {
       this.backup = typeof m.s === 'string' ? m.s : null;
@@ -95,6 +112,7 @@ export class Client {
     if (m.t === 'view') {
       this.lostAt = 0;
       this.view = m.v;
+      if (m.v.stage !== 'lobby' || m.v.isMod || m.v.isHost) this.hit = null;
       this.status = 'online';
       this.fresh = true;
       const step = stepOf(m.v);
@@ -124,6 +142,14 @@ export class Client {
   mod(op, data = {}) {
     if (op === 'start') this.modErr = null;
     this.send({ t: 'mod', op, ...data });
+  }
+  throwSnow(to) {
+    // Bağlantı koptuğunda kartopu sıraya alınmaz.
+    const v = this.view;
+    if (!winter || !this.t || !this.fresh || v?.stage !== 'lobby' || !v.snow?.targets.includes(to)) return false;
+    this.snowMiss = null;
+    this.t.send({ t: 'snow', round: v.snow.round, to });
+    return true;
   }
   setAvatar(a) {
     setMyAvatar(a);

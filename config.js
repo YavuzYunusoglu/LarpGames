@@ -1,3 +1,6 @@
+// Yılbaşı etkinliğini tüm cihazlarda kapatmak için false yap.
+export const NEW_YEAR = true;
+
 // İsteğe bağlı: Firebase bağlantısını herkes için açmak istersen buraya kendi
 // Firebase web yapılandırmanı yapıştır (README'de adım adım anlatılıyor).
 // Boş bırakırsan site P2P ve Tek Telefon modlarıyla çalışmaya devam eder.

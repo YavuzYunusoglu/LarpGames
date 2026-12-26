@@ -20,6 +20,7 @@ export function check() {
       render(html`<div class="screen" style=${'--gc:'+g.color}>${content}</div>`, root);
       views++;
       if (window.onView) window.onView(root, id+' '+label);
+      if (/[\p{Extended_Pictographic}\p{Regional_Indicator}]/u.test(root.innerText)) errors.push(id+' emoji '+label);
       if (!root.innerText.trim() && !root.querySelector('canvas')) errors.push(id+' empty '+label);
       if (root.scrollWidth > innerWidth+1) {
         const wide = [...root.querySelectorAll('*')].filter(e=>e.getBoundingClientRect().right > innerWidth+1);

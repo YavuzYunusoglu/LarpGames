@@ -117,7 +117,7 @@ export async function hostP2P(code, h) {
           conn.pid = msg.pid;
           conn.sid = msg.sid;
           conns.set(msg.pid, conn);
-          h.onMessage(msg.pid, { t: 'join', name: msg.name, av: msg.av, bk: msg.bk, ep: msg.ep });
+          h.onMessage(msg.pid, { t: 'join', name: msg.name, av: msg.av, snow: msg.snow, bk: msg.bk, ep: msg.ep });
           return;
         }
         if (conn.pid && conns.get(conn.pid) === conn) h.onMessage(conn.pid, msg);

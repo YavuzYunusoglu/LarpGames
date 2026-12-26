@@ -1,4 +1,6 @@
 // Oyunlardan bağımsız özellikler: anlatım, oyun önerici, akşam skoru, bağlantı yardımı, moderatör devri
+import { winter } from './core/season.js';
+import { GameArt, GameIcon } from './art.js';
 import { html, useState, useEffect } from './lib.js';
 import { GAMES, getGame } from './games/index.js';
 import { demoOf, suggest } from './content/demo.js';
@@ -35,7 +37,7 @@ export function IntroScreen({ v, length, onReady, onStart }) {
   const left = Math.max(0, Math.ceil((v.until - clock.now()) / 1000));
   return html`<div class="stack intro">
     <div class="card stack" style=${`--gc:${G.color}`}>
-      <div class="row between"><span class="tag">${G.emoji} ${G.name}</span><span class="tag">${left} sn</span></div>
+      <div class="row between"><span class="tag">${winter ? html`<${GameIcon} id=${G.id} />` : G.emoji} ${G.name}</span><span class="tag">${left} sn</span></div>
       <${Demo} id=${v.id} from=${v.until - length} />
       ${onReady && (v.me
         ? html`<p class="center muted">Hazırsın ✓ Diğerleri bekleniyor (${v.done}/${v.total})</p>`
@@ -63,7 +65,7 @@ export function SuggestModal({ onClose, onPick, count, screenOk, one, played, pi
     ${one == null && !tv && seg('Kaç telefonla?', single, [[false, 'Herkesin telefonu var'], [true, 'Tek telefon']], setSingle)}
     <div class="suggest-list" role="status">
       ${list.map((g, i) => html`<button class="suggest" key=${g.id} style=${`--gc:${g.color}`} onClick=${() => onPick(g)}>
-        <img src=${`img/s/${g.id}.webp`} alt="" /><span><b>${g.name}</b><small>${g.tagline}</small><small class="muted">${g.min}–${g.max} kişi · yaklaşık ${demoOf(g.id).time} dk</small></span>
+        <${GameArt} id=${g.id} small /><span><b>${g.name}</b><small>${g.tagline}</small><small class="muted">${g.min}–${g.max} kişi · yaklaşık ${demoOf(g.id).time} dk</small></span>
         ${i === 0 && html`<span class="tag">En uygun</span>`}</button>`)}
       ${!list.length && html`<${Banner} kind="warn">Bu seçimlere uyan oyun yok. Kişi sayısını ya da süreyi değiştir.<//>`}
     </div>
@@ -108,7 +110,7 @@ function EveningModal({ ev, onReset, onClose }) {
     <div class="podium">${ev.rows.map((r, i) => html`<div class=${`pod-row ${i === 0 ? 'lead' : ''}`} key=${r.id}>
       <span class="rank">${['🥇', '🥈', '🥉'][i] || i + 1}</span><${Face} id=${r.id} name=${r.name} /><span class="sname">${r.name} <small class="muted">${r.wins} galibiyet</small></span><b>${r.pts}</b></div>`)}</div>
     <h3 class="mt">Oynananlar</h3>
-    ${ev.log.slice().reverse().map((l) => html`<div class="kv"><span>${getGame(l.id).emoji} ${getGame(l.id).name}</span><b>${winnersText(l)}</b></div>`)}
+    ${ev.log.slice().reverse().map((l) => html`<div class="kv"><span>${winter ? html`<${GameIcon} id=${l.id} />` : getGame(l.id).emoji} ${getGame(l.id).name}</span><b>${winnersText(l)}</b></div>`)}
     <p class="muted small">Birinci 5, ikinci 3, üçüncü 2 puan alır; oynayan herkese en az 1 puan. Takım ve rol oyunlarında kazanan 3, birlikte kazanılan oyunlarda herkes 2 puan.</p>
     <div class="row gap wrap"><button class="btn primary grow" onClick=${share}>📤 Sonuç kartını paylaş</button>
       ${onReset && html`<button class="btn ghost" onClick=${() => { if (confirm(tr('Akşam skoru sıfırlansın mı?'))) { onReset(); onClose(); } }}>Sıfırla</button>`}</div>
@@ -122,25 +124,27 @@ export async function scoreCard(ev) {
   const x = c.getContext('2d');
   try { await document.fonts.load('90px Anton'); await document.fonts.load('700 40px Rubik'); } catch {}
   const bg = x.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, '#4a1c12'); bg.addColorStop(0.45, '#17131a'); bg.addColorStop(1, '#100f12');
+  bg.addColorStop(0, winter ? '#146064' : '#4a1c12');
+  bg.addColorStop(0.45, winter ? '#0a2935' : '#17131a');
+  bg.addColorStop(1, winter ? '#061821' : '#100f12');
   x.fillStyle = bg; x.fillRect(0, 0, W, H);
-  x.fillStyle = '#ff6a3214';
+  x.fillStyle = winter ? '#4defd315' : '#ff6a3214';
   for (let i = 0; i < 12; i++) { x.beginPath(); x.moveTo(W / 2, 330); x.arc(W / 2, 330, 1500, (i * Math.PI) / 6, (i * Math.PI) / 6 + 0.26); x.fill(); }
   const fit = (t, max, size, font) => { do { x.font = font.replace('$', size); size -= 2; } while (x.measureText(t).width > max && size > 16); };
   x.textAlign = 'center'; x.fillStyle = '#fffaf0';
-  const title = tr('OYUN GECESİ');
+  const title = tr(winter ? 'YILBAŞI GECESİ' : 'OYUN GECESİ');
   fit(title, W - 160, 130, '$px Anton, Impact, sans-serif'); x.fillText(title, W / 2, 190);
-  x.fillStyle = '#ffb08c'; x.font = '600 36px Rubik, sans-serif';
+  x.fillStyle = winter ? '#ffda86' : '#ffb08c'; x.font = '600 36px Rubik, sans-serif';
   x.fillText(new Date().toLocaleDateString(document.documentElement.lang === 'en' ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + tr(`${ev.games} oyun`), W / 2, 250);
   const rows = ev.rows.slice(0, 8), rh = Math.min(118, 940 / rows.length);
   rows.forEach((r, i) => {
     const y = 310 + i * rh, h = rh - 14;
-    x.fillStyle = i === 0 ? '#ff7a3c' : '#2a2730';
+    x.fillStyle = winter ? (i === 0 ? '#ffce71' : '#143e49') : (i === 0 ? '#ff7a3c' : '#2a2730');
     x.beginPath(); x.roundRect(70, y, W - 140, h, 26); x.fill();
     x.fillStyle = i === 0 ? '#1d0d05' : '#fffaf6'; x.textAlign = 'left';
     x.font = '800 44px Rubik, sans-serif'; x.fillText(String(i + 1), 104, y + h / 2 + 15);
     const f = faceOf(r.id, r.name);
-    if (f) drawBadge(x, f, 205, y + h / 2, Math.min(76, h - 12));
+    if (f) drawBadge(x, f, 205, y + h / 2, Math.min(76, h - 12), winter);
     fit(r.name, 560, 48, '700 $px Rubik, sans-serif'); x.fillText(r.name, 268, y + h / 2 + 16);
     x.textAlign = 'right'; x.font = '800 50px Rubik, sans-serif'; x.fillText(String(r.pts), W - 110, y + h / 2 + 17);
   });

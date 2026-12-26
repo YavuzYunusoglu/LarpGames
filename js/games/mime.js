@@ -1,4 +1,5 @@
 // SESSİZ SİNEMA — Anlatıcı kelimeyi sadece kendi telefonunda görür, konuşmadan anlatır. Takımlı ya da herkes tek.
+import { packSign } from '../icons.js';
 import { html, useState } from '../lib.js';
 import { shuffle, trUpper, vibrate } from '../core/util.js';
 import { Timer, Banner, PlayerGrid } from '../ui.js';
@@ -14,7 +15,7 @@ function buildDeck(s) {
   for (const p of packsFor('mime')) {
     if (!s.packs.includes(p.id)) continue;
     for (const l of lv) for (const w of p.words[l] || []) {
-      out.push({ w, lv: l, cat: p.name, emoji: p.emoji || '🎭' });
+      out.push({ w, lv: l, cat: p.name, emoji: packSign(p.emoji || '🎭') });
     }
   }
   return uniqueCards('mime', out);

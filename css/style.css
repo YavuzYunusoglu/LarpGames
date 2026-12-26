@@ -17,6 +17,7 @@
   --shadow: 0 16px 40px #0004;
   --ease: cubic-bezier(.2,.8,.2,1);
   --fire: linear-gradient(112deg, #ff883b 0%, #ff5f23 50%, #ff5028 100%);
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m4 12 5 5L20 6' fill='none' stroke='%23190e0a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --display: Anton, Impact, "Arial Narrow", sans-serif;
   color-scheme: dark;
 }
@@ -304,7 +305,10 @@ input:focus, textarea:focus, select:focus { border-color:var(--accent); outline:
 textarea { resize:vertical; font-size:16px; }
 label { font-weight:600; font-size:.95rem; display:block; }
 .big-input { font-size:1.3rem; padding:14px; text-align:center; font-weight:600; }
-.emoji-input { width:58px; flex:none; text-align:center; font-size:1.3rem; padding:8px; }
+.pack-marks { display:grid; grid-template-columns:repeat(auto-fit,minmax(46px,1fr)); gap:8px; }
+.pack-mark { width:auto; min-width:48px; min-height:46px; color:var(--accent); font-weight:700; }
+.pack-mark .sign { width:24px; height:24px; }
+.pack-mark[aria-pressed=true] { border-color:currentColor; background:var(--bg2); }
 .field { display:flex; flex-direction:column; gap:9px; margin-bottom:16px; }
 .field label small { display:block; margin-top:3px; }
 .field-inline { display:grid; grid-template-columns:150px 1fr; gap:8px; align-items:center; font-size:.9rem; }
@@ -328,7 +332,7 @@ label { font-weight:600; font-size:.95rem; display:block; }
 .chip small { color:var(--muted); }
 .chip em { font-style:normal; font-size:.75rem; background:var(--accent); color:#000; border-radius:6px; padding:0 5px; }
 .chip.on { background:color-mix(in srgb,var(--gc) 15%,var(--bg2)); border-color:var(--gc); }
-.chip[aria-pressed="true"]::before { content:"✓"; font-weight:700; }
+.chip[aria-pressed="true"]::before { content:""; width:1em; height:1em; flex:none; background:currentColor; mask:var(--tick) center / contain no-repeat; }
 .chip.off { opacity:.5; }
 .chip.static { cursor:default; }
 .tabs { display:flex; gap:6px; background:var(--panel); padding:5px; border-radius:14px; margin-bottom:14px; border:1px solid var(--line); }
@@ -430,8 +434,8 @@ label { font-weight:600; font-size:.95rem; display:block; }
 .gp b { font-size:.9rem; padding-inline:5px; margin:auto 0; }
 .gp small { color:#c7c4cd; font-size:.78rem; }
 .gp.on { border-color:var(--accent); background:#45241d; box-shadow:inset 0 0 0 1px var(--accent); }
-.gp.on::after { content:"✓"; position:absolute; top:7px; right:7px; display:grid; place-items:center; border-radius:50%; font-size:1rem; font-weight:800;
-  color:#1e0f06; width:25px; height:25px; background:var(--accent); border:2px solid #211309; animation:flare .28s var(--ease); }
+.gp.on::after { content:""; position:absolute; top:7px; right:7px; display:grid; place-items:center; border-radius:50%; font-size:1rem; font-weight:800;
+  color:#1e0f06; width:25px; height:25px; background:var(--accent) var(--tick) center / 70% no-repeat; border:2px solid #211309; animation:flare .28s var(--ease); }
 .game-head h2 { color:var(--gc); }
 .game-pick + p { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin:0; font-size:.9rem; }
 .rules h3 { color:var(--accent); margin:18px 0 3px; }
@@ -612,3 +616,36 @@ button.opcard-head:focus-visible { outline-offset:-4px; }
 }
 canvas, .drawpad, .hold-btn, .tap-pad { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
 input, select { font-size:max(16px,1em); }
+
+/* Metinle birlikte ölçeklenen SVG işaretleri (iki tema). */
+.sign { width:1.16em; height:1.16em; flex:none; vertical-align:-.2em; display:inline-block; pointer-events:none; }
+:is(.demo-emoji,.role-emoji,.result-emoji,.ri,.racer,.racer-big,.opicon,.pe,.hg-count) .sign { color:var(--accent); }
+.sign.gold { color:var(--accent); }
+.sign.silver { color:#c0d4df; }
+.sign.bronze { color:#ed9c65; }
+.sign.heart { color:#ff6485; }
+.sign.success { color:var(--good); }
+.sign.failure { color:var(--bad); }
+.sign.sheep { color:#fff9e9; }
+.sign.black-sheep path { color:#151123; stroke:#fff8d9; stroke-width:1.6; }
+.sign.emblem { background:var(--accent); border-radius:50%; }
+:is(.btn,.seg button,.chip,.sym,.manual,.tag,.fh-side,.bubble) .sign { color:inherit; }
+:is(.manual,.sym,.sw) .sign { color:#242335; }
+.racer .sign { width:1em; height:1em; filter:drop-shadow(0 1px 1px #06161c); }
+.sign.horse { transform:scaleX(-1); }
+
+/* Çok büyük yazı ile dar ekranlar */
+@media(max-width:440px) {
+  .mast .brand span { font-size:min(1.55rem,7.5vw); }
+  .filters button { min-height:44px; height:auto; padding-block:6px; }
+  .actions { align-items:stretch; }
+  html[style*="font-size"] .actions { grid-template-columns:minmax(0,1fr); }
+  html[style*="font-size"] .catalog-head { grid-template-columns:minmax(0,1fr); }
+  html[style*="font-size"] .game-search { width:100%; }
+  html[style*="font-size"] .filters { grid-row:auto; }
+  html[style*="font-size"] .filters .ico, html[style*="font-size"] .rule-icon { display:none; }
+  html[style*="font-size"] .game-copy small { font-size:.76rem; }
+}
+@media(max-width:370px) {
+  html[style*="font-size"] .games { grid-template-columns:minmax(0,1fr); }
+}

@@ -1,5 +1,7 @@
 // Ayarlar: isteğe bağlı Firebase kurulumu
 import { html, useState } from './lib.js';
+import { NEW_YEAR } from '../config.js';
+import { setWinter, winter } from './core/season.js';
 import { store } from './core/util.js';
 import { parseFbConfig, fbFromRepo } from './net/index.js';
 import { Banner, Icon, TopBar } from './ui.js';
@@ -42,6 +44,14 @@ export function SettingsPage() {
 
   return html`<div class="screen preferences">
     <${TopBar} title="Ayarlar" />
+    ${NEW_YEAR && html`<section class="card stack motion-choice">
+      <h2><${Icon} name="snow" /> Tema</h2>
+      <div class="seg" role="group" aria-label="Tema">
+        ${[[true, 'Yılbaşı'], [false, 'Klasik']].map(([on, label]) => html`<button class=${winter === on ? 'on' : ''}
+          aria-pressed=${winter === on} onClick=${() => upd(() => setWinter(on))}>${label}</button>`)}
+      </div>
+      <small class="muted">Tema bu cihaza kaydedilir. Kartopu için hem oda sahibi hem de oyuncular Yılbaşı temasını kullanmalı.</small>
+    </section>`}
     <section class="card stack">
       <h2>🌐 Dil / Language</h2>
       <div class="seg" role="group" aria-label="Dil / Language">${[['tr', 'Türkçe'], ['en', 'English']].map(([k, l]) => html`<button class=${lang() === k ? 'on' : ''} aria-pressed=${lang() === k} onClick=${() => { if (lang() === k) return; store.set('larrp.lang', k); location.reload(); }}>${l}</button>`)}</div>

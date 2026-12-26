@@ -323,7 +323,7 @@ function PlayerScreen({ v, act }) {
         ? html`<div class="card center"><p>Cevabın:</p><div class="big-txt">“${[v.myAnswer]}”</div>
             <button class="btn xs ghost mt" onClick=${() => act({ type: 'unanswer' })}>Değiştir</button></div>`
         : html`${v.bad && html`<${Banner} kind="bad">${v.bad}<//>`}
-            <${AnswerForm} label="İsimsiz cevabını yaz" multiline max=${100} timer=${v.timer} placeholder="Kimse bilmeyecek… belki 😏" onSubmit=${(t) => act({ type: 'answer', text: t })} />`}`}
+            <${AnswerForm} label="İsimsiz cevabını yaz" multiline max=${100} timer=${v.timer} placeholder="Kimse bilmeyecek… belki" onSubmit=${(t) => act({ type: 'answer', text: t })} />`}`}
     ${ph === 'guess' && html`<${Prompt} v=${v} /><div class="card answer-card"><small class="muted">Cevap ${v.step}/${v.steps}</small><div class="qtext">“${[v.answer]}”</div></div>
       ${v.isAuthor
         ? html`<${Banner} kind="warn">Bu SENİN cevabın 🤫 Poker yüzünü koru!<//>

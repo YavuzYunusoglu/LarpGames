@@ -2,6 +2,16 @@
 
 Arkadaşlarla yüz yüze oynanan gizli rol ve kelime oyunları. Uygulama kurulmaz, üyelik gerekmez, sunucu masrafı yoktur.
 
+## Yılbaşı teması
+
+**Ayarlar → Tema** bölümünde Yılbaşı ve Klasik arasında geçiş yapabilirsin. Tercih bu cihazda kalır. Sezon sonunda herkes için eski kapaklara ve renklere dönmek için `config.js` içindeki `NEW_YEAR` değerini `false` yapıp siteyi güncelle. Kayıtlı simgeler, setler ve oyunlar korunur. SVG arayüz simgeleri iki temada da kullanılır.
+
+Kar yalnızca ana menüde yağar. Simge seçiminde renklerin altındaki sıradan Noel şapkası, geyik boynuzu, çobanpüskülü, kırmızı fiyonk veya altın taç seçebilirsin. İlk düğme süsü kaldırır. Seçimi **Tamam** ile kaydet. Klasik temada süsler gizlenir.
+
+**Kartopu** çok telefonlu odanın lobisinde oynanır. Oda sahibi ve katılan cihazlarda Yılbaşı teması açık olmalı. Kartopu at bölümünden bir oyuncuya dokun. Kartopu ekranın ortasına çarpıp dağılır. Kenarlar açık kalır. Hareket kapalıyken kısa bir süre sabit bir kar izi görünür. Aynı oyuncu dört saniyede bir kartopu atabilir ve dört saniyede bir isabet alabilir. Oda sahibi ve moderatörler kartopu atabilir, hedef olamaz. Anlatım ya da oyun başlayınca efekt kalkar.
+
+## Oyunlar
+
 ### 📱 Telefon oyunları
 Herkes kendi telefonundan oynar. Moderatör bilgisayar/TV ise her şey ekranda da büyük görünür, ama ekran şart değildir: sonuçlar herkesin telefonunda da çıkar.
 

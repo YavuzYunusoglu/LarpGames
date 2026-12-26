@@ -1,14 +1,17 @@
 // Çevrimdışı destek: tek telefon modu internetsiz çalışsın diye dosyaları önbelleğe alır.
 // Site dosyaları için önce ağ (güncel sürüm), sürümlü CDN dosyaları için önce önbellek.
-const CACHE = 'larp-night-v4';
+const CACHE = 'larp-winter-v8';
+const COVERS = [
+  'spy','wolf','clue','head','tabu','city','agents','mime','truth','fake',
+  'herd','fib','who','stock','draw','quip','clash','wave','bomb','derby',
+];
 const CORE = [
+  'css/winter.css', 'img/midnight.svg', 'img/frost.svg', 'img/pines.svg', 'img/lights.svg',
+  'js/icons.js', 'js/art.js', 'js/snow.js', 'js/core/season.js',
   './', 'index.html', 'img/logo.svg', 'css/style.css', 'css/screen.css', 'icon.svg', 'manifest.webmanifest', 'config.js',
   'img/mask.png', 'img/icon-180.png', 'img/icon-192.png', 'img/icon-512.png', 'img/night.webp', 'img/cards.webp',
-  'img/spy.webp', 'img/wolf.webp', 'img/clue.webp', 'img/tabu.webp', 'img/agents.webp', 'img/mime.webp',
-  'img/fake.webp', 'img/herd.webp', 'img/fib.webp', 'img/who.webp', 'img/stock.webp', 'img/draw.webp',
-  'img/quip.webp', 'img/clash.webp', 'img/wave.webp', 'img/bomb.webp', 'img/derby.webp',
-  'img/truth.webp', 'img/city.webp', 'img/head.webp', 'img/s/truth.webp', 'img/s/city.webp', 'img/s/head.webp',
-  'img/night-m.webp', 'img/s/spy.webp', 'img/s/wolf.webp', 'img/s/clue.webp', 'img/s/tabu.webp', 'img/s/agents.webp', 'img/s/mime.webp', 'img/s/fake.webp', 'img/s/herd.webp', 'img/s/fib.webp', 'img/s/who.webp', 'img/s/stock.webp', 'img/s/draw.webp', 'img/s/quip.webp', 'img/s/clash.webp', 'img/s/wave.webp', 'img/s/bomb.webp', 'img/s/derby.webp',
+  'img/night-m.webp',
+  ...COVERS.flatMap(id => ['img/', 'img/s/', 'img/winter/', 'img/winter/s/'].map(dir => `${dir}${id}.webp`)),
   'js/app.js', 'js/lib.js', 'js/ui.js', 'js/packs.js', 'js/settings.js',
   'js/core/util.js', 'js/core/room.js', 'js/core/client.js',
   'js/net/index.js', 'js/net/p2p.js', 'js/net/fb.js',

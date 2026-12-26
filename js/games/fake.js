@@ -1,5 +1,6 @@
 // SAHTE RESSAM — Herkes aynı resme sırayla birer çizgi ekler; biri ne çizildiğini bilmez.
 // Ressamlar sahteyi bulmaya, sahte ressam kelimeyi tahmin etmeye çalışır.
+import { packSign } from '../icons.js';
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { shuffle, sameWord, fold, lockTouch, trUpper } from '../core/util.js';
 import { Timer, Reveal, PlayerGrid, Banner } from '../ui.js';
@@ -18,7 +19,7 @@ function buildDeck(s) {
   const out = [];
   for (const p of packsFor('clue')) {
     if (!s.packs.includes(p.id)) continue;
-    for (const l of lv) for (const w of p.words[l] || []) out.push({ w, cat: p.name, emoji: p.emoji });
+    for (const l of lv) for (const w of p.words[l] || []) out.push({ w, cat: p.name, emoji: packSign(p.emoji) });
   }
   return uniqueCards('clue', out);
 }

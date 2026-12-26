@@ -1,4 +1,6 @@
 // Oyun setleri editörü: kendi kategorilerini, kelime paketlerini ve operasyon dosyalarını oluştur
+import { packSign, isSign } from './icons.js';
+import { GameArt } from './art.js';
 import { html, useState, useEffect } from './lib.js';
 import { squeeze, unsqueeze, toB64, fromB64 } from './core/codec.js';
 import { packsFor, savePack, deletePack, importPacks, exportPacks, readPack, PACK_TYPES } from './content/index.js';
@@ -45,12 +47,12 @@ export function PacksPage() {
 
   return html`<div class="screen pack-library">
     <${TopBar} title="Oyun setlerim" />
-    <div class="tabs wraptabs">${Object.entries(PACK_TYPES).map(([k, t]) => html`<button aria-pressed=${type === k} class=${type === k ? 'on' : ''} onClick=${() => setType(k)}><img class="tab-art" alt="" src=${`img/s/${k === 'scale' ? 'wave' : k}.webp`}/> ${TAB_NAMES[k]}</button>`)}</div>
+    <div class="tabs wraptabs">${Object.entries(PACK_TYPES).map(([k, t]) => html`<button aria-pressed=${type === k} class=${type === k ? 'on' : ''} onClick=${() => setType(k)}><${GameArt} id=${k === 'scale' ? 'wave' : k} tab /> ${TAB_NAMES[k]}</button>`)}</div>
     <p class="muted">${PACK_TYPES[type].name}. Kendi setlerin bu cihazda saklanır; dışa aktarıp başka cihaza ya da arkadaşına gönderebilirsin. Oda kuran cihazdaki setler oyunda kullanılır, oyuncuların ayrıca yüklemesi gerekmez.</p>
     <button class="btn primary block" onClick=${() => setEdit(blank(type))}><${Icon} name="plus"/> Yeni set oluştur</button>
     <div class="pack-list mt">
       ${packs.map((p) => html`<div class="pack-row">
-        <span class="pe">${p.emoji || '📦'}</span>
+        <span class="pe">${packSign(p.emoji)}</span>
         <div class="grow"><b>${p.name}</b><small class="muted">${count(p)}${p.builtin ? ' · hazır' : ' · senin'}${p.adult ? ' · yetişkin' : ''}</small></div>
         ${p.builtin
           ? html`<button class="btn xs ghost" aria-label=${p.name + " setini gör"} onClick=${() => setView(p)}>Gör</button>
@@ -67,7 +69,7 @@ export function PacksPage() {
     </div>
     ${imp && html`<${ImportModal} onClose=${() => { setImp(false); refresh(); }} />`}
     ${share && html`<${ShareModal} pack=${share} onClose=${() => setShare(null)} />`}
-    ${view && html`<${Modal} title=${`${view.emoji} ${view.name}`} onClose=${() => setView(null)}><pre class="pack-preview">${preview(view)}</pre><//>`}
+    ${view && html`<${Modal} title=${view.name} onClose=${() => setView(null)}><pre class="pack-preview">${preview(view)}</pre><//>`}
   </div>`;
 }
 
@@ -86,7 +88,7 @@ function ShareModal({ pack, onClose }) {
     try { await navigator.clipboard.writeText(url); setMsg('Link kopyalandı.'); } catch { setMsg('Kopyalanamadı. Dosya olarak indirip gönderebilirsin.'); }
   };
   const long = url && url.length > LINK_MAX;
-  return html`<${Modal} title=${`${pack.emoji} ${pack.name}`} onClose=${onClose}>
+  return html`<${Modal} title=${pack.name} onClose=${onClose}>
     <div class="stack center">
       ${!url && !msg && html`<div class="spinner"></div>`}
       ${url && !long && html`
@@ -115,7 +117,7 @@ export function SharedPack({ data }) {
   return html`<div class="screen"><${TopBar} title="Paylaşılan set" />
     ${err && html`<${Banner} kind="bad">${err} Göndereninden yeniden iste.<//>`}
     ${!p && !err && html`<div class="spinner"></div>`}
-    ${p && html`<div class="card stack"><h2>${p.emoji} ${p.name}</h2><p class="muted">${PACK_TYPES[p.type].name} · ${count(p)}${p.adult ? ' · yetişkin' : ''}</p>
+    ${p && html`<div class="card stack"><h2>${packSign(p.emoji)} ${p.name}</h2><p class="muted">${PACK_TYPES[p.type].name} · ${count(p)}${p.adult ? ' · yetişkin' : ''}</p>
       <pre class="pack-preview">${preview(p)}</pre>
       ${done ? html`<${Banner} kind="good">✓ Setlerine eklendi. Lobide oyun ayarlarından seçebilirsin.<//><a class="btn primary block" href="#/packs">Setlerime git</a>`
         : html`<button class="btn primary block big" onClick=${() => { savePack(p); setDone(true); }}>Setlerime ekle</button><a class="btn ghost block" href="#/">Vazgeç</a>`}</div>`}
@@ -134,6 +136,28 @@ function blank(type) {
   if (type === 'spy') return { type, name: '', emoji: '📍', desc: '', items: [] };
   if (type === 'clue' || type === 'mime') return { type, name: '', emoji: type === 'mime' ? '🎭' : '💡', words: { kolay: [], orta: [], zor: [] } };
   return { type, name: '', emoji: '🗂️', scenarios: [], flavors: {} };
+}
+
+const packMarks = [
+  ['📦', 'Kutu'], ['🎲', 'Zar'], ['🎮', 'Oyun kumandası'], ['💡', 'Ampul'],
+  ['🧿', 'Nazar boncuğu'], ['🎬','Klaket'], ['🏆','Kupa'], ['🎭','Maske'],
+  ['📍','Konum'], ['🌲','Çam ağacı'], ['🗺','Harita'], ['📚','Kitap'],
+  ['⚽','Futbol topu'], ['🎨','Palet'], ['💬','Sohbet'], ['🐾','Pati'],
+  ['🧙','Büyücü'], ['🕶','Gözlük'], ['🌙','Ay'], ['✨','Parıltı']
+];
+
+function PackMark({ value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const [initials, setInitials] = useState(!isSign(value) && packSign(value) === value ? value : '');
+  const choose = mark => { onChange(mark); setOpen(false); };
+  return html`<button type="button" class="icon-btn pack-mark" title="Set simgesi" aria-label="Set simgesi" aria-haspopup="dialog" onClick=${() => setOpen(true)}>${packSign(value)}</button>
+    ${open && html`<${Modal} title="Set simgesi" onClose=${() => setOpen(false)}>
+      <div class="pack-marks">${packMarks.map(([mark, label]) => html`<button type="button" title=${label} aria-label=${label} class="icon-btn pack-mark"
+        aria-pressed=${mark === value} onClick=${() => choose(mark)}>${mark}</button>`)}</div>
+      <div class="row gap mt"><input class="grow" aria-label="Kısa metin" placeholder="Kısa metin" maxlength="4" value=${initials}
+        onInput=${e => setInitials(e.target.value)} />
+        <button class="btn primary" disabled=${!initials.trim() || packSign(initials.trim()) !== initials.trim()} onClick=${() => choose(initials.trim())}>Tamam</button></div>
+    <//>`}`;
 }
 
 function Editor({ pack, onDone }) {
@@ -173,7 +197,7 @@ function Editor({ pack, onDone }) {
     <${TopBar} onBack=${onDone} title=${pack.id ? 'Seti düzenle' : 'Yeni set'} />
     <div class="card stack">
       <div class="row gap-s">
-        <input class="emoji-input" aria-label="Set simgesi" value=${p.emoji} maxlength="4" onInput=${(e) => setP({ ...p, emoji: e.target.value })} />
+        <${PackMark} value=${p.emoji} onChange=${emoji => setP({ ...p, emoji })} />
         <input class="grow" aria-label="Set adı" placeholder="Set adı (ör. Bizim Ofis)" value=${p.name} onInput=${(e) => setP({ ...p, name: e.target.value })} />
       </div>
       ${LT && html`

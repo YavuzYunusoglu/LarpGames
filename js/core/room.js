@@ -1,4 +1,5 @@
 // Moderatör odası: oyunun TEK doğru kaynağı. Her oyuncuya yalnızca kendi görünümünü gönderir.
+import { winter, SNOW_WAIT } from './season.js';
 import { getGame } from '../games/index.js';
 import { hostTransport } from '../net/index.js';
 import { store, rid, makeCode, keepAwake, clock, ticker } from './util.js';
@@ -69,6 +70,10 @@ export class Room {
     this.transport = null;
     this.lastSent = {};
     this.listeners = new Set();
+    // Sadece canlı bağlantılar. İsabetler ve bekleme süreleri kayda/yedeğe girmez.
+    this.snowPlayers = new Set();
+    this.snowTimes = new Map();
+    this.snowRound = rid(8);
     this.error = null;
     clock.offset = 0; // saatin kaynağı bu cihaz (önce başka odada oyuncu olduysa kayma kalmasın)
     this.stopTick = ticker(() => this.tick(), 500); // sekme arkadayken de yavaşlamaz
@@ -179,7 +184,14 @@ export class Room {
   }
   onMessage(pid, msg) {
     if (this.sealed) return msg.t === 'join' ? this.tryUnseal(pid, msg) : undefined;
-    if (msg.t === 'join') return this.onJoin(pid, msg.name, msg.av);
+    if (msg.t === 'join') return this.onJoin(pid, msg.name, msg.av, msg.snow);
+    if (msg.t === 'snow') {
+      if (msg.round === this.snowRound && this.snowPlayers.has(pid) && !this.game && !this.intro &&
+          !this.throwSnow(pid, msg.to)) {
+        this.transport?.send(pid, { t: 'snowMiss', round: this.snowRound, to: msg.to });
+      }
+      return;
+    }
     if (msg.t === 'me') return this.setAvatar(pid, msg.av);
     if (msg.t === 'intro') return this.introDone(pid);
     if (msg.t === 'took') return this.handedOver(pid);
@@ -194,6 +206,7 @@ export class Room {
       if (!p) return;
       this.dropFromGame(pid);
       this.players = this.players.filter((x) => x.id !== pid);
+      this.snowPlayers.delete(pid);
       if (this.modPid === pid) this.modPid = null;
       this.changed();
     }
@@ -237,7 +250,26 @@ export class Room {
     this.changed();
   }
 
-  onJoin(pid, name, av) {
+  snowTargets(pid) {
+    if (!winter || this.mode !== 'net' || this.intro || this.game || this.closed || this.sealed || this.handed) return [];
+    return this.players.filter(p => p.connected && this.snowPlayers.has(p.id) &&
+      p.id !== pid && p.id !== this.hostPid && p.id !== this.modPid);
+  }
+  throwSnow(pid, to) {
+    const from = this.players.find(p => p.id === pid && p.connected);
+    if (!this.transport || (pid !== this.hostPid && (!from || !this.snowPlayers.has(pid))) || !this.snowTargets(pid).some(p => p.id === to)) return false;
+    const now = Date.now();
+    // Birden çok oyuncu aynı ekranı art arda beyaza boyamasın.
+    for (const [key, until] of this.snowTimes) if (until <= now) this.snowTimes.delete(key);
+    const sender = 'from:' + pid, target = 'to:' + to;
+    if (this.snowTimes.get(sender) > now || this.snowTimes.get(target) > now) return false;
+    this.snowTimes.set(sender, now + SNOW_WAIT);
+    this.snowTimes.set(target, now + SNOW_WAIT);
+    this.transport.send(to, { t: 'snow', round: this.snowRound, from: from?.name || null, now });
+    return true;
+  }
+
+  onJoin(pid, name, av, snow) {
     name = String(name || 'Oyuncu').trim().slice(0, 18) || 'Oyuncu';
     let p = this.players.find((p) => p.id === pid);
     if (p) {
@@ -253,6 +285,8 @@ export class Room {
     }
     if (this.keys && this.keys[pid]) p.key = this.keys[pid];
     p.av = okAvatar(av) || p.av || this.freeAvatar();
+    if (snow === true) this.snowPlayers.add(pid);
+    else this.snowPlayers.delete(pid);
     this.lastSent[pid] = null;
     this.changed();
   }
@@ -304,6 +338,7 @@ export class Room {
     this.transport && this.transport.send(pid, { t: 'kicked' });
     this.dropFromGame(pid);
     this.players = this.players.filter((p) => p.id !== pid);
+    this.snowPlayers.delete(pid);
     if (this.modPid === pid) this.modPid = null;
     this.changed();
   }
@@ -400,10 +435,12 @@ export class Room {
   }
   cancelIntro() {
     this.intro = null;
+    this.snowRound = rid(8);
     this.changed();
   }
   launch() {
     this.intro = null;
+    this.snowRound = rid(8);
     const err = this.startError();
     if (err) {
       this.introErr = err;
@@ -430,6 +467,7 @@ export class Room {
   endGame() {
     this.intro = null;
     this.game = null;
+    this.snowRound = rid(8);
     // çok telefonlu oda oyun ortasında tek telefona geçtiyse lobide eski hâline döner
     if (this.origin === 'net') this.mode = 'net';
     this.changed();
@@ -520,6 +558,9 @@ export class Room {
     const v = this.baseView(pid);
     if (this.intro) return { ...v, stage: 'intro', intro: this.introView(pid) };
     if (!this.game) {
+      if (winter && this.snowPlayers.has(pid)) {
+        v.snow = { round: this.snowRound, targets: this.snowTargets(pid).map(p => p.id) };
+      }
       if (v.isMod) return { ...v, stage: 'lobby', startErr: this.introErr || this.startError(), active: this.activePlayers().map(({ id, name }) => ({ id, name })), origin: this.origin };
       return { ...v, stage: 'lobby' };
     }

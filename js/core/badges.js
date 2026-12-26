@@ -2,6 +2,7 @@
 // Mürekkep, sıcak kâğıt ve oyuncunun seçtiği üçüncü baskı rengi.
 export const INK = '#160f1b';
 const PAPER = '#fff3da', DYE = 'currentColor';
+const RED = '#ff3942', CRIMSON = '#b91a39';
 const ink = d => ({ d, fill: INK });
 const paper = d => ({ d, fill: PAPER });
 const dye = d => ({ d, fill: DYE });
@@ -10,7 +11,49 @@ const line = (d, width = 3, color = INK) => ({ d, width, color });
 const circle = (x, y, r) => `M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0`;
 const badge = (name, ...layers) => ({ name, layers });
 
+const cap = [
+  shape('M12 25C11 4 35 1 49 12L56 21 49 25 42 18 38 24Z', RED, 3),
+  shape(circle(54,24,5.5), PAPER, 2.8),
+  shape('M11 20Q27 12 48 18L49 26Q27 22 11 29Q7 24 11 20Z', PAPER, 3)
+];
+const cheeks = { d: circle(19,36,3.4)+circle(44,34,3.4), fill: '#f77d62' };
+const eyes = ink(circle(24,31,2.5)+circle(39,30,2.5));
+const gum = '#dc934a';
+export const FESTIVE = {
+  santa: badge('Noel Baba',
+    shape('M11 28Q4 36 13 41Q13 52 24 52Q32 62 41 51Q53 49 51 39Q58 31 48 23Z'),
+    shape('M15 24Q12 39 25 38L36 38Q52 37 45 21Z', '#ffbc89', 2.4), cheeks, eyes,
+    ink('M23 41Q32 57 40 40Z'), shape('M31 36Q25 33 16 42Q24 46 32 41Q41 45 47 39Q38 32 31 36Z', PAPER,2),
+    shape(circle(31,36,4.4), '#fa7659', 2), ...cap),
+  uncle: badge('Noel Dayı',
+    shape('M12 20Q5 34 15 39L20 51Q33 61 46 48L51 35 47 18Z', '#e89e67'),
+    ink('M10 29 50 25 47 36Q38 41 33 34L30 34Q24 43 15 38ZM32 40Q26 37 22 40Q17 44 12 42Q15 54 32 46Q51 51 52 39Q47 42 43 39Q36 36 32 40'),
+    paper('M18 31l7-1-6 5ZM37 29l7-1-6 5Z'), line('M30 51l6-1',2), ...cap),
+  reindeer: badge('Ren Geyiği',
+    line('M24 26Q15 16 17 6M16 14Q9 15 8 10M21 20 25 12M40 26Q49 16 47 6M48 14Q55 15 56 10M43 20 39 12',4),
+    shape('M18 35Q7 36 5 24Q12 21 20 26Q32 17 44 26Q52 21 59 24Q57 36 46 35L48 44Q45 57 32 57Q19 57 16 44Z', gum, 3),
+    ink(circle(24,35,2.8)+circle(40,35,2.8)), paper('M20 46Q32 32 44 46Q33 63 20 46'),
+    shape(circle(32,43,7),RED,2.5), paper(circle(30,41,2))),
+  snowman: badge('Kardan Adam',
+    shape(circle(32,35,20)), ink('M9 23 18 20 16 7 42 5 44 18 53 19 53 23 10 27Z'),
+    dye('M20 16 41 14 41 18 21 20Z'),eyes,
+    shape('M31 34 49 37 31 40Z','#ff9336',2),
+    ink(circle(23,42,1.6)+circle(28,45,1.6)+circle(34,46,1.6)+circle(40,44,1.6)),
+    shape('M15 48Q34 56 48 47L51 53Q34 63 13 55Z',RED,3),line('M23 52v4m17-4v4',3,PAPER)),
+  ginger: badge('Kurabiye Adam',
+    shape('M21 26C3 2 60-3 43 26L55 23C67 25 56 41 44 39L49 49Q49 64 32 50Q15 64 15 49L20 39C6 41-3 23 10 23Z',gum,3),
+    ink(circle(26,16,2)+circle(38,16,2)),line('M28 21q4 4 8 0M13 27l-2 6m40-6 2 6M19 47l6 4m20-4-6 4',2.6,PAPER),
+    shape('M24 27l8 3 8-3v8l-8-3-8 3Z',RED,2),paper(circle(32,38,2)+circle(32,44,2))),
+  elf: badge('Yılbaşı Elfi',
+    shape('M14 26 4 22Q6 40 17 39Q32 65 47 39Q58 40 60 22L50 26Z','#ffc690',3),
+    cheeks,eyes,line('M26 40q6 8 12-1',2.8),
+    shape('M12 29Q12 11 36 5L44 9 38 12Q49 16 50 28Q32 20 12 29Z','#37d6a3',3),
+    shape('M12 28 14 18 21 22 27 16 34 20 40 15 48 19 50 27Q32 23 12 28Z',RED,2.4),
+    shape(circle(45,9,5),'#ffcf59',2.4))
+};
+
 export const BADGES = {
+  ...FESTIVE,
   spy: badge('Casus Kim?',
     ink('M10 50 19 40 11 33 20 32 18 24 46 21 46 33 54 31 47 42 54 49Q34 66 10 50'),
     paper('M22 29 44 26 41 37 36 42 24 38Z'),
@@ -193,14 +236,46 @@ const print = { fill: '#fff4d946', d: [
   [9,21],[13,17],[17,13],[21,9],[25,5],[13,25],[17,21],[21,17],[25,13],[29,9],[17,29],[21,25],[25,21],[29,17],[33,13],
 ].map(([x,y]) => circle(x, y, 1.6)).join('') };
 
-export const badgeLayers = id => [disc, shade, print, ...BADGES[id].layers];
+// Süsler 64 birimlik rozete göre hizalanır. Menü, oyuncu ve skor kartı aynı çizimleri kullanır.
+export const TRIMS = {
+  hat: { name:'Noel şapkası', box:'7 -12 52 34', layers:[
+    shape('M12 12Q19-10 39-9C48-9 51-1 52 5L46 7 41 3 43 12Z',RED,2.5),
+    {fill:CRIMSON,d:'M17 9Q34 6 40-5Q40 1 48 4L50 7 43 7 40 4 42 11Z'},
+    shape(circle(51,6,5),PAPER,2.4),
+    shape('M12 10Q24 2 41 4Q46 6 44 14Q28 11 14 19Q8 18 12 10Z',PAPER,2.5),
+    line('M23 3q3-4 8-5',1.9,'#ff9c70'),
+  ]},
+  antlers: { name:'Geyik boynuzu', box:'-2 -12 68 35', layers:[
+    ...[6.6,3.1].map(w => line('M18 19Q6 8 7-8M9 4Q3 4 2-1M14 12Q19 7 18 1M46 19Q58 8 57-8M55 4Q61 4 62-1M50 12Q45 7 46 1',w,w>4 ? INK : '#ffce78')),
+  ]},
+  holly: { name:'Çobanpüskülü', box:'30 -7 40 34', layers:[
+    shape('M49 14Q37 14 33 6L38 5 35-4 44 0 47-4Q53 5 49 14M50 13Q54 1 62 2L61 6 68 9 61 14 63 18Q54 20 50 13Z','#11b67e',2.1),
+    line('M48 12 42 5M53 12l6-2',1.7,'#91efaa'),
+    shape(circle(44,14,4.5),RED,2),shape(circle(52,13,4.4),RED,2),shape(circle(49,20,4.6),CRIMSON,2),
+    paper(circle(43,13,1.5)+circle(51,12,1.35)+circle(48,19,1.35)),
+  ]},
+  bow: { name:'Kırmızı fiyonk', box:'11 41 42 31', layers:[
+    shape('M32 53 24 68 21 63 15 64 24 53 40 52 49 64 43 63 40 68Z',CRIMSON,2.2),
+    shape('M32 51C13 35 10 50 15 58Q18 62 32 55Q46 62 49 58C54 50 51 35 32 51Z',RED,2.4),
+    line('M21 51l7 2m8 0 7-2',2.3,CRIMSON),shape(circle(32,53,5),'#ffc33c',2.3),paper(circle(31,52,1.7)),
+  ]},
+  crown: { name:'Altın taç', box:'12 -11 39 32', layers:[
+    shape('M20 17 15 0 25 5 30-8 38 3 47-4 46 13Z','#ffd45a',2.5),
+    {fill:'#ef8e2d',d:'M21 13 24 9 28 6 33-1 37 8 43 4 44 12Z'},
+    line('M21 12 44 9',2.2),line('M23 14 42 11.5',1.6,PAPER),
+    shape('M29 5 31 1 35 4 33 8Z',RED,1.4),
+    ...[[15,0],[30,-8],[47,-4]].map(([x,y]) => shape(circle(x,y,2.4),'#ffe77c',1.6)),
+  ]},
+};
 
-export function drawBadge(ctx, av, cx, cy, size) {
+export const badgeLayers = (id, trim) => [disc, shade, print, ...BADGES[id].layers, ...(TRIMS[trim]?.layers || [])];
+
+export function drawBadge(ctx, av, cx, cy, size, showTrim = true) {
   ctx.save();
   ctx.translate(cx - size / 2, cy - size / 2);
   ctx.scale(size / 64, size / 64);
   ctx.lineJoin = ctx.lineCap = 'round';
-  for (const { d, fill, width, color } of badgeLayers(av.e)) {
+  for (const { d, fill, width, color } of badgeLayers(av.e, showTrim && av.trim)) {
     const path = new Path2D(d);
     if (fill) {
       ctx.fillStyle = fill === DYE ? av.c : fill;

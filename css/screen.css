@@ -283,7 +283,8 @@ input[type=range] { padding: 0; accent-color: var(--gc); height: 36px; }
 .tabu-card { background: #fffbe9; color: #2a2210; border-radius: 20px; padding: 18px; box-shadow: 0 6px 0 #d8cfa5; text-align: center; }
 .tabu-word { font-size: clamp(1.8rem, 8vw, 2.6rem); font-weight: 900; color: #7a1020; border-bottom: 3px solid #e7a8bb; padding-bottom: 8px; margin-bottom: 8px; }
 .tabu-ban { display: flex; flex-direction: column; gap: 4px; font-size: 1.15rem; font-weight: 700; }
-.tabu-ban div::before { content: "🚫 "; font-size: .9rem; }
+.tabu-ban div::before { content:""; display:inline-block; vertical-align:-.1em; width:.86em; height:.86em; margin-right:.4em;
+  background:linear-gradient(45deg,transparent 43%,currentColor 44% 56%, transparent 57%); border:2px solid; border-radius:50%; box-sizing:border-box; }
 .tabu-card.hid { filter: blur(0); }
 .tabu-card.hid .tabu-word, .tabu-card.hid .tabu-ban { color: #c9b98a; }
 .tabu-btn { min-height: 110px; font-size: 2rem; font-weight: 900; letter-spacing: .05em; }
@@ -543,7 +544,9 @@ body.no-scroll { overflow:hidden; }
 [data-marks] .team-score:first-child b::before { content:"▲ "; font-size:.6em; } [data-marks] .team-score:nth-child(2) b::before { content:"● "; font-size:.6em; }
 [data-marks] .tb-col:first-child .tb-head::before { content:"▲ "; } [data-marks] .tb-col:nth-child(2) .tb-head::before { content:"● "; }
 [data-marks] .result.townwin { border:3px solid var(--good); } [data-marks] .result.spywin { border:3px dashed var(--bad); }
-[data-marks] .dot::after { content:"✕"; display:block; font-size:9px; line-height:9px; text-align:center; font-style:normal; color:#000; font-weight:900; } [data-marks] .dot { width:12px; height:12px; } [data-marks] .dot.on::after { content:"✓"; }
+[data-marks] .dot { width:12px; height:12px; display:grid; place-items:center; }
+[data-marks] .dot::after { content:""; width:8px; height:8px; background:linear-gradient(45deg,transparent 39%,#000 40% 60%,transparent 61%),linear-gradient(-45deg,transparent 39%,#000 40% 60%,transparent 61%); }
+[data-marks] .dot.on::after { width:12px; height:12px; background:var(--tick) center / contain no-repeat; }
 [data-marks] .city-ans.no b { text-decoration:line-through; } [data-marks] .city-row input.ok { border-width:3px; } [data-marks] .city-row input.bad { border-width:3px; border-style:dashed; }
 [data-marks] .btn.danger { border-style:dashed; border-width:2px; } [data-marks] .timer.crit .timer-digits::after { content:" !"; }
 [data-contrast] { --bg:#000; --bg2:#0b0b0d; --panel:#121215; --panel2:#26262c; --line:#8a8794; --text:#fff; --muted:#e3e0ea; }

@@ -1,14 +1,19 @@
 // Ortak arayüz bileşenleri
+import { packSign } from './icons.js';
+import { winter } from './core/season.js';
+import { GameArt, GameIcon, printLayers } from './art.js';
 import { html, useState, useEffect, useLayoutEffect, useRef } from './lib.js';
 import { clock, fmtTime, loadScript, vibrate } from './core/util.js';
 import { packsFor } from './content/index.js';
-import { faceOf, okAvatar, FACES, HUES, HUE_NAMES } from './core/avatar.js';
-import { BADGES, badgeLayers, INK } from './core/badges.js';
+import { faceOf, okAvatar, availableFaces, HUES, HUE_NAMES } from './core/avatar.js';
+import { BADGES, badgeLayers, TRIMS } from './core/badges.js';
 import { t as tr } from './i18n.js';
 import { sound } from './core/sound.js';
 
 // Tek çizgi kalınlığına sahip, yazı boyutuna uyumlu arayüz simgeleri.
 const paths = {
+  gift: 'M2 8h20v4H2ZM4 12h16v10H4ZM12 8v14M12 8C-2 8 7-6 12 8ZM12 8C26 8 17-6 12 8Z',
+  snow: 'M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3M3 7l18 10M3 10l4-1-1-4M21 14l-4 1 1 4M3 17 21 7M6 19l1-4-4-1M18 5l-1 4 4 1',
   game: 'M8 5h8c3.3 0 4.5 2 5.3 6.5l.9 5.1c.6 3.5-2.6 4.1-4.6 2L15 16H9l-2.6 2.6c-2 2.1-5.2 1.5-4.6-2l.9-5.1C3.5 7 4.7 5 8 5ZM6 10.5h4M8 8.5v4m7-1.5h.3m2.4-2h.3',
   layers: 'm12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5',
   settings: 'm10 2-.5 2.4-2 .9-2.2-1.2-2.5 4.3L5 10v4l-2.2 1.6 2.5 4.3 2.2-1.2 2 .9L10 22h4l.5-2.4 2-.9 2.2 1.2 2.5-4.3L19 14v-4l2.2-1.6-2.5-4.3-2.2 1.2-2-.9L14 2zM15.4 12a3.4 3.4 0 1 1-6.8 0 3.4 3.4 0 1 1 6.8 0',
@@ -44,14 +49,30 @@ export function Icon({ name, size = 20 }) {
 export function Face({ id, name, av, big }) {
   const f = av ? okAvatar(av) : faceOf(id, name);
   if (!f) return null;
-  return html`<svg class=${big ? 'face big' : 'face'} viewBox="0 0 64 64" aria-hidden="true"
+  return html`<svg class=${big ? 'face big' : 'face'} viewBox="0 0 64 64" aria-hidden="true" data-trim=${winter ? f.trim : undefined}
     focusable="false" style=${{ color: f.c }} stroke-linejoin="round" stroke-linecap="round">
-    ${badgeLayers(f.e).map(({ d, fill, width, color }) => html`<path d=${d} fill=${fill || 'none'}
-      stroke=${width ? color || INK : 'none'} stroke-width=${width} />`)}
+    ${printLayers(badgeLayers(f.e, winter && f.trim))}
   </svg>`;
 }
 
 const hueName = c => HUE_NAMES[HUES.indexOf(c)];
+const trimName = av => winter && av.trim ? ' · ' + tr(TRIMS[av.trim].name) : '';
+function TrimPicker({ draft, setDraft }) {
+  return html`<div class="trim-grid" role="group" aria-label="Aksesuar">
+    ${['', ...Object.keys(TRIMS)].map(key => {
+      const trim = TRIMS[key], name = trim?.name || 'Aksesuarsız';
+      return html`<button type="button" key=${key} aria-label=${name} title=${name}
+        aria-pressed=${(draft.trim || '') === key}
+        onClick=${() => setDraft(okAvatar({ ...draft, trim:key }))}>
+        ${trim ? html`<svg viewBox=${trim.box} aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
+          ${printLayers(trim.layers)}
+        </svg>` : html`<svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3">
+          <circle cx="16" cy="16" r="11"/><path d="M8 8l16 16"/>
+        </svg>`}
+      </button>`;
+    })}
+  </div>`;
+}
 export function AvatarPicker({ value, onChange, player }) {
   const [draft, setDraft] = useState(null);
   const open = () => setDraft(value);
@@ -62,14 +83,14 @@ export function AvatarPicker({ value, onChange, player }) {
       <${Face} av=${value} /><${Icon} name="edit" size=${15} />
     </button>` : html`<button type="button" class="btn ghost avatar-open" aria-haspopup="dialog" onClick=${open}>
       <${Face} av=${value} big />
-      <span>${label}<small>${BADGES[value.e].name} · ${hueName(value.c)}</small></span>
+      <span>${label}<small>${BADGES[value.e].name} · ${hueName(value.c)}${trimName(value)}</small></span>
       <${Icon} name="edit" size=${18} />
     </button>`}
     ${draft && html`<${Modal} title=${label} onClose=${close}>
       <div class="avatar-chooser">
         <div class="face-preview" aria-live="polite" aria-atomic="true" style=${{ '--fc': draft.c }}>
           <${Face} av=${draft} big />
-          <div><b>${BADGES[draft.e].name}</b><small>${hueName(draft.c)}</small></div>
+          <div><b>${BADGES[draft.e].name}</b><small>${hueName(draft.c)}${trimName(draft)}</small></div>
         </div>
         <div class="hue-grid" role="group" aria-label="Renk">
           ${HUES.map((c, i) => html`<button type="button" key=${c} title=${HUE_NAMES[i]} aria-label=${HUE_NAMES[i]}
@@ -77,10 +98,11 @@ export function AvatarPicker({ value, onChange, player }) {
             ${draft.c === c && html`<${Icon} name="check" />`}
           </button>`)}
         </div>
+        ${winter && html`<${TrimPicker} draft=${draft} setDraft=${setDraft} />`}
         <div class="face-grid" role="group" aria-label="Simge">
-          ${FACES.map(e => html`<button type="button" key=${e} aria-label=${BADGES[e].name} title=${BADGES[e].name}
+          ${availableFaces().map(e => html`<button type="button" key=${e} aria-label=${BADGES[e].name} title=${BADGES[e].name}
             aria-pressed=${draft.e === e} onClick=${() => setDraft({ ...draft, e })}>
-            <${Face} av=${{ e, c: draft.c }} />
+            <${Face} av=${draft.e === e ? draft : { e, c: draft.c }} />
             ${draft.e === e && html`<${Icon} name="check" size=${16} />`}
           </button>`)}
         </div>
@@ -90,13 +112,13 @@ export function AvatarPicker({ value, onChange, player }) {
   </div>`;
 }
 
-export function TopBar({ title, back = '#/', right, onBack }) {
+export function TopBar({ game, title, back = '#/', right, onBack }) {
   const arrow = html`<${Icon} name="back" />`;
   return html`<header class="topbar">
     ${onBack ? html`<button class="icon-btn" aria-label="Geri" onClick=${onBack}>${arrow}</button>`
       : html`<a class="icon-btn" aria-label="Ana sayfaya dön" href=${back}>${arrow}</a>`}
-    <h1 class="topbar-title">${title}</h1>
-    <div class="topbar-right">${right || html`<img class="mini-mark" src="img/mask.png" alt="Larp Games" />`}</div>
+    <h1 class="topbar-title">${winter && game && html`<${GameIcon} id=${game.id} />`}${title}</h1>
+    <div class="topbar-right">${right || html`<img class="mini-mark" src=${winter ? 'img/frost.svg' : 'img/mask.png'} alt="Larp Games" />`}</div>
   </header>`;
 }
 
@@ -170,7 +192,7 @@ export function Reveal({ children, cover = 'Görmek için dokun', open: initial 
     ${open
       ? html`<div class="reveal-inner">${children}<div class="reveal-hint">Gizlemek için dokun${autoHide ? ` · ${autoHide} sn sonra kendiliğinden kapanır` : ''}</div>
           ${autoHide > 0 && html`<div class="reveal-timer" style=${`animation-duration:${autoHide}s`}></div>`}</div>`
-      : html`<div class="reveal-cover"><div class="reveal-eye"><${Icon} name="eye" size=${38} /></div><div>${cover}</div></div>`}
+      : html`<div class="reveal-cover"><div class="reveal-eye"><${Icon} name=${winter ? 'gift' : 'eye'} size=${38} /></div><div>${cover}</div></div>`}
   </div>`;
 }
 
@@ -291,7 +313,7 @@ export function PackPicker({ type, value, onChange, disabled }) {
   return html`<div class="packs">
     <div class="chips">
       ${packs.map((p) => html`<button aria-pressed=${!off(p) && value.includes(p.id)} disabled=${off(p)} class=${`chip ${off(p) ? 'off' : value.includes(p.id) ? 'on' : ''}`} onClick=${() => toggle(p.id)} title=${p.desc || ''}>
-        ${p.emoji || '📦'} ${p.name} <small>${count(p)}</small>${!p.builtin && html`<em>özel</em>`}
+        ${packSign(p.emoji)} ${p.name} <small>${count(p)}</small>${!p.builtin && html`<em>özel</em>`}
       </button>`)}
     </div>
     <div class="row gap-s">
@@ -304,7 +326,7 @@ export function PackPicker({ type, value, onChange, disabled }) {
 export function Rules({ game, demo }) {
   return html`<div class="rules">
     <div class="rules-cover">
-      <img src=${`img/${game.id}.webp`} alt="" />
+      <${GameArt} id=${game.id} eager />
       <div><b><${Icon} name="users" size=${17}/> ${game.min}–${game.max} oyuncu</b>
         <small>${game.screen ? 'Ortak bilgisayar veya TV gerekir.' : game.noLocal ? 'Her oyuncunun ayrı telefonu olmalı.' : 'Tek telefonla veya ayrı telefonlarla oynanır.'}</small></div>
     </div>

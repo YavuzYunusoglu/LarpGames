@@ -1,6 +1,7 @@
 // Oyuncu simgesi ve rengi. Seçim bu cihazda saklanır; odaya katılırken moderatöre gider.
 import { store, pick } from './util.js';
-import { BADGES } from './badges.js';
+import { winter } from './season.js';
+import { BADGES, FESTIVE, TRIMS } from './badges.js';
 
 export const FACES = Object.keys(BADGES);
 export const HUE_NAMES = ['Kırmızı', 'Turuncu', 'Sarı', 'Yeşil', 'Turkuaz', 'Mavi', 'Mor', 'Pembe'];
@@ -21,13 +22,18 @@ const oldFaces = new Map([
 export function okAvatar(a) {
   if (!a || !HUES.includes(a.c)) return null;
   const e = oldFaces.get(a.e) || a.e;
-  return FACES.includes(e) ? { e, c: a.c } : null;
+  if (!FACES.includes(e)) return null;
+  const av = { e, c: a.c };
+  if (typeof a.trim === 'string' && Object.hasOwn(TRIMS, a.trim)) av.trim = a.trim;
+  return av;
 }
-export const randomAvatar = () => ({ e: pick(FACES), c: pick(HUES) });
+const classics = FACES.filter(e => !Object.hasOwn(FESTIVE, e));
+export const availableFaces = () => winter ? FACES : classics;
+export const randomAvatar = () => ({ e: pick(availableFaces()), c: pick(HUES) });
 export function myAvatar() {
   const saved = store.get(KEY);
   const a = okAvatar(saved) || randomAvatar();
-  if (a.e !== saved?.e || a.c !== saved?.c) store.set(KEY, a);
+  if (a.e !== saved?.e || a.c !== saved?.c || a.trim !== saved?.trim) store.set(KEY, a);
   return a;
 }
 export const setMyAvatar = (a) => store.set(KEY, a);
