@@ -1,6 +1,6 @@
 // Çevrimdışı destek: tek telefon modu internetsiz çalışsın diye dosyaları önbelleğe alır.
 // Site dosyaları için önce ağ (güncel sürüm), sürümlü CDN dosyaları için önce önbellek.
-const CACHE = 'larp-night-v3';
+const CACHE = 'larp-night-v4';
 const CORE = [
   './', 'index.html', 'img/logo.svg', 'css/style.css', 'css/screen.css', 'icon.svg', 'manifest.webmanifest', 'config.js',
   'img/mask.png', 'img/icon-180.png', 'img/icon-192.png', 'img/icon-512.png', 'img/night.webp', 'img/cards.webp',
@@ -16,7 +16,7 @@ const CORE = [
   'js/games/fib.js', 'js/games/who.js', 'js/games/bomb.js', 'js/games/derby.js', 'js/games/stock.js', 'js/games/draw.js',
   'js/games/wolf.js', 'js/games/mime.js', 'js/games/fake.js', 'js/games/herd.js', 'js/games/quip.js', 'js/games/clash.js', 'js/games/wave.js', 'js/games/tabu.js',
   'js/content/index.js', 'js/content/spy.js', 'js/content/clue.js', 'js/content/agents.js', 'js/content/fib.js', 'js/content/who.js', 'js/content/draw.js', 'js/content/stock.js', 'js/content/party.js', 'js/content/tabu.js', 'js/content/fresh.js',
-  'js/content/city.js', 'js/content/demo.js', 'js/content/family.js', 'js/content/head.js', 'js/content/truth.js', 'js/core/avatar.js', 'js/core/codec.js', 'js/core/evening.js', 'js/core/prefs.js', 'js/core/sound.js', 'js/extras.js', 'js/games/city.js', 'js/games/head.js', 'js/games/truth.js', 'js/i18n.js', 'js/en.js',
+  'js/content/city.js', 'js/content/demo.js', 'js/content/family.js', 'js/content/head.js', 'js/content/truth.js', 'js/core/avatar.js', 'js/core/badges.js', 'js/core/codec.js', 'js/core/evening.js', 'js/core/prefs.js', 'js/core/sound.js', 'js/extras.js', 'js/games/city.js', 'js/games/head.js', 'js/games/truth.js', 'js/i18n.js', 'js/en.js',
   'vendor/preact-htm.js', 'vendor/peerjs.min.js', 'vendor/qrcode.js',
 ];
 

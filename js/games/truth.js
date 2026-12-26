@@ -76,8 +76,8 @@ const game = {
   ],
   schema: [
     { key: 'rounds', type: 'number', label: 'Tur sayısı', min: 1, max: 5, help: 'Her turda herkes bir kez sahneye çıkar' },
-    { key: 'writeTime', type: 'select', label: 'Yazma süresi', options: [[0, 'Sınırsız'], [90, '90 sn'], [120, '2 dk'], [180, '3 dk']], help: 'Tek telefonda süre kullanılmaz' },
-    { key: 'voteTime', type: 'select', label: 'Sorgu ve oylama süresi', options: [[0, 'Sınırsız'], [45, '45 sn'], [60, '60 sn'], [90, '90 sn'], [120, '2 dk']] },
+    { key: 'writeTime', type: 'select', label: 'Yazma süresi', options: [[0, 'Sınırsız'], [45, '45 sn'], [60, '60 sn'], [90, '90 sn'], [120, '2 dk'], [180, '3 dk']], help: 'Tek telefonda süre kullanılmaz' },
+    { key: 'voteTime', type: 'select', label: 'Sorgu ve oylama süresi', options: [[0, 'Sınırsız'], [20, '20 sn'], [30, '30 sn'], [45, '45 sn'], [60, '60 sn'], [90, '90 sn'], [120, '2 dk']] },
   ],
   localOff: ['writeTime', 'voteTime'],
   defaults: { rounds: 1, writeTime: 180, voteTime: 60 },

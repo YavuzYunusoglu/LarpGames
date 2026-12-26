@@ -15,14 +15,21 @@ const NEW_PACKS = {
 };
 function migrateSettings(s) {
   const ver = (s && s._v) || 1;
-  if (ver >= 2) return s;
-  const out = { ...s, _v: 2 };
-  for (const [gid, ids] of Object.entries(NEW_PACKS[2])) {
+  if (ver >= 3) return s;
+  const out = { ...s, _v: 3 };
+  if (ver < 2) for (const [gid, ids] of Object.entries(NEW_PACKS[2])) {
     const g = out[gid];
     if (g && Array.isArray(g.packs)) out[gid] = { ...g, packs: [...new Set([...g.packs, ...ids])] };
   }
-  store.set('larrp.settings', out);
+  // Sürü Psikolojisi'nin varsayılan hedefi 8'den 5'e indi; eski varsayılanla kayıtlı kalan cihazlar da geçsin
+  if (out.herd && out.herd.target === 8) out.herd = { ...out.herd, target: 5 };
   return out;
+}
+// Bu cihazın kayıtlı ayarları; güncellenince geri yazılır (başka cihazdan devralınan ayarlar yazılmaz)
+function mySettings() {
+  const raw = store.get('larrp.settings', {}), s = migrateSettings(raw);
+  if (s !== raw) store.set('larrp.settings', s);
+  return s;
 }
 const LOCAL_KEY = 'larrp.localRoom';
 // Oyun durumunun biçimi değişince artır: eski sürümden kalan yarım oyun açılmaz, oda ve oyuncular korunur
@@ -46,7 +53,8 @@ export class Room {
     this.origin = o.origin || this.mode; // odanın kuruluş şekli
     this.hostMode = o.hostMode || 'screen'; // 'screen' (bilgisayar/TV, oyuncu değil) | 'player' (telefon, oynuyor)
     this.net = o.net || 'p2p';
-    this.players = o.players || []; // {id, name, connected, key}
+    this.players = o.players || []; // {id, name, connected, key, av}
+    for (const p of this.players) p.av = okAvatar(p.av) || this.freeAvatar();
     this.hostPid = o.hostPid || null;
     this.modPid = o.modPid || null; // ekranlı odada yönetim yetkisi verilen oyuncu (ayarlar, başlatma, tur geçme)
     this.epoch = o.epoch || 0; // oda her el değiştirdiğinde artar; eski moderatör cihazı geri dönüp odayı bölemez
@@ -54,7 +62,7 @@ export class Room {
     this.intro = null; // { id, until, done } — oyun başlamadan önceki anlatım
     this.sealed = o.sealed || null; // moderatör cihazı kapandı: şifreli yedek, anahtarı oyunculardan bekliyor
     this.gameId = o.gameId || 'spy';
-    this.settings = migrateSettings(o.settings || store.get('larrp.settings', {}));
+    this.settings = o.settings ? migrateSettings(o.settings) : mySettings();
     this.game = o.game || null; // {id, state}
     this.status = this.origin === 'local' ? 'offline' : 'connecting';
     this.statusDetail = '';
@@ -172,11 +180,7 @@ export class Room {
   onMessage(pid, msg) {
     if (this.sealed) return msg.t === 'join' ? this.tryUnseal(pid, msg) : undefined;
     if (msg.t === 'join') return this.onJoin(pid, msg.name, msg.av);
-    if (msg.t === 'me') {
-      const p = this.players.find((x) => x.id === pid), av = okAvatar(msg.av);
-      if (p && av) { p.av = av; this.changed(); }
-      return;
-    }
+    if (msg.t === 'me') return this.setAvatar(pid, msg.av);
     if (msg.t === 'intro') return this.introDone(pid);
     if (msg.t === 'took') return this.handedOver(pid);
     if (msg.t === 'act') {
@@ -282,6 +286,10 @@ export class Room {
     const id = 'h_' + rid(6);
     this.hostPid = id;
     this.players.unshift({ id, name: name.trim().slice(0, 18) || 'Moderatör', connected: true, av: okAvatar(av) || randomAvatar(), key });
+  }
+  setAvatar(pid, value) {
+    const p = this.players.find(x => x.id === pid), av = okAvatar(value);
+    if (p && av) { p.av = av; this.changed(); }
   }
   rename(pid, name) {
     const p = this.players.find((p) => p.id === pid);
@@ -613,7 +621,10 @@ export class Room {
     for (const k of ['players', 'modPid', 'gameId', 'game', 'evening']) this[k] = d[k] || (k === 'players' ? [] : null);
     this.settings = migrateSettings(d.settings || {});
     if (this.modPid === this.hostPid) this.modPid = null;
-    for (const p of this.players) p.connected = p.id === this.hostPid;
+    for (const p of this.players) {
+      p.connected = p.id === this.hostPid;
+      p.av = okAvatar(p.av) || this.freeAvatar();
+    }
     // saatler farklı olabilir ve arada zaman geçti: süreler yedeğin alındığı andan devam etsin
     if (this.game && d.at) shiftTimes(this.game.state, Date.now() - d.at);
     if (this.game && d.mode && d.mode !== this.mode) this.setMode(this.mode);

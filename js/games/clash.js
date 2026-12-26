@@ -116,8 +116,8 @@ const game = {
   ],
   schema: [
     { key: 'packs', type: 'packs', content: 'quip', label: 'Soru paketleri' },
-    { key: 'writeTime', type: 'select', label: 'Yazma süresi', options: [[0, 'Sınırsız'], [45, '45 sn'], [60, '60 sn'], [90, '90 sn']] },
-    { key: 'voteTime', type: 'select', label: 'Oylama süresi', options: [[0, 'Sınırsız'], [15, '15 sn'], [20, '20 sn'], [30, '30 sn']] },
+    { key: 'writeTime', type: 'select', label: 'Yazma süresi', options: [[0, 'Sınırsız'], [20, '20 sn'], [30, '30 sn'], [45, '45 sn'], [60, '60 sn'], [90, '90 sn']] },
+    { key: 'voteTime', type: 'select', label: 'Oylama süresi', options: [[0, 'Sınırsız'], [10, '10 sn'], [15, '15 sn'], [20, '20 sn'], [30, '30 sn']] },
   ],
   defaults: { packs: ['absurt', 'bizden', 'oyun'], writeTime: 60, voteTime: 20 },
   validate(s) {

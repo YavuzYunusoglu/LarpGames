@@ -132,7 +132,7 @@ const game = {
     { ...teamField, show: (s) => s.mode === 'takim' },
     { key: 'clueMode', type: 'select', label: 'İpucu', options: [['sozlu', '🗣️ Sesli söylenir'], ['yazili', '✍️ Telefona yazılır']] },
     { key: 'perPlayer', type: 'number', label: 'Herkes kaç kez ipucu versin', min: 1, max: 3 },
-    { key: 'guessTime', type: 'select', label: 'Tahmin süresi', options: [[0, 'Sınırsız'], [60, '60 sn'], [90, '90 sn'], [120, '2 dk']] },
+    { key: 'guessTime', type: 'select', label: 'Tahmin süresi', options: [[0, 'Sınırsız'], [20, '20 sn'], [30, '30 sn'], [45, '45 sn'], [60, '60 sn'], [90, '90 sn'], [120, '2 dk']] },
   ],
   warn: (st) => {
     if (st.s.mode !== 'takim') return null;

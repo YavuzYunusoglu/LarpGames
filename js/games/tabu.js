@@ -2,7 +2,7 @@
 import { html, useState } from '../lib.js';
 import { trUpper, vibrate } from '../core/util.js';
 import { Timer, Banner } from '../ui.js';
-import { isAdmin, timerFor, expired, poolFrom, drawFrom, names, zeros, ranked, TEAMS, resolveTeams, teamField, teamsForStart } from './common.js';
+import { isAdmin, timerFor, expired, poolFrom, drawFrom, names, zeros, ranked, TEAMS, resolveTeams, teamField, teamsForStart, FixList } from './common.js';
 
 const LEVELS = { kolay: ['kolay'], orta: ['orta'], zor: ['zor'], 'kolay+': ['kolay', 'orta'], 'orta+': ['orta', 'zor'], karisik: ['kolay', 'orta', 'zor'] };
 // zorluğu olmayan (kendi eklenen) kartlar her seviyede gelir
@@ -36,15 +36,18 @@ function nextTurn(st) {
   st.timer = null;
 }
 function endTurn(st) {
+  // süre bitince elde kalan kart: son anda bilindiyse moderatör listeden doğru sayabilir
+  if (st.phase === 'act') st.turnLog.push({ w: st.card.w, kind: 'last', by: null, d: 0 });
   st.phase = 'turnEnd';
   st.timer = null;
 }
 const teamOfActor = (st) => st.teamOf[st.actor];
 const isRival = (st, p) => st.teamOf[p] && st.teamOf[p] !== teamOfActor(st);
 
+const worth = (st, kind) => (kind === 'ok' ? 1 : kind === 'tabu' ? -st.s.penalty : 0);
 function mark(st, kind, by) {
   const team = teamOfActor(st);
-  const d = kind === 'ok' ? 1 : kind === 'tabu' ? -st.s.penalty : 0;
+  const d = worth(st, kind);
   st.teamScores[team] += d;
   if (kind === 'ok') st.scores[st.actor] += 1;
   st.turnLog.push({ w: st.card.w, kind, by: by ? st.names[by] : null, d });
@@ -68,12 +71,13 @@ const game = {
     ['Aynı anda basma', 'İki rakip aynı ihlale aynı anda basarsa sadece ilki sayılır: bir TABU’dan sonraki 2,5 saniye içinde gelen basışlar yok sayılır.'],
     ['Zorluk', 'Kolay: gündelik kelimeler. Orta: biraz daha düşündüren. Zor: soyut kavramlar, niş oyunlar, az bilinen şeyler.'],
     ['Yasaklar', 'Kelimenin ya da yasaklı kelimelerin bir parçasını söylemek, ses taklidi, harf söylemek, “benzer ses” ipucu vermek tabudur.'],
+    ['Düzeltme', 'Yanlış basılan bir şey varsa moderatör tur sonunda listeden düzeltir; puan hemen değişir.'],
   ],
   schema: [
     teamField,
     { key: 'packs', type: 'packs', content: 'tabu', label: 'Kart paketleri' },
     { key: 'level', type: 'select', label: 'Zorluk', options: [['kolay', 'Kolay'], ['kolay+', 'Kolay+Orta'], ['orta', 'Orta'], ['orta+', 'Orta+Zor'], ['zor', 'Zor'], ['karisik', 'Karışık']] },
-    { key: 'turnTime', type: 'select', label: 'Tur süresi', options: [[60, '60 sn'], [90, '90 sn'], [120, '2 dk']] },
+    { key: 'turnTime', type: 'select', label: 'Tur süresi', options: [[30, '30 sn'], [45, '45 sn'], [60, '60 sn'], [75, '75 sn'], [90, '90 sn'], [120, '2 dk']] },
     { key: 'turns', type: 'number', label: 'Herkes kaç kez anlatsın', min: 1, max: 5 },
     { key: 'passLimit', type: 'select', label: 'Tur başına pas', options: [[0, 'Yok'], [3, '3'], [5, '5'], [99, 'Sınırsız']] },
     { key: 'penalty', type: 'select', label: 'Tabu cezası', options: [[0, '0 (kart gider)'], [1, '−1 puan'], [2, '−2 puan']] },
@@ -126,6 +130,16 @@ const game = {
         if (st.lastTabu && Date.now() - st.lastTabu.at < TABU_COOLDOWN) break;
         mark(st, 'tabu', isRival(st, me) ? me : null);
         break;
+      case 'fix': {
+        // moderatör düzeltmesi: yalnız biten turun kendi listesinde
+        const l = (st.turnLog || [])[a.i];
+        if (!isAdmin(actor) || st.phase !== 'turnEnd' || a.turn !== st.turnNo + 1 || !l || !['ok', 'pass', 'tabu'].includes(a.kind) || l.kind === a.kind) break;
+        const d = worth(st, a.kind);
+        st.teamScores[teamOfActor(st)] += d - l.d;
+        st.scores[st.actor] += (a.kind === 'ok') - (l.kind === 'ok');
+        Object.assign(l, { kind: a.kind, d, by: null });
+        break;
+      }
       case 'next':
         if (isAdmin(actor) && st.phase === 'turnEnd') {
           st.history.push({ actor: st.actor, log: st.turnLog });
@@ -203,7 +217,7 @@ function Scores({ v }) {
 
 function TurnLog({ v }) {
   if (!v.turnLog.length) return null;
-  const ic = { ok: '✅', pass: '⏭️', tabu: '🚫' };
+  const ic = { ok: '✅', pass: '⏭️', tabu: '🚫', last: '⏰' };
   return html`<div class="card"><h3>Bu tur: ✅ ${v.okCount} · 🚫 ${v.tabuCount}</h3>${v.turnLog.slice().reverse().map((l) => html`<div class="kv"><span>${ic[l.kind]} ${[l.w]}</span><small class="muted">${l.kind === 'tabu' && l.by ? `${l.by} bastı` : ''}</small><b>${l.d > 0 ? '+' : ''}${l.d || ''}</b></div>`)}</div>`;
 }
 
@@ -259,7 +273,8 @@ function TableScreen({ v, act, local }) {
     ${ph === 'act' && html`<${Timer} t=${v.timer} big />
       <div class="center"><h2>${v.actor} anlatıyor — ✅ ${v.okCount} · 🚫 ${v.tabuCount}</h2></div>
       <${TurnLog} v=${v} />`}
-    ${ph === 'turnEnd' && html`<${TurnLog} v=${v} />
+    ${ph === 'turnEnd' && html`<${FixList} title=${`Bu tur: ✅ ${v.okCount} · 🚫 ${v.tabuCount}`} rows=${v.turnLog.map((l) => ({ w: l.w, kind: l.kind, note: l.kind === 'last' ? '⏰ Süre doldu' : l.kind === 'tabu' && l.by ? `${l.by} bastı` : null }))}
+        kinds=${[['ok', '✅', 'Doğru'], ['pass', '⏭️', 'Pas'], ['tabu', '🚫', 'Tabu']]} onFix=${(i, kind) => act({ type: 'fix', i, kind, turn: v.turn })} />
       <button class="btn primary big block" onClick=${() => act({ type: 'next' })}>${v.nextUp ? `Sıradaki: ${v.nextUp} →` : 'Sonuçlar 🏁'}</button>`}
   </div>`;
 }

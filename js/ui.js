@@ -2,7 +2,9 @@
 import { html, useState, useEffect, useLayoutEffect, useRef } from './lib.js';
 import { clock, fmtTime, loadScript, vibrate } from './core/util.js';
 import { packsFor } from './content/index.js';
-import { faceOf, FACES, HUES } from './core/avatar.js';
+import { faceOf, okAvatar, FACES, HUES, HUE_NAMES } from './core/avatar.js';
+import { BADGES, badgeLayers, INK } from './core/badges.js';
+import { t as tr } from './i18n.js';
 import { sound } from './core/sound.js';
 
 // Tek çizgi kalınlığına sahip, yazı boyutuna uyumlu arayüz simgeleri.
@@ -27,6 +29,9 @@ const paths = {
   data: 'M4 6a8 3 0 1 1 16 0 8 3 0 1 1-16 0Zm0 0v12a8 3 0 1 0 16 0V6M4 12a8 3 0 1 0 16 0',
   eye: 'M1.5 12Q12-5 22.5 12 12 29 1.5 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   lock: 'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3m-4 5v2',
+  crown: 'M4 17 2 6l6 5 4-8 4 8 6-5-2 11ZM6 21h12',
+  star: 'M12 2 15 9 22 10 17 15 18 22 12 18 6 22 7 15 2 10 9 9Z',
+  edit: 'M4 16 16 4l4 4L8 20H4zM13 7l4 4',
   check: 'm4 12 5 5L20 6',
   link: 'M9 14l6-6M10 6l2-2a5.6 5.6 0 0 1 8 8l-2 2M14 18l-2 2a5.6 5.6 0 0 1-8-8l2-2',
 };
@@ -37,15 +42,51 @@ export function Icon({ name, size = 20 }) {
 
 // Oyuncunun simgesi; adı zaten yanında yazdığı için ekran okuyucuya söylenmez
 export function Face({ id, name, av, big }) {
-  const f = av || faceOf(id, name);
-  return f ? html`<i class=${`face ${big ? 'big' : ''}`} aria-hidden="true" style=${`--fc:${f.c}`}>${f.e}</i>` : null;
+  const f = av ? okAvatar(av) : faceOf(id, name);
+  if (!f) return null;
+  return html`<svg class=${big ? 'face big' : 'face'} viewBox="0 0 64 64" aria-hidden="true"
+    focusable="false" style=${{ color: f.c }} stroke-linejoin="round" stroke-linecap="round">
+    ${badgeLayers(f.e).map(({ d, fill, width, color }) => html`<path d=${d} fill=${fill || 'none'}
+      stroke=${width ? color || INK : 'none'} stroke-width=${width} />`)}
+  </svg>`;
 }
-export function AvatarPicker({ value, onChange }) {
-  const [open, setOpen] = useState(false);
+
+const hueName = c => HUE_NAMES[HUES.indexOf(c)];
+export function AvatarPicker({ value, onChange, player }) {
+  const [draft, setDraft] = useState(null);
+  const open = () => setDraft(value);
+  const close = () => setDraft(null);
+  const label = player ? tr(`${player} için simge seç`) : tr('Simgeni ve rengini seç');
   return html`<div class="avatar-pick">
-    <button type="button" class="btn ghost" aria-expanded=${open} onClick=${() => setOpen(!open)}><${Face} av=${value} big /> Simgeni ve rengini seç</button>
-    ${open && html`<div class="face-grid" role="group" aria-label="Simge">${FACES.map((e) => html`<button type="button" aria-pressed=${value.e === e} class=${value.e === e ? 'on' : ''} onClick=${() => onChange({ ...value, e })}>${e}</button>`)}</div>
-      <div class="hue-grid" role="group" aria-label="Renk">${HUES.map((c, i) => html`<button type="button" aria-label=${`Renk ${i + 1}`} aria-pressed=${value.c === c} class=${value.c === c ? 'on' : ''} style=${`background:${c}`} onClick=${() => onChange({ ...value, c })}></button>`)}</div>`}
+    ${player ? html`<button type="button" class="face-edit" aria-label=${label} title=${label} aria-haspopup="dialog" onClick=${open}>
+      <${Face} av=${value} /><${Icon} name="edit" size=${15} />
+    </button>` : html`<button type="button" class="btn ghost avatar-open" aria-haspopup="dialog" onClick=${open}>
+      <${Face} av=${value} big />
+      <span>${label}<small>${BADGES[value.e].name} · ${hueName(value.c)}</small></span>
+      <${Icon} name="edit" size=${18} />
+    </button>`}
+    ${draft && html`<${Modal} title=${label} onClose=${close}>
+      <div class="avatar-chooser">
+        <div class="face-preview" aria-live="polite" aria-atomic="true" style=${{ '--fc': draft.c }}>
+          <${Face} av=${draft} big />
+          <div><b>${BADGES[draft.e].name}</b><small>${hueName(draft.c)}</small></div>
+        </div>
+        <div class="hue-grid" role="group" aria-label="Renk">
+          ${HUES.map((c, i) => html`<button type="button" key=${c} title=${HUE_NAMES[i]} aria-label=${HUE_NAMES[i]}
+            aria-pressed=${draft.c === c} style=${{ '--fc': c }} onClick=${() => setDraft({ ...draft, c })}>
+            ${draft.c === c && html`<${Icon} name="check" />`}
+          </button>`)}
+        </div>
+        <div class="face-grid" role="group" aria-label="Simge">
+          ${FACES.map(e => html`<button type="button" key=${e} aria-label=${BADGES[e].name} title=${BADGES[e].name}
+            aria-pressed=${draft.e === e} onClick=${() => setDraft({ ...draft, e })}>
+            <${Face} av=${{ e, c: draft.c }} />
+            ${draft.e === e && html`<${Icon} name="check" size=${16} />`}
+          </button>`)}
+        </div>
+        <button type="button" class="btn primary block" onClick=${() => { onChange(draft); close(); }}>Tamam</button>
+      </div>
+    <//>`}
   </div>`;
 }
 
@@ -177,7 +218,7 @@ export function Modal({ onClose, children, title }) {
       onCancel=${e => { e.preventDefault(); onClose(); }}
       onClick=${e => e.target === e.currentTarget && onClose()}>
     <div class="modal-content">
-      <div class="modal-head"><h2>${title}</h2><button class="icon-btn" aria-label="Kapat" onClick=${onClose}><${Icon} name="close" /></button></div>
+      <div class="modal-head"><h2>${title}</h2><button type="button" class="icon-btn" aria-label="Kapat" onClick=${onClose}><${Icon} name="close" /></button></div>
       <div class="modal-body">${children}</div>
     </div>
   </dialog>`;
@@ -218,6 +259,7 @@ export function NetStatus({ status, detail }) {
 }
 
 // ---- Ayar formu (oyunların şemasından otomatik) ----
+const stepOf = (f, v, up) => (typeof f.step === 'function' ? f.step(v, up) : f.step || 1);
 export function SettingsForm({ game, settings, onChange, nPlayers, players = [] }) {
   return html`<div class="settings">
     ${game.schema.filter((f) => !f.show || f.show(settings, nPlayers)).map((f) => html`<div class="field" key=${f.key}>
@@ -228,9 +270,9 @@ export function SettingsForm({ game, settings, onChange, nPlayers, players = [] 
         ${f.options.map(([v, l]) => html`<button aria-pressed=${String(settings[f.key]) === String(v)} class=${String(settings[f.key]) === String(v) ? 'on' : ''} onClick=${() => onChange({ [f.key]: v })}>${l}</button>`)}
       </div>`}
       ${f.type === 'number' && html`<div class="stepper" role="group" aria-label=${f.label}>
-        <button aria-label=${f.label + " azalt"} onClick=${() => onChange({ [f.key]: Math.max(f.min, (+settings[f.key] || 0) - (f.step || 1)) })}>−</button>
-        <b>${settings[f.key]}${f.unit ? ' ' + f.unit : ''}</b>
-        <button aria-label=${f.label + " artır"} onClick=${() => onChange({ [f.key]: Math.min(f.max, (+settings[f.key] || 0) + (f.step || 1)) })}>+</button>
+        <button aria-label=${f.label + " azalt"} onClick=${() => onChange({ [f.key]: Math.max(f.min, (+settings[f.key] || 0) - stepOf(f, +settings[f.key] || 0, false)) })}>−</button>
+        <b>${(+settings[f.key] || 0).toLocaleString(document.documentElement.lang === 'en' ? 'en' : 'tr')}${f.unit ? ' ' + f.unit : ''}</b>
+        <button aria-label=${f.label + " artır"} onClick=${() => onChange({ [f.key]: Math.min(f.max, (+settings[f.key] || 0) + stepOf(f, +settings[f.key] || 0, true)) })}>+</button>
       </div>`}
       ${f.type === 'custom' && f.render({ settings, onChange, nPlayers, players })}
     </div>`)}

@@ -27,6 +27,8 @@ export function shuffle(arr) {
   return a;
 }
 
+// Dakika ayarları: 3 dakikanın altında yarım, üstünde birer dakika oynar
+export const halfStep = (v, up) => ((up ? v < 3 : v <= 3) ? 0.5 : 1);
 export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 // ---- localStorage (her erişim korumalı) ----

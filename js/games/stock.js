@@ -96,7 +96,7 @@ const game = {
     { key: 'packs', type: 'packs', content: 'stock', label: 'Oyun & film listeleri', disabled: (s) => (p) => !packFits(s.kind, p) },
     { key: 'kind', type: 'select', label: 'Soru türü', options: [['mix', 'Karışık'], ['year', 'Çıkış yılı'], ['price', 'Fiyat'], ['score', 'Steam inceleme %'], ['meta', 'Metacritic'], ['imdb', 'IMDb puanı']] },
     { key: 'rounds', type: 'number', label: 'Tur sayısı', min: 3, max: 25 },
-    { key: 'guessTime', type: 'select', label: 'Tahmin süresi', options: [[0, 'Sınırsız'], [30, '30 sn'], [45, '45 sn'], [60, '60 sn']] },
+    { key: 'guessTime', type: 'select', label: 'Tahmin süresi', options: [[0, 'Sınırsız'], [15, '15 sn'], [20, '20 sn'], [30, '30 sn'], [45, '45 sn'], [60, '60 sn']] },
     { key: 'startCoins', type: 'select', label: 'Başlangıç jetonu', options: [[500, '500'], [1000, '1000'], [2000, '2000']] },
   ],
   localOff: ['guessTime'],

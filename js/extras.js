@@ -4,6 +4,8 @@ import { GAMES, getGame } from './games/index.js';
 import { demoOf, suggest } from './content/demo.js';
 import { clock, download, pick } from './core/util.js';
 import { Icon, Modal, Banner, Face, useTick } from './ui.js';
+import { faceOf } from './core/avatar.js';
+import { drawBadge } from './core/badges.js';
 import { t as tr } from './i18n.js';
 
 // ---------- 30 saniyelik anlatım ----------
@@ -130,7 +132,6 @@ export async function scoreCard(ev) {
   fit(title, W - 160, 130, '$px Anton, Impact, sans-serif'); x.fillText(title, W / 2, 190);
   x.fillStyle = '#ffb08c'; x.font = '600 36px Rubik, sans-serif';
   x.fillText(new Date().toLocaleDateString(document.documentElement.lang === 'en' ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + tr(`${ev.games} oyun`), W / 2, 250);
-  const { faceOf } = await import('./core/avatar.js');
   const rows = ev.rows.slice(0, 8), rh = Math.min(118, 940 / rows.length);
   rows.forEach((r, i) => {
     const y = 310 + i * rh, h = rh - 14;
@@ -139,7 +140,7 @@ export async function scoreCard(ev) {
     x.fillStyle = i === 0 ? '#1d0d05' : '#fffaf6'; x.textAlign = 'left';
     x.font = '800 44px Rubik, sans-serif'; x.fillText(String(i + 1), 104, y + h / 2 + 15);
     const f = faceOf(r.id, r.name);
-    if (f) { x.save(); x.fillStyle = f.c; x.beginPath(); x.arc(205, y + h / 2, Math.min(38, h / 2 - 6), 0, 7); x.fill(); x.font = '44px sans-serif'; x.textAlign = 'center'; x.fillText(f.e, 205, y + h / 2 + 16); x.restore(); }
+    if (f) drawBadge(x, f, 205, y + h / 2, Math.min(76, h - 12));
     fit(r.name, 560, 48, '700 $px Rubik, sans-serif'); x.fillText(r.name, 268, y + h / 2 + 16);
     x.textAlign = 'right'; x.font = '800 50px Rubik, sans-serif'; x.fillText(String(r.pts), W - 110, y + h / 2 + 17);
   });

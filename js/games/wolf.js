@@ -1,6 +1,6 @@
 // KURT ADAM — Köy, kurtlar ve yalnız roller. Gece herkes telefonundan gizlice hareket eder, gündüz köy linç oylaması yapar.
 import { html, useState } from '../lib.js';
-import { shuffle, pick } from '../core/util.js';
+import { shuffle, pick, halfStep } from '../core/util.js';
 import { Timer, Reveal, PlayerGrid, Banner } from '../ui.js';
 import { isAdmin, timerFor, expired, names, restart } from './common.js';
 
@@ -514,7 +514,7 @@ const game = {
     { key: 'guardSame', type: 'toggle', label: 'Koruyucu aynı kişiyi üst üste koruyabilsin' },
     { key: 'guardSelf', type: 'toggle', label: 'Koruyucu kendini koruyabilsin' },
     { key: 'witchSelf', type: 'toggle', label: 'Cadı kendini kurtarabilsin' },
-    { key: 'dayTime', type: 'number', label: 'Gündüz tartışma süresi', min: 1, max: 15, unit: 'dk' },
+    { key: 'dayTime', type: 'number', label: 'Gündüz tartışma süresi', min: 0.5, step: halfStep, max: 15, unit: 'dk' },
   ],
   defaults: { counts: null, seerMode: 'rol', reveal: true, firstNightKill: true, mayor: true, tie: 'yok', guardSame: false, guardSelf: false, witchSelf: true, dayTime: 5 },
   validate(s, n) {

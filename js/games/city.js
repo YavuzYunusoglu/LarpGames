@@ -95,7 +95,7 @@ const game = {
   schema: [
     { key: 'cats', type: 'custom', label: 'Kategoriler', render: (p) => html`<${CatPicker} ...${p} />` },
     { key: 'rounds', type: 'number', label: 'Tur sayısı', min: 1, max: 15 },
-    { key: 'writeTime', type: 'select', label: 'Yazma süresi', options: [[60, '60 sn'], [90, '90 sn'], [120, '2 dk'], [180, '3 dk']] },
+    { key: 'writeTime', type: 'select', label: 'Yazma süresi', options: [[30, '30 sn'], [45, '45 sn'], [60, '60 sn'], [75, '75 sn'], [90, '90 sn'], [120, '2 dk'], [180, '3 dk']] },
     { key: 'stop', type: 'toggle', label: '“Bitirdim!” düğmesi', help: 'İlk bitiren süreyi 12 saniyeye indirebilir', show: (s) => !s.paper },
     { key: 'solo', type: 'toggle', label: 'Tek cevap 20 puan', help: 'O kategoride başka geçerli cevap yoksa', show: (s) => !s.paper },
     { key: 'hard', type: 'toggle', label: 'Zor harfler de gelsin (I, J, Ö, Ü, V)' },

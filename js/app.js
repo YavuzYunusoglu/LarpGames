@@ -422,6 +422,13 @@ function JoinPanel({ r, small }) {
   </div>`;
 }
 
+function PlayerMark({ host }) {
+  const label = host ? tr('Oda sahibi') : tr('Moderatör');
+  return html`<span class="player-mark" role="img" aria-label=${label} title=${label}>
+    <${Icon} name=${host ? 'crown' : 'star'} size=${16} />
+  </span>`;
+}
+
 function PlayersPanel({ r, local }) {
   const [name, setName] = useState('');
   const add = (e) => {
@@ -436,11 +443,17 @@ function PlayersPanel({ r, local }) {
     <h3><${Icon} name="users" /> Oyuncular <small>(${count})</small></h3>
     ${!count && html`<p class="muted">${local ? 'Oyuncu ekle.' : 'Henüz kimse katılmadı. QR’ı okutsunlar.'}</p>`}
     <div class="plist">
-      ${r.players.map((p, i) => html`<div class=${`prow ${p.connected || local ? '' : 'off'}`}>
+      ${r.players.map((p, i) => html`<div key=${p.id} class=${`prow ${p.connected || local ? '' : 'off'}`}>
         ${!local && html`<i class=${`dot ${p.connected ? 'on' : ''}`}></i>`}
-        <${Face} av=${p.av} /><span class="pname">${p.name}${p.id === r.hostPid ? ' 👑' : ''}${p.id === r.modPid ? html` <small class="tag">⭐ moderatör</small>` : ''}${r.game && !r.inGame(p.id) ? html` <small class="muted">(izleyici)</small>` : ''}</span>
+        ${local || p.id === r.hostPid
+          ? html`<${AvatarPicker} player=${p.name} value=${p.av} onChange=${a => {
+              r.setAvatar(p.id, a);
+              if (!local) setMyAvatar(a);
+            }} />`
+          : html`<${Face} av=${p.av} />`}
+        <span class="pname">${p.name}${p.id === r.hostPid && html` <${PlayerMark} host />`}${p.id === r.modPid && html` <small class="tag"><${Icon} name="star" size=${14} /> Moderatör</small>`}${r.game && !r.inGame(p.id) ? html` <small class="muted">(izleyici)</small>` : ''}</span>
         <span class="pact">
-          ${!local && p.id !== r.hostPid && html`<button class="icon-btn" aria-label=${p.name + (r.modPid === p.id ? " için moderatörlüğü kaldır" : " adlı oyuncuyu moderatör yap")} title=${r.modPid === p.id ? 'Moderatörlüğü al' : 'Moderatör yap: ayarları yapar, oyunu başlatır, turları geçer'} onClick=${() => r.setMod(p.id)}>${r.modPid === p.id ? '⭐' : '☆'}</button>`}
+          ${!local && p.id !== r.hostPid && html`<button class="icon-btn" aria-label=${p.name + (r.modPid === p.id ? " için moderatörlüğü kaldır" : " adlı oyuncuyu moderatör yap")} title=${r.modPid === p.id ? 'Moderatörlüğü al' : 'Moderatör yap: ayarları yapar, oyunu başlatır, turları geçer'} aria-pressed=${r.modPid === p.id} onClick=${() => r.setMod(p.id)}><${Icon} name="star" size=${18} /></button>`}
           <button class="icon-btn" title="Yukarı" aria-label=${p.name + " adlı oyuncuyu yukarı taşı"} disabled=${i === 0} onClick=${() => r.move(p.id, -1)}>↑</button>
           <button class="icon-btn" title="Yeniden adlandır" aria-label=${p.name + " adını değiştir"} onClick=${() => { const n = prompt('Yeni ad', p.name); if (n) r.rename(p.id, n); }}>✎</button>
           ${p.id !== r.hostPid && html`<button class="icon-btn" title="Çıkar" aria-label=${p.name + " adlı oyuncuyu çıkar"} onClick=${() => confirm(`${p.name} çıkarılsın mı?`) && (r.kick(p.id), local && store.set('larrp.localNames', r.players.map((x) => x.name)))}>✕</button>`}
@@ -680,7 +693,7 @@ function ClientPage() {
   const me = v.players.find((p) => p.id === v.me);
   const gone = c.lostAt ? Math.floor((Date.now() - c.lostAt) / 1000) : 0;
   return html`<div class="screen" style=${`--gc:${G.color}`}>
-    <${TopBar} title=${`${G.emoji} ${me ? me.name : ''}`} right=${right} />
+    <${TopBar} title=${me ? html`<${Face} av=${me.av} />${me.name}` : G.name} right=${right} />
     ${c.status !== 'online' && html`<${Banner} kind="warn">Bağlantı koptu, yeniden bağlanılıyor… Ekrandaki bilgiler güncel olmayabilir.<//>`}
     ${gone >= 15 && html`<div class="card stack host-gone"><h3>Moderatöre ${gone} saniyedir ulaşılamıyor</h3>
       ${c.backup
@@ -699,10 +712,16 @@ function ClientPage() {
   </div>`;
 }
 
+function ClientAvatar({ c }) {
+  const [av, setAv] = useState(myAvatar);
+  return html`<${AvatarPicker} value=${av} onChange=${a => { setAv(a); c.setAvatar(a); }} />`;
+}
+
 // Moderatör yetkisi verilmiş oyuncu: lobide ayarları yönetir ve oyunu başlatır
 function ModLobby({ v, c }) {
   return html`<div class="stack">
-    <${Banner} kind="info">⭐ Moderatörsün: oyunu seçebilir, ayarları değiştirebilir ve başlatabilirsin.<//>
+    <${Banner} kind="info"><${PlayerMark} /> Moderatörsün: oyunu seçebilir, ayarları değiştirebilir ve başlatabilirsin.<//>
+    <${ClientAvatar} c=${c} />
     <${EveningCard} ev=${v.evening} onReset=${() => c.mod('evening')} />
     <${LobbyCore} prefs=${v.prefs} onPref=${(patch) => c.mod('pref', { patch })} played=${v.evening ? v.evening.log.map((l) => l.id) : []}
       gameId=${v.gameId} settings=${v.settings} players=${v.active || v.players.filter((p) => p.connected)}
@@ -734,15 +753,13 @@ function ModGame({ v, c, G }) {
 
 function ClientLobby({ v, c }) {
   const me = v.players.find((p) => p.id === v.me);
-  const [av, setAv] = useState(myAvatar);
   const G = getGame(v.gameId);
   const [rules, setRules] = useState(false);
   return html`<div class="stack">
     <div class="card center">
-      <div class="result-emoji">✅</div>
-      <h2>Odadasın!</h2>
+      <h2 class="joined-title"><${Icon} name="check" size=${30} /> Odadasın!</h2>
       <p>Moderatör oyunu başlatınca ekranın kendiliğinden değişecek.</p>
-      ${me && html`<${AvatarPicker} value=${av} onChange=${(a) => { setAv(a); c.setAvatar(a); }} />`}
+      ${me && html`<${ClientAvatar} c=${c} />`}
     </div>
     <${EveningCard} ev=${v.evening} />
     <div class="card selected-game" style=${`--gc:${G.color}`}>
@@ -751,7 +768,7 @@ function ClientLobby({ v, c }) {
       <button class="btn xs ghost" onClick=${() => setRules(true)}>Kurallar</button>
     </div>
     <div class="card"><h3>Oyuncular (${v.players.length})</h3>
-      <div class="chips">${v.players.map((p) => html`<span class=${`chip static ${p.id === v.me ? 'on' : ''} ${p.connected ? '' : 'off'}`}><${Face} av=${p.av} />${p.name}${p.host ? ' 👑' : ''}${p.mod ? ' ⭐' : ''}</span>`)}</div>
+      <div class="chips">${v.players.map((p) => html`<span class=${`chip static ${p.id === v.me ? 'on' : ''} ${p.connected ? '' : 'off'}`}><${Face} av=${p.av} />${p.name}${(p.host || p.mod) && html`<${PlayerMark} host=${p.host} />`}</span>`)}</div>
     </div>
     ${rules && html`<${Modal} title=${G.name} onClose=${() => setRules(false)}><${Rules} game=${G} /><//>`}
   </div>`;

@@ -1,12 +1,14 @@
 import { html, render } from '../js/lib.js';
 import { GAMES } from '../js/games/index.js';
 import { SettingsForm, Rules } from '../js/ui.js';
+import { setFaces, FACES, HUES } from '../js/core/avatar.js';
 
 export function check() {
   const root = document.createElement('div');
   document.body.append(root);
   document.querySelector('#app').hidden = true;
   const players = ['Ada', 'Efe', 'MuhammedAbdullah12', 'Deniz', 'Naz', 'İpek'].map((name,i) => ({id:'p'+i, name}));
+  setFaces(players.map((p, i) => ({ ...p, av: { e: FACES[i], c: HUES[i] } })));
   const errors = [];
   let views = 0;
   for (const g of GAMES) {
@@ -80,6 +82,7 @@ export function check() {
     } catch (e) { errors.push(id+' '+e.stack.slice(0,300)); }
     render(null,root);
   }
+  setFaces([]);
   root.remove();
   document.querySelector('#app').hidden = false;
   return {views,errors:[...new Set(errors)]};

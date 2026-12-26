@@ -94,8 +94,8 @@ const game = {
   schema: [
     { key: 'packs', type: 'packs', content: 'fib', label: 'Soru paketleri' },
     { key: 'rounds', type: 'number', label: 'Tur sayısı', min: 3, max: 20 },
-    { key: 'writeTime', type: 'select', label: 'Yalan yazma süresi', options: [[0, 'Sınırsız'], [45, '45 sn'], [60, '60 sn'], [90, '90 sn']], help: 'Tek telefonda süre kullanılmaz' },
-    { key: 'voteTime', type: 'select', label: 'Oylama süresi', options: [[0, 'Sınırsız'], [20, '20 sn'], [30, '30 sn'], [45, '45 sn']] },
+    { key: 'writeTime', type: 'select', label: 'Yalan yazma süresi', options: [[0, 'Sınırsız'], [20, '20 sn'], [30, '30 sn'], [45, '45 sn'], [60, '60 sn'], [90, '90 sn']], help: 'Tek telefonda süre kullanılmaz' },
+    { key: 'voteTime', type: 'select', label: 'Oylama süresi', options: [[0, 'Sınırsız'], [10, '10 sn'], [15, '15 sn'], [20, '20 sn'], [30, '30 sn'], [45, '45 sn']] },
     { key: 'doubleLast', type: 'toggle', label: 'Son tur çift puan' },
   ],
   localOff: ['writeTime', 'voteTime'],

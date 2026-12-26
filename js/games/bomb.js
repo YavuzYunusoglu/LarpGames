@@ -1,7 +1,7 @@
 // BOMBA MASASI — Bomba ekranda. Kılavuz sayfaları, kontroller ve bomba bilgileri farklı telefonlarda.
 // Kimse tek başına çözemez: konuşun, bağırın, kablo kesin!
 import { html, useState, useEffect } from '../lib.js';
-import { shuffle, pick, rand, fmtTime, vibrate, clock } from '../core/util.js';
+import { shuffle, pick, rand, fmtTime, vibrate, clock, halfStep } from '../core/util.js';
 import { Banner, useTick } from '../ui.js';
 import { isAdmin, names } from './common.js';
 
@@ -249,7 +249,7 @@ const game = {
   ],
   schema: [
     { key: 'difficulty', type: 'select', label: 'Zorluk', options: [['kolay', 'Kolay (3 modül)'], ['orta', 'Orta (4)'], ['zor', 'Zor (5)'], ['rastgele', 'Rastgele 4']] },
-    { key: 'minutes', type: 'number', label: 'Süre', min: 2, max: 10, unit: 'dk' },
+    { key: 'minutes', type: 'number', label: 'Süre', min: 1, step: halfStep, max: 10, unit: 'dk' },
     { key: 'maxStrikes', type: 'number', label: 'Hata hakkı', min: 1, max: 5 },
   ],
   defaults: { difficulty: 'orta', minutes: 5, maxStrikes: 3 },

@@ -472,3 +472,110 @@ test('İngilizce: sözlükte değer yerleri eksiksiz; şablon, kalıp ve birleş
   use({});
   template.on = null;
 });
+
+test('Oyuncu rozetleri: her oyunun kendi çizimi, tüm renkler ve iki dil', async () => {
+  const { GAMES } = await import('../js/games/index.js');
+  const { BADGES, badgeLayers } = await import('../js/core/badges.js');
+  const { FACES, HUES, HUE_NAMES, okAvatar } = await import('../js/core/avatar.js');
+  const { EN } = await import('../js/en.js');
+  for (const g of GAMES) assert.equal(BADGES[g.id]?.name, g.name);
+  assert.equal(new Set(FACES.map(id => JSON.stringify(badgeLayers(id)))).size, FACES.length);
+  assert.equal(HUE_NAMES.length, HUES.length);
+  for (const name of HUE_NAMES) assert.ok(EN[name], name);
+  for (const e of FACES) {
+    assert.ok(EN[BADGES[e].name], e);
+    assert.match(e, /^[a-z]+$/);
+    for (const c of HUES) assert.deepEqual(okAvatar({ e, c }), { e, c });
+  }
+  for (const e of ['constructor', '__proto__', 'unknown', null, ['spy']]) assert.equal(okAvatar({ e, c: HUES[0] }), null);
+  assert.equal(okAvatar({ e: 'spy', c: 'red' }), null);
+});
+
+test('Oyuncu rozeti: eski cihaz, eski oda, seçim değişikliği ve oyunlar arası aktarım', async () => {
+  const { GAMES } = await import('../js/games/index.js');
+  const { myAvatar, setFaces, faceOf, okAvatar } = await import('../js/core/avatar.js');
+  const old = { e: String.fromCodePoint(0x1f98a), c: '#14b8a6' }, fox = { e: 'fox', c: old.c };
+  const selected = { e: 'derby', c: '#a855f7' };
+  mem.set('larrp.avatar', JSON.stringify(old));
+  assert.deepEqual(myAvatar(), fox);
+  assert.deepEqual(JSON.parse(mem.get('larrp.avatar')), fox);
+  const r = new Room({ players: [{ id: 'p1', name: 'Ada', av: old, connected: true }] });
+  try {
+    assert.deepEqual(r.players[0].av, fox);
+    r.onJoin('p2', 'Mert', old);
+    assert.deepEqual(r.players[1].av, fox);
+    r.onMessage('p2', { t: 'me', av: selected });
+    r.onMessage('p2', { t: 'me', av: { ...selected, e: 'unknown' } });
+    for (const g of GAMES) {
+      r.selectGame(g.id);
+      const v = r.viewFor('p1');
+      assert.deepEqual(v.players[1].av, selected);
+      setFaces(v.players);
+      assert.deepEqual(faceOf('p2'), selected);
+      assert.deepEqual(faceOf(null, 'Mert'), selected);
+    }
+    assert.deepEqual(okAvatar(r.toJSON().players[0].av), fox);
+  } finally {
+    r.close();
+    setFaces([]);
+    mem.delete('larrp.avatar');
+  }
+});
+
+// ---------- moderatör düzeltmesi, süreler ----------
+test('Tabu: moderatör tur sonunda düzeltir; puan bir kez değişir, oyuncu ve eski tur düzeltemez', () => {
+  const { st, act } = start('tabu', 4, { penalty: 1, passLimit: 99 });
+  act('host', 'go');
+  const team = st.teamOf[st.actor], who = st.actor;
+  for (const k of ['ok', 'tabu', 'pass']) act(who, k, { cardId: st.cardId });
+  assert.equal(st.teamScores[team], 0);
+  act('host', 'fix', { i: 1, kind: 'ok', turn: 1 });
+  assert.equal(st.turnLog[1].kind, 'tabu', 'tur sürerken düzeltilmez');
+  st.timer.deadline = 0; getGame('tabu').tick(st);
+  assert.deepEqual([st.phase, st.turnLog.at(-1).kind], ['turnEnd', 'last']);
+  act(who, 'fix', { i: 1, kind: 'ok', turn: 1 }); act('host', 'fix', { i: 1, kind: 'ok', turn: 7 });
+  assert.equal(st.teamScores[team], 0);
+  act('host', 'fix', { i: 1, kind: 'ok', turn: 1 }); act('host', 'fix', { i: 1, kind: 'ok', turn: 1 });
+  assert.deepEqual([st.teamScores[team], st.scores[who]], [2, 2]);
+  act('host', 'fix', { i: 3, kind: 'ok', turn: 1 }); act('host', 'fix', { i: 0, kind: 'tabu', turn: 1 }); act('host', 'fix', { i: 9, kind: 'ok', turn: 1 });
+  assert.deepEqual([st.teamScores[team], st.scores[who]], [1, 2]);
+});
+test('Sessiz Sinema: düzeltme takımda ve bireyselde doğru kişiye yazılır', () => {
+  const t = start('mime', 4, { mode: 'takim' });
+  t.act('host', 'go'); t.act('host', 'giveUp', { n: t.st.wordNo });
+  const pts = t.st.turnLog[0].pts, team = t.st.teamOf[t.st.actor];
+  t.act('host', 'fix', { i: 0, kind: 'ok', turn: 1 });
+  assert.equal(t.st.teamScores[team], pts);
+  t.act('host', 'fix', { i: 0, kind: 'pass', turn: 1 });
+  assert.equal(t.st.teamScores[team], 0);
+  const { st, act } = start('mime', 4, { mode: 'bireysel' });
+  act('host', 'go');
+  const [a, b] = st.players.filter((p) => p !== st.actor), me = st.actor;
+  act(me, 'got', { guesser: a, n: st.wordNo });
+  const p = st.turnLog[0].pts;
+  act('host', 'fix', { i: 0, kind: 'ok', guesser: b, turn: 1 });
+  assert.deepEqual([st.scores[me], st.scores[a], st.scores[b]], [p, 0, p]);
+  act('host', 'fix', { i: 0, kind: 'ok', turn: 1 }); act('host', 'fix', { i: 0, kind: 'ok', guesser: me, turn: 1 });
+  assert.equal(st.scores[b], p, 'bilen kişi seçilmeden değişmez');
+  act('host', 'fix', { i: 0, kind: 'pass', turn: 1 });
+  assert.deepEqual([st.scores[me], st.scores[b]], [0, 0]);
+});
+test('Alnımda Ne Var: düzeltme bir puan ekler ya da siler', () => {
+  const { g, st, act } = start('head', 4, { mode: 'takim' });
+  act('host', 'go'); act('host', 'ok', { cardId: st.cardId }); act('host', 'pass', { cardId: st.cardId }); act('host', 'stop');
+  const team = st.teamOf[st.actor];
+  act('host', 'fix', { i: 1, kind: 'ok', turn: 1 }); act('host', 'fix', { i: 2, kind: 'ok', turn: 1 }); act('host', 'fix', { i: 0, kind: 'pass', turn: 1 });
+  assert.deepEqual([st.teamScores[team], st.scores[st.actor], g.tableView(st).ok], [2, 2, 2]);
+});
+test('Süreler: her süreli oyunda 60 saniyenin altı var; varsayılanlar listede; Sürü hedefi 5', async () => {
+  const { GAMES } = await import('../js/games/index.js');
+  for (const G of GAMES) for (const f of G.schema.filter((x) => x.type === 'select' && /Time$/.test(x.key))) {
+    const v = f.options.map(([x]) => x);
+    assert.ok(v.some((x) => x > 0 && x < 60), G.id + ' ' + f.key);
+    assert.ok(v.includes(G.defaults[f.key]), G.id + ' varsayılan ' + f.key);
+    assert.deepEqual(v, [...v].sort((a, b) => a - b), G.id);
+  }
+  assert.equal(getGame('herd').defaults.target, 5);
+  const target = (t) => { const r = new Room({ mode: 'local', origin: 'local', settings: { _v: 2, herd: { target: t } } }); const x = r.settingsFor('herd').target; r.close(); return x; };
+  assert.deepEqual([target(8), target(10)], [5, 10]);
+});

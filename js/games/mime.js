@@ -4,7 +4,7 @@ import { shuffle, trUpper, vibrate } from '../core/util.js';
 import { Timer, Banner, PlayerGrid } from '../ui.js';
 import { packsFor } from '../content/index.js';
 import { drawCards, uniqueCards } from '../content/fresh.js';
-import { isAdmin, timerFor, expired, names, zeros, ranked, Podium, TEAMS, teamsForStart, teamField, restart, champion } from './common.js';
+import { isAdmin, timerFor, expired, names, zeros, ranked, Podium, TEAMS, teamsForStart, teamField, restart, champion, FixList } from './common.js';
 
 const PTS = { kolay: 1, orta: 2, zor: 3 };
 
@@ -49,6 +49,8 @@ function endTurn(st) {
   st.timer = null;
   st.lastTurn = { actor: st.actor, log: st.turnLog };
 }
+// bilinmeyen kelime de puanıyla yazılır: moderatör tur sonunda doğru sayabilir
+const miss = (st, last) => st.turnLog.push({ w: st.word.w, ok: false, pts: PTS[st.word.lv] || 1, last });
 function award(st, guesser) {
   const pts = PTS[st.word.lv] || 1;
   const team = st.teamOf[st.actor];
@@ -57,7 +59,7 @@ function award(st, guesser) {
     st.scores[st.actor] += pts;
     if (guesser) st.scores[guesser] += pts;
   }
-  st.turnLog.push({ w: st.word.w, ok: true, pts, by: guesser ? st.names[guesser] : null });
+  st.turnLog.push({ w: st.word.w, ok: true, pts, gid: guesser || null, by: guesser ? st.names[guesser] : null });
   if (st.s.perTurn === 'tek') endTurn(st);
   else nextWord(st);
 }
@@ -79,13 +81,14 @@ const game = {
     ['Zor mod', 'Zor kelimeler çok kelimeli film/oyun adları, atasözleri, soyut kavramlar (Enflasyon, Déjà vu…) ve uzun eylemlerdir. Daha da zorlaştırmak için “Kategoriyi göster”i kapatın.'],
     ['Telefon masada', 'Anlatıcı telefonu masaya bırakıp hareket ederken kelimeyi “🙈 Gizle” ile kapatabilir; “👁️ Göster” ile tekrar bakar.'],
     ['Bilinen hareketler', 'Film: kamera çevirme · Dizi: kutu çizme · Oyun: kumanda tutma · Kelime sayısı: parmaklar · “Kaçıncı kelime”: o kadar parmak, sonra anlatma.'],
+    ['Düzeltme', 'Yanlış basılan bir şey varsa moderatör tur sonunda listeden düzeltir; puan hemen değişir.'],
   ],
   schema: [
     { key: 'packs', type: 'packs', content: 'mime', label: 'Kategoriler' },
     { key: 'mode', type: 'select', label: 'Oyun şekli', options: [['takim', '👥 İki takım'], ['bireysel', '🙋 Herkes tek']] },
     { ...teamField, show: (s) => s.mode === 'takim' },
     { key: 'perTurn', type: 'select', label: 'Tur başına', options: [['tek', 'Klasik (tek kelime)'], ['coklu', 'Süre bitene kadar']] },
-    { key: 'turnTime', type: 'select', label: 'Anlatma süresi', options: [[60, '60 sn'], [90, '90 sn'], [120, '2 dk'], [180, '3 dk']] },
+    { key: 'turnTime', type: 'select', label: 'Anlatma süresi', options: [[30, '30 sn'], [45, '45 sn'], [60, '60 sn'], [75, '75 sn'], [90, '90 sn'], [120, '2 dk'], [180, '3 dk']] },
     { key: 'level', type: 'select', label: 'Zorluk', options: [['kolay', 'Kolay'], ['kolay+', 'Kolay+Orta'], ['karisik', 'Karışık'], ['zor', 'Zor']] },
     { key: 'turns', type: 'number', label: 'Herkes kaç kez anlatsın', min: 1, max: 5 },
     { key: 'passes', type: 'number', label: 'Tur başına pas hakkı', min: 0, max: 5 },
@@ -143,15 +146,31 @@ const game = {
       case 'pass':
         if (st.phase !== 'act' || !isActor || st.passes >= st.s.passes) break;
         st.passes++;
-        st.turnLog.push({ w: st.word.w, ok: false });
+        miss(st);
         nextWord(st);
         break;
       case 'giveUp':
         if (st.phase === 'act' && isActor) {
-          st.turnLog.push({ w: st.word.w, ok: false });
+          miss(st);
           endTurn(st);
         }
         break;
+      case 'fix': {
+        // moderatör düzeltmesi: eski puan geri alınır, yenisi yazılır
+        const l = (st.turnLog || [])[a.i], solo = st.s.mode === 'bireysel', ok = a.kind === 'ok';
+        if (!isAdmin(actor) || st.phase !== 'turnEnd' || a.turn !== st.turnNo + 1 || !l || !['ok', 'pass'].includes(a.kind)) break;
+        if (ok && solo && (a.guesser === st.actor || !st.players.includes(a.guesser))) break;
+        const give = (sign) => {
+          if (!l.ok) return;
+          if (!solo) st.teamScores[st.teamOf[st.actor]] += sign * l.pts;
+          else for (const p of [st.actor, l.gid]) if (p) st.scores[p] += sign * l.pts;
+        };
+        give(-1);
+        const gid = ok && solo ? a.guesser : null;
+        Object.assign(l, { ok, gid, by: gid ? st.names[gid] : null, last: false });
+        give(1);
+        break;
+      }
       case 'next':
         if (isAdmin(actor) && st.phase === 'turnEnd') {
           st.history.push(st.lastTurn);
@@ -170,7 +189,7 @@ const game = {
   },
   tick(st) {
     if (expired(st.timer) && st.phase === 'act') {
-      if (st.s.perTurn === 'tek') st.turnLog.push({ w: st.word.w, ok: false });
+      miss(st, true);
       endTurn(st);
       return true;
     }
@@ -234,7 +253,7 @@ function Scores({ v }) {
 
 function TurnLog({ v }) {
   if (!v.turnLog.length) return null;
-  return html`<div class="card"><h3>Bu tur</h3>${v.turnLog.map((l) => html`<div class="kv"><span>${l.ok ? '✅' : '⏭️'} ${[l.w]}</span>${l.ok ? html`<b>+${l.pts}${l.by ? ` (${l.by})` : ''}</b>` : html`<small class="muted">bilinmedi</small>`}</div>`)}</div>`;
+  return html`<div class="card"><h3>Bu tur</h3>${v.turnLog.map((l) => html`<div class="kv"><span>${l.ok ? '✅' : l.last ? '⏰' : '⏭️'} ${[l.w]}</span>${l.ok ? html`<b>+${l.pts}${l.by ? ` (${l.by})` : ''}</b>` : html`<small class="muted">bilinmedi</small>`}</div>`)}</div>`;
 }
 
 function Hint({ v, big }) {
@@ -297,7 +316,9 @@ function TableScreen({ v, act, local }) {
     ${ph === 'act' && html`<${Timer} t=${v.timer} big /><${Hint} v=${v} big />
       <div class="center muted">${v.team ? `${v.team.name} tahmin ediyor` : 'Herkes tahmin edebilir'} · anlatıcı: ${v.actor}</div>
       <${TurnLog} v=${v} />`}
-    ${ph === 'turnEnd' && html`<${TurnLog} v=${v} />
+    ${ph === 'turnEnd' && html`<${FixList} title="Bu tur" rows=${v.turnLog.map((l) => ({ w: l.w, kind: l.ok ? 'ok' : 'pass', gid: l.gid, note: l.ok ? `+${l.pts}${l.by ? ` (${l.by})` : ''}` : l.last ? '⏰ Süre doldu' : null }))}
+        kinds=${[['ok', '✅', 'Bildiler'], ['pass', '✕', 'Bilinmedi']]} players=${v.mode === 'bireysel' ? v.players.filter((p) => p.id !== v.actorId) : null}
+        onFix=${(i, kind, guesser) => act({ type: 'fix', i, kind, guesser, turn: v.turn })} />
       <button class="btn primary big block" onClick=${() => act({ type: 'next' })}>${v.nextUp ? `Sıradaki: ${v.nextUp} →` : 'Sonuçlar 🏁'}</button>`}
   </div>`;
 }

@@ -1,6 +1,6 @@
 // GÖLGE AJANLAR — Gizli takımlar, operasyon şefinin dağıttığı dosya kartları, devşirme ve son tutuklama.
 import { html, useState } from '../lib.js';
-import { shuffle, pick, rand } from '../core/util.js';
+import { shuffle, pick, rand, halfStep } from '../core/util.js';
 import { packsFor } from '../content/index.js';
 import { drawCards } from '../content/fresh.js';
 import { Timer, Reveal, PlayerGrid, Scoreboard, Banner } from '../ui.js';
@@ -288,7 +288,7 @@ const game = {
     { key: 'packs', type: 'packs', content: 'agents', label: 'Operasyon dosyaları' },
     { key: 'shadows', type: 'select', label: 'Gölge sayısı', options: [['auto', 'Otomatik'], [1, '1'], [2, '2'], [3, '3'], [4, '4']], help: 'Otomatik: 5→1, 6-8→2, 9-11→3, 12+→4' },
     { key: 'rounds', type: 'number', label: 'Tur sayısı', min: 2, max: 8 },
-    { key: 'discussMin', type: 'number', label: 'Tartışma süresi', min: 1, max: 10, unit: 'dk' },
+    { key: 'discussMin', type: 'number', label: 'Tartışma süresi', min: 0.5, step: halfStep, max: 10, unit: 'dk' },
     { key: 'cards', type: 'select', label: 'Tur başına kart', options: [['auto', 'Otomatik'], [2, '2'], [3, '3'], [4, '4'], [5, '5']] },
     { key: 'useZarf', type: 'toggle', label: 'Şifreli Zarf (devşirme) kartı' },
     { key: 'conversions', type: 'number', label: 'En fazla devşirme', min: 0, max: 3, show: (s) => s.useZarf },

@@ -8,7 +8,6 @@ import { drawCards } from '../content/fresh.js';
 const W = 1000, H = 750;
 export const COLORS = ['#111111', '#e5484d', '#f97316', '#f5c518', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899', '#8b5a2b', '#ffffff'];
 const SIZES = [5, 12, 28];
-const WRITE_TIME = 60;
 const AUTO_MS = { draw: 6500, text: 3500 };
 
 const typeOf = (s) => (s === 0 ? 'write' : s % 2 === 1 ? 'draw' : 'guess');
@@ -112,19 +111,20 @@ const game = {
   ],
   schema: [
     { key: 'start', type: 'select', label: 'Başlangıç cümleleri', options: [['own', 'Herkes kendi yazsın'], ['random', 'Rastgele verilsin']] },
+    { key: 'writeTime', type: 'select', label: 'Cümle yazma süresi', options: [[0, 'Sınırsız'], [20, '20 sn'], [30, '30 sn'], [45, '45 sn'], [60, '60 sn'], [90, '90 sn']], show: (s) => s.start === 'own' },
     { key: 'packs', type: 'packs', content: 'draw', label: 'Rastgele cümle paketleri' },
     { key: 'length', type: 'select', label: 'Zincir uzunluğu', options: [['all', 'Herkes bir kez'], [4, '4 adım'], [6, '6 adım'], [8, '8 adım']] },
-    { key: 'drawTime', type: 'select', label: 'Çizim süresi', options: [[0, 'Sınırsız'], [60, '60 sn'], [90, '90 sn'], [120, '120 sn']] },
-    { key: 'guessTime', type: 'select', label: 'Tahmin süresi', options: [[0, 'Sınırsız'], [30, '30 sn'], [45, '45 sn']] },
+    { key: 'drawTime', type: 'select', label: 'Çizim süresi', options: [[0, 'Sınırsız'], [20, '20 sn'], [30, '30 sn'], [45, '45 sn'], [60, '60 sn'], [90, '90 sn'], [120, '2 dk']] },
+    { key: 'guessTime', type: 'select', label: 'Tahmin süresi', options: [[0, 'Sınırsız'], [15, '15 sn'], [20, '20 sn'], [30, '30 sn'], [45, '45 sn'], [60, '60 sn']] },
     { key: 'auto', type: 'toggle', label: 'Gösteri kendiliğinden ilerlesin' },
   ],
   localOff: ['drawTime', 'guessTime', 'writeTime', 'auto'],
-  defaults: { start: 'own', packs: ['komik', 'kelime', 'deyim', 'oyun'], length: 'all', drawTime: 90, guessTime: 45, auto: true },
+  defaults: { start: 'own', packs: ['komik', 'kelime', 'deyim', 'oyun'], length: 'all', writeTime: 60, drawTime: 90, guessTime: 45, auto: true },
   validate(s) {
     return s.start === 'random' && poolFrom('draw', s.packs).length < 3 ? 'Rastgele başlangıç için en az bir cümle paketi seç.' : null;
   },
   setup(players, s, ctx) {
-    const st = { players: shuffle(players.map((p) => p.id)), names: names(players), s: { writeTime: WRITE_TIME, ...s }, pool: poolFrom('draw', s.packs), games: 1 };
+    const st = { players: shuffle(players.map((p) => p.id)), names: names(players), s: { ...s }, pool: poolFrom('draw', s.packs), games: 1 };
     if (ctx && ctx.mode === 'local') {
       st.s.drawTime = st.s.guessTime = st.s.writeTime = 0; // telefon elden ele dolaşırken süre işlemez
       st.s.auto = false; // tek telefonda gösteri elle ilerler

@@ -101,8 +101,8 @@ const game = {
     { key: 'packs', type: 'packs', content: 'quip', label: 'Soru paketleri' },
     { key: 'rounds', type: 'number', label: 'Eşleşmeli tur', min: 1, max: 4 },
     { key: 'final', type: 'toggle', label: 'Son Söz finali (herkes aynı soruya)' },
-    { key: 'writeTime', type: 'select', label: 'Yazma süresi', options: [[0, 'Sınırsız'], [60, '60 sn'], [90, '90 sn'], [120, '120 sn']] },
-    { key: 'voteTime', type: 'select', label: 'Oylama süresi', options: [[0, 'Sınırsız'], [15, '15 sn'], [20, '20 sn'], [30, '30 sn']] },
+    { key: 'writeTime', type: 'select', label: 'Yazma süresi', options: [[0, 'Sınırsız'], [30, '30 sn'], [45, '45 sn'], [60, '60 sn'], [90, '90 sn'], [120, '2 dk']] },
+    { key: 'voteTime', type: 'select', label: 'Oylama süresi', options: [[0, 'Sınırsız'], [10, '10 sn'], [15, '15 sn'], [20, '20 sn'], [30, '30 sn']] },
   ],
   defaults: { packs: ['absurt', 'bizden', 'oyun'], rounds: 2, final: true, writeTime: 90, voteTime: 20 },
   validate(s, n) {

@@ -101,7 +101,7 @@ const game = {
     { key: 'level', type: 'select', label: 'Kelime zorluğu', options: [['kolay', 'Kolay'], ['kolay+', 'Kolay+Orta'], ['karisik', 'Karışık']] },
     { key: 'laps', type: 'select', label: 'Herkes kaç çizgi', options: [[1, '1'], [2, '2'], [3, '3']] },
     { key: 'fakes', type: 'select', label: 'Sahte ressam sayısı', options: [['auto', 'Otomatik'], [1, '1'], [2, '2']], help: 'Otomatik: 8+ oyuncuda 2' },
-    { key: 'drawTime', type: 'select', label: 'Çizgi başına süre', options: [[0, 'Sınırsız'], [20, '20 sn'], [30, '30 sn'], [45, '45 sn']] },
+    { key: 'drawTime', type: 'select', label: 'Çizgi başına süre', options: [[0, 'Sınırsız'], [10, '10 sn'], [15, '15 sn'], [20, '20 sn'], [30, '30 sn'], [45, '45 sn']] },
     { key: 'rounds', type: 'number', label: 'Tur sayısı', min: 1, max: 10 },
   ],
   localOff: ['drawTime'],

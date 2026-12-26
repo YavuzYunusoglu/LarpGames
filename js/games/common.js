@@ -74,6 +74,22 @@ export function AnswerForm({ placeholder = 'Cevabın', max = 60, onSubmit, label
   </form>`;
 }
 
+// Tur sonu listesi (yalnız moderatör ekranında): yanlış basılanı düzeltir, puan hemen değişir.
+// kinds: [[tür, simge, ad]]; players verilirse "doğru" için bilen kişi sorulur. onFix(sıra, tür, bilen)
+export function FixList({ title, rows, kinds, players, onFix }) {
+  const [ask, setAsk] = useState(null);
+  if (!rows || !rows.length) return null;
+  return html`<div class="card fix-list"><h3>${title}</h3>
+    ${rows.map((r, i) => html`<div class="fix-row" key=${i}>
+      <div class="fix-word"><b>${[r.w]}</b>${r.note && html`<small class="muted">${r.note}</small>`}</div>
+      <div class="seg" role="group" aria-label=${r.w}>${kinds.map(([k, icon, label]) => html`<button aria-pressed=${r.kind === k} class=${r.kind === k ? 'on' : ''}
+        onClick=${() => { if (players && k === 'ok') return setAsk(ask === i ? null : i); setAsk(null); if (r.kind !== k) onFix(i, k); }}>${icon} ${label}</button>`)}</div>
+      ${ask === i && html`<div class="fix-ask"><small>Kim bildi?</small><div class="chips">${players.map((p) => html`<button class=${`chip ${r.gid === p.id ? 'on' : ''}`} onClick=${() => { setAsk(null); onFix(i, 'ok', p.id); }}><${Face} id=${p.id} name=${p.name} />${p.name}</button>`)}</div></div>`}
+    </div>`)}
+    <small class="muted">Yanlış basıldıysa buradan düzelt; puanlar hemen güncellenir.</small>
+  </div>`;
+}
+
 export function LookUp({ children }) {
   return html`<div class="card center lookup"><div class="result-emoji">📺</div><h2>${children || 'Ekrana bak!'}</h2></div>`;
 }

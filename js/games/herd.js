@@ -85,10 +85,10 @@ const game = {
     { key: 'packs', type: 'packs', content: 'herd', label: 'Soru paketleri' },
     { key: 'target', type: 'number', label: 'Kazanmak için puan', min: 3, max: 15 },
     { key: 'penalty', type: 'select', label: 'Yalnız kalana ceza', options: [['koyun', '🐑‍⬛ Kara koyun'], ['eksi', '−1 puan']] },
-    { key: 'writeTime', type: 'select', label: 'Yazma süresi', options: [[0, 'Sınırsız'], [30, '30 sn'], [45, '45 sn'], [60, '60 sn']], help: 'Tek telefonda süre kullanılmaz' },
+    { key: 'writeTime', type: 'select', label: 'Yazma süresi', options: [[0, 'Sınırsız'], [15, '15 sn'], [20, '20 sn'], [30, '30 sn'], [45, '45 sn'], [60, '60 sn']], help: 'Tek telefonda süre kullanılmaz' },
   ],
   localOff: ['writeTime'],
-  defaults: { packs: ['genel', 'bizden', 'oyun'], target: 8, penalty: 'koyun', writeTime: 45 },
+  defaults: { packs: ['genel', 'bizden', 'oyun'], target: 5, penalty: 'koyun', writeTime: 45 },
   validate(s) {
     return poolFrom('herd', s.packs).length < 3 ? 'Seçili paketlerde yeterli soru yok.' : null;
   },

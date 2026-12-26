@@ -1,6 +1,6 @@
 // CASUS KİM? — Herkes aynı mekânda, casus hariç. Sorularla casusu bul; casus da mekânı.
 import { html, useState, useEffect } from '../lib.js';
-import { shuffle, pick, store, trLower, rid } from '../core/util.js';
+import { shuffle, pick, store, trLower, rid, halfStep } from '../core/util.js';
 import { packsFor } from '../content/index.js';
 import { KLASIK_SPY } from '../content/spy.js';
 import { drawCards } from '../content/fresh.js';
@@ -120,7 +120,7 @@ const game = {
     { key: 'mode', type: 'select', label: 'Mod', options: [['klasik', '🏙️ Klasik'], ['ozel', '🎛️ Kategori seç']], help: 'Klasik: sadece gerçek hayattan, herkesin bildiği 107 gündelik mekân (oyun/film/fantastik yok). Kategori seç: istediğin kategorileri karıştır.' },
     { key: 'packs', type: 'packs', content: 'spy', label: 'Kategoriler', help: 'Oyun başlamadan hangi mekân türlerinin geleceğini seç', show: (s) => s.mode === 'ozel' },
     { key: 'spies', type: 'select', label: 'Casus sayısı', options: [['auto', 'Otomatik'], [1, '1'], [2, '2'], [3, '3']], help: 'Otomatik: 9+ oyuncuda 2 casus' },
-    { key: 'minutes', type: 'number', label: 'Tur süresi', min: 2, max: 20, unit: 'dk' },
+    { key: 'minutes', type: 'number', label: 'Tur süresi', min: 1, step: halfStep, max: 20, unit: 'dk' },
     { key: 'rounds', type: 'number', label: 'Tur sayısı', min: 1, max: 20 },
     { key: 'listScope', type: 'select', label: 'Mekân listesi', options: [['cats', 'Seçilen tüm mekânlar'], ['30', 'Rastgele 30'], ['20', 'Rastgele 20']], help: 'Liste küçüldükçe casusun işi kolaylaşır' },
     { key: 'showRoles', type: 'toggle', label: 'Oyunculara rol ver', help: 'Kapalıysa sadece mekân gösterilir' },

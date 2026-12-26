@@ -4,7 +4,7 @@
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { shuffle, trUpper, vibrate, clock, fmtTime } from '../core/util.js';
 import { Timer, Banner, Icon, useTick, timeLeft } from '../ui.js';
-import { isAdmin, timerFor, expired, poolFrom, drawFrom, names, zeros, ranked, restart, champion, Podium, TEAMS, teamField, teamsForStart } from './common.js';
+import { isAdmin, timerFor, expired, poolFrom, drawFrom, names, zeros, ranked, restart, champion, Podium, FixList, TEAMS, teamField, teamsForStart } from './common.js';
 import { sound } from '../core/sound.js';
 
 function nextCard(st) {
@@ -53,13 +53,14 @@ const game = {
     ['Telefonlarda türü', 'Tahminci doğru bilince anlatanlardan biri “Bildi” düğmesine basar. İki kişi aynı anda basarsa tek sayılır.'],
     ['Puan', 'Süre bitene kadar bilinen her kelime 1 puan. Takım oyununda puan takıma yazılır.'],
     ['Tek telefon', 'Tek telefonda her zaman “Alnımda” türü oynanır; telefon sırayla dolaşır.'],
+    ['Düzeltme', 'Yanlış basılan bir şey varsa moderatör tur sonunda listeden düzeltir; puan hemen değişir.'],
   ],
   schema: [
     { key: 'style', type: 'select', label: 'Tür', options: [['alin', '🤳 Alnımda'], ['telefon', '📱 Telefonlarda']], help: 'Alnımda: kelime sadece alındaki telefonda. Telefonlarda: tahminci dışında herkes görür. Tek telefonda hep “Alnımda” oynanır.' },
     { key: 'mode', type: 'select', label: 'Oyun şekli', options: [['bireysel', '🙋 Herkes tek'], ['takim', '👥 İki takım']] },
     { ...teamField, show: (s) => s.mode === 'takim' },
     { key: 'packs', type: 'packs', content: 'head', label: 'Kart paketleri' },
-    { key: 'turnTime', type: 'select', label: 'Tur süresi', options: [[45, '45 sn'], [60, '60 sn'], [90, '90 sn'], [120, '2 dk']] },
+    { key: 'turnTime', type: 'select', label: 'Tur süresi', options: [[20, '20 sn'], [30, '30 sn'], [45, '45 sn'], [60, '60 sn'], [75, '75 sn'], [90, '90 sn'], [120, '2 dk']] },
     { key: 'turns', type: 'number', label: 'Herkes kaç kez tahmin etsin', min: 1, max: 5 },
     { key: 'passLimit', type: 'select', label: 'Tur başına pas', options: [[3, '3'], [5, '5'], [99, 'Sınırsız']] },
   ],
@@ -115,6 +116,16 @@ const game = {
         st.log.push({ w: st.word, ok: false });
         nextCard(st);
         break;
+      case 'fix': {
+        // moderatör düzeltmesi: yalnız biten turun kendi listesinde
+        const l = st.log[a.i], ok = a.kind === 'ok';
+        if (!isAdmin(actor) || st.phase !== 'turnEnd' || a.turn !== st.turnNo + 1 || !l || !['ok', 'pass'].includes(a.kind) || l.ok === ok) break;
+        const d = ok ? 1 : -1;
+        if (teamed(st)) st.teamScores[st.teamOf[st.actor]] += d;
+        st.scores[st.actor] += d;
+        Object.assign(l, { ok, last: false });
+        break;
+      }
       case 'stop':
         if (isAdmin(actor) && st.phase === 'act') endTurn(st);
         break;
@@ -305,7 +316,8 @@ function TableScreen({ v, act, local }) {
       <div class="row gap center wrap">${!v.forehead && html`<button class="btn primary" onClick=${() => act({ type: 'go' })}>▶ Başlat</button>`}<button class="btn ghost" onClick=${() => act({ type: 'skipActor' })}>Bu kişiyi atla</button></div></div>`}
     ${ph === 'act' && html`<${Timer} t=${v.timer} big /><div class="center"><h2>${v.actor} — ✅ ${v.ok}</h2></div>
       <button class="btn xs ghost" onClick=${() => act({ type: 'stop' })}>Turu bitir</button>`}
-    ${ph === 'turnEnd' && html`<${Log} v=${v} />
+    ${ph === 'turnEnd' && html`<${FixList} title=${`${v.actor}: ✅ ${v.ok}`} rows=${v.log.map((l) => ({ w: l.w, kind: l.ok ? 'ok' : 'pass', note: l.last ? '⏰ Süre doldu' : null }))}
+        kinds=${[['ok', '✅', 'Bildi'], ['pass', '✕', 'Bilinmedi']]} onFix=${(i, kind) => act({ type: 'fix', i, kind, turn: v.turn })} />
       <button class="btn primary big block" onClick=${() => act({ type: 'next' })}>${v.nextUp ? `Sıradaki: ${v.nextUp} →` : 'Sonuçlar 🏁'}</button><${Scores} v=${v} />`}
   </div>`;
 }
