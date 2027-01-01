@@ -23,6 +23,15 @@ with sync_playwright() as pw:
     page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(url) else r.abort())
     page.goto(url)
     page.wait_for_selector('.game-card')
+    # kapanmış odanın adresi açılınca açılış logosu ekranda kalmasın
+    for old, new in (('#/room', '.host-setup'), ('#/play', '.home')):
+        page.goto('about:blank')
+        page.goto(url + old)
+        page.wait_for_selector(new)
+        assert page.locator('.boot').count() == 0, old
+    page.goto('about:blank')
+    page.goto(url)
+    page.wait_for_selector('.game-card')
     seen = {}
     for _ in range(4):
         page.reload()

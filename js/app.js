@@ -796,7 +796,10 @@ if (lang() === 'en') {
   // sözlük yalnız gerekince iner; inmezse site Türkçe açılır
   try { use((await import('./en.js')).EN); document.documentElement.lang = 'en'; } catch (e) { console.warn('dil', e); }
 }
-render(html`<${App} />`, document.getElementById('app'));
+// Açılış logosunu biz kaldırırız: ilk ekran boş dönüp yönlendirirse (kapanmış oda) Preact logoyu silmez, sayfa yükleniyor gibi kalır
+const appEl = document.getElementById('app'), bootEl = appEl.querySelector('.boot');
+bootEl?.remove();
+try { render(html`<${App} />`, appEl); } catch (e) { if (bootEl) appEl.replaceChildren(bootEl); throw e; }
 
 // iOS: iki parmakla sayfa yakınlaştırmayı kapat (oyunlarda yanlışlıkla tetikleniyor)
 for (const e of ['gesturestart', 'dblclick']) document.addEventListener(e, (x) => access().zoom || x.preventDefault(), { passive: false });
