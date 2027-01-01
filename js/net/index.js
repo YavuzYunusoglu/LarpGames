@@ -1,5 +1,5 @@
 // Bağlantı yöntemlerini tek arayüzde toplar
-import { FIREBASE_CONFIG } from '../../config.js';
+import { FIREBASE_CONFIG, SITE } from '../../config.js';
 import { store } from '../core/util.js';
 
 // Davet linkindeki Firebase ayarı (varsa). Adres değişince kaybolur; katılırken okunup istemciyle saklanır.
@@ -49,8 +49,12 @@ export async function clientTransport(kind, code, me, getHello, h, fb) {
   return joinP2P(code, me, getHello, h);
 }
 
+export const onLocalhost = () => /^(localhost|127\.|\[::1\])/.test(location.hostname);
+// Başka telefonda da açılacak adres
+export const siteBase = () => (SITE && onLocalhost() ? SITE : location.origin + location.pathname);
+
 export function joinUrl(code, kind) {
-  const base = location.origin + location.pathname;
+  const base = siteBase();
   let q = kind === 'fb' ? '?n=fb' : '';
   // Firebase ayarı depoda değil, sadece bu cihazdaysa linke ekle ki oyuncular da bağlanabilsin
   if (kind === 'fb' && !FIREBASE_CONFIG && store.get('larrp.fbConfig')) q += '&fb=' + encodeURIComponent(encodeFb(store.get('larrp.fbConfig')));

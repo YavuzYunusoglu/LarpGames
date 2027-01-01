@@ -1,4 +1,5 @@
 // Oyun setleri editörü: kendi kategorilerini, kelime paketlerini ve operasyon dosyalarını oluştur
+import { siteBase } from './net/index.js';
 import { packSign, isSign } from './icons.js';
 import { GameArt } from './art.js';
 import { html, useState, useEffect } from './lib.js';
@@ -78,7 +79,7 @@ const QR_MAX = 1400; // daha uzunu telefon kamerasının okuyamayacağı kadar s
 const LINK_MAX = 12000; // mesajlaşma uygulamaları daha uzun linki kesebilir
 export async function packLink(p) {
   const { id, builtin, ...rest } = p;
-  return location.origin + location.pathname + '#/set/' + toB64(await squeeze(rest));
+  return siteBase() + '#/set/' + toB64(await squeeze(rest));
 }
 function ShareModal({ pack, onClose }) {
   const [url, setUrl] = useState(null);
